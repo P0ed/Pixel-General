@@ -15,8 +15,8 @@ extension Settings {
 	var outputVolume: Float {
 		switch soundLevel {
 		case 0: 0.0
-		case 1: 0.3
-		default: 1.0
+		case 1: 0.15
+		default: 0.5
 		}
 	}
 

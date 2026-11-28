@@ -78,7 +78,7 @@ extension Shop {
 		switch country.team {
 		case .axis: Unit(model: .regular, country: country)
 		case .allies: Unit(model: .ranger, country: country)
-		case .soviet: Unit(model: tier < 3 ? .militia : .regular, country: country)
+		case .soviet: Unit(model: .militia, country: country)
 		case .none: nil
 		}
 	}
@@ -87,7 +87,7 @@ extension Shop {
 		switch country.team {
 		case .axis: Unit(model: .engineer, country: country)
 		case .allies: Unit(model: .engineer, country: country)
-		case .soviet: Unit(model: tier < 3 ? .regular : .engineer, country: country)
+		case .soviet: Unit(model: .regular, country: country)
 		case .none: nil
 		}
 	}

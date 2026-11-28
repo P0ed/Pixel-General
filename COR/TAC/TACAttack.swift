@@ -82,7 +82,7 @@ extension TACState {
 				events.append(.update(cargoId))
 			}
 		}
-		source.exp.increment(by: dmg + (destination.alive ? 1 : 7))
+		source.exp.increment(by: dmg * (destination.alive ? 1 : 2))
 		if !destination.alive {
 			vacate(dst)
 			source.promote(using: &d20)

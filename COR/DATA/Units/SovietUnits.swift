@@ -61,6 +61,21 @@ extension UnitStats {
 		airDef: 6,
 		cost: 149
 	)
+	static let mtLb = UnitStats(
+		type: .lightTrack,
+		mov: 6,
+		rng: 1,
+		ammo: 6,
+		ini: 7,
+		softAtk: 7,
+		hardAtk: 6,
+		airAtk: 2,
+		navAtk: 2,
+		groundDef: 6,
+		airDef: 5,
+		traits: [.transport],
+		cost: 150
+	)
 	static let bmp = UnitStats(
 		type: .lightTrack,
 		mov: 6,

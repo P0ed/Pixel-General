@@ -24,15 +24,15 @@ public struct Traits: OptionSet, Equatable, Sendable {
 }
 
 public extension Traits {
-	static var transport: Self { .init(rawValue: 1 << 0) }
-	static var elite: Self { .init(rawValue: 1 << 1) }
-	static var engineer: Self { .init(rawValue: 1 << 2) }
-	static var optics: Self { .init(rawValue: 1 << 3) }
-	static var radar: Self { .init(rawValue: 1 << 4) }
-	static var noRetaliation: Self { .init(rawValue: 1 << 5) }
-	static var pillage: Self { .init(rawValue: 1 << 6) }
-	static var bash: Self { .init(rawValue: 1 << 7) }
-	static var slow: Self { .init(rawValue: 1 << 8) }
+	static var transport: Self 		{ .init(rawValue: 1 << 0x0) }
+	static var elite: Self 			{ .init(rawValue: 1 << 0x1) }
+	static var engineer: Self 		{ .init(rawValue: 1 << 0x2) }
+	static var optics: Self 		{ .init(rawValue: 1 << 0x3) }
+	static var radar: Self 			{ .init(rawValue: 1 << 0x4) }
+	static var noRetaliation: Self 	{ .init(rawValue: 1 << 0x5) }
+	static var pillage: Self 		{ .init(rawValue: 1 << 0x6) }
+	static var bash: Self 			{ .init(rawValue: 1 << 0x7) }
+	static var slow: Self			{ .init(rawValue: 1 << 0x8) }
 }
 
 public extension UnitStats {
@@ -102,7 +102,7 @@ public extension UnitStats {
 	)
 	static let destroyer = UnitStats(
 		type: .destroyer,
-		tier: 2,
+		tier: 1,
 		mov: 7,
 		rng: 2,
 		ammo: 9,
@@ -118,7 +118,7 @@ public extension UnitStats {
 	)
 	static let cruiser = UnitStats(
 		type: .cruiser,
-		tier: 2,
+		tier: 1,
 		mov: 6,
 		rng: 4,
 		ammo: 12,
@@ -136,11 +136,9 @@ public extension UnitStats {
 
 public extension UnitStats {
 
-	static let table: [256 of UnitStats] = .init { i in
-		guard let model = UnitModel(rawValue: UInt8(i)) else { return .init() }
-		return switch model {
-
-		case .none: .init()
+	static let table = [256 of UnitStats] { i in
+		switch UnitModel(rawValue: UInt8(i)) {
+		case nil, .none?: .init()
 
 		// Common
 		case .truck: .truck

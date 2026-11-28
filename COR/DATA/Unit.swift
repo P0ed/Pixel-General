@@ -147,12 +147,8 @@ public extension Unit {
 	}
 
 	var lvl: UInt8 {
-		get {
-			UInt8(clamping: Int(Self.maxLvl) - exp.leadingZeroBitCount)
-		}
-		set {
-			exp = Self.minimumExp(for: min(newValue, Self.maxLvl))
-		}
+		get { UInt8(clamping: Int(Self.maxLvl) - exp.leadingZeroBitCount) }
+		set { exp = Self.minimumExp(for: min(newValue, Self.maxLvl)) }
 	}
 
 	var subLvl: UInt8 {
@@ -165,14 +161,10 @@ public extension Unit {
 
 	func atk(_ dst: Unit) -> UInt8 {
 		switch dst.type.targetType {
-		case .soft:
-			softAtk > 0 ? softAtk + lvl : 0
-		case .hard:
-			hardAtk > 0 ? hardAtk + (isArmor ? lvl : (lvl / 2)) : 0
-		case .air:
-			airAtk > 0 ? airAtk + (isAA ? lvl : (lvl / 2)) : 0
-		case .naval:
-			navAtk > 0 ? navAtk + (isNaval ? lvl : (lvl / 2)) : 0
+		case .soft: softAtk > 0 ? softAtk + lvl : 0
+		case .hard: hardAtk > 0 ? hardAtk + lvl : 0
+		case .air: airAtk > 0 ? airAtk + lvl : 0
+		case .naval: navAtk > 0 ? navAtk + lvl : 0
 		}
 	}
 
@@ -181,7 +173,7 @@ public extension Unit {
 	}
 
 	var value: UInt16 {
-		(typeValue + traitValue + statsValue) * UInt16(2 + lvl) / 3
+		(typeValue + traitValue + statsValue) * UInt16(4 + lvl) / 5
 	}
 
 	private var typeValue: UInt16 {
@@ -268,7 +260,7 @@ extension Unit {
 		let all = [8 of Skills].init { i in Skills(rawValue: 1 << i) }
 		let cnt = skills.rawValue.nonzeroBitCount
 
-		if Int(lvl) > cnt, d20(.min, 2) > 9 + cnt * 3 - Int(lvl) * 2,
+		if Int(lvl) * 2 > cnt, d20(.min, 2) > 9 + cnt * 3 - Int(lvl) * 2,
 		   let rnd = all.compactMap(id).randomElement(using: &d20)
 		{
 			skills.insert(rnd)

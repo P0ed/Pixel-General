@@ -5,33 +5,18 @@ extension AppDelegate {
 
 	func buildHelpMenu(with builder: UIMenuBuilder) {
 		guard builder.system == .main else { return }
-
-		let title = "Pixel General Help"
-		let help = UICommand(
-			title: title,
-			image: UIImage(systemName: "lightbulb"),
-			action: #selector(showHelp)
-		)
-		builder.replaceChildren(ofMenu: .help) { children in
-			var replaced = false
-			let children = children.map { child in
-				guard let command = child as? UICommand, command.title == title else {
-					return child
-				}
-				replaced = true
-				return help
-			}
-			return replaced ? children : children + [help]
-		}
+		builder.remove(menu: .file)
+		builder.remove(menu: .view)
+		builder.remove(menu: .format)
+		builder.remove(menu: .edit)
+		builder.remove(menu: .window)
+		builder.remove(menu: .help)
 	}
 
-	@objc func showHelp() {
+	func showHelp() {
 		let nav = UINavigationController(rootViewController: HelpViewController())
 		nav.modalPresentationStyle = .formSheet
-
-		var presenter: UIViewController = controller
-		while let presented = presenter.presentedViewController { presenter = presented }
-		presenter.present(nav, animated: true)
+		controller.present(nav, animated: true)
 	}
 }
 
