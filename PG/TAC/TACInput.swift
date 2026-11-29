@@ -141,16 +141,14 @@ extension Input {
 		// `charactersIgnoringModifiers` still applies shift, so `R+A` arrives
 		// as "A" — fold the case to keep the letter bindings modifier agnostic.
 		default: switch key.charactersIgnoringModifiers.lowercased() {
-		case "1": self = .action(.a, modifiers: .right)
-		case "2": self = .action(.b, modifiers: .right)
-		case "3": self = .action(.c, modifiers: .right)
-		case "4": self = .action(.d, modifiers: .right)
-		case "[": self = .target(.prev)
-		case "]": self = .target(.next)
+		case "q": self = .action(.a, modifiers: .right)
+		case "w": self = .action(.b, modifiers: .right)
+		case "e": self = .action(.c, modifiers: .right)
+		case "r": self = .action(.d, modifiers: .right)
 		case "a": self = .action(.a, modifiers: mods)
 		case "s": self = .action(.b, modifiers: mods)
-		case "q": self = .action(.c, modifiers: mods)
-		case "w": self = .action(.d, modifiers: mods)
+		case "d": self = .action(.c, modifiers: mods)
+		case "f": self = .action(.d, modifiers: mods)
 		case "z": self = .scale(1)
 		case "x": self = .scale(2)
 		case "c": self = .scale(3)
