@@ -2,19 +2,6 @@ import GameplayKit
 
 public extension Map<64, Terrain> {
 
-	/// `terrain` is the dominant terrain of the generated map: forests raise
-	/// humidity.
-	init(seed: Int, players: Int = 4, density: Int = 1) {
-		self.init(
-			seed: seed,
-			players: players,
-			density: density
-		)
-	}
-
-	/// Generates one tactical map from a 4×4 grid of 16×16 terrain cells.
-	/// The array is row-major from north-west to south-east.
-	///
 	/// Land entries bias the local noise; sea entries seed an
 	/// impassable coast whose precise shoreline follows the height field.
 	/// `spawns` are the players' spawn cells of the neighborhood. Airfields
@@ -37,13 +24,17 @@ public extension Map<64, Terrain> {
 			var d20 = D20(seed: scenario.seed)
 			let corners = Array(Scenario.spawnOptions)
 			let occupied = Set(scenario.resolvedSpawnPoints)
-			for i in corners.indices {
+			let crescent = scenario.mapType == .island && !scenario.symmetry ? crescentLand(seed: scenario.seed) : nil
+			for (i, corner) in corners.enumerated() {
 				var quarter = Map<32, Terrain>(zero: .none)
 				let seed = i == 0 ? scenario.seed : Int(truncatingIfNeeded: d20.next())
+				let land = crescent.map { island in
+					SetXY(quarter.indices.filter { island[Scenario.inCorner(corner, tile: $0)] })
+				}
 				let ports = quarter.generate(
 					seed: seed, targets: targets.quarter,
 					starts: [(Scenario.quarterCity, Scenario.quarterAirfield)],
-					mapType: scenario.mapType, reserving: scenario.mapType.joinedEdges
+					mapType: scenario.mapType, islandLand: land, reserving: scenario.mapType.joinedEdges
 				)
 				if scenario.symmetry {
 					for edge in scenario.mapType.joinedEdges { quarter.extendRoads(to: edge) }
@@ -53,7 +44,6 @@ public extension Map<64, Terrain> {
 					}
 					break
 				}
-				let corner = corners[i]
 				copyQuarter(quarter, to: corner, restoring: occupied.contains(corner) ? [] : ports)
 			}
 			if !scenario.symmetry && !scenario.mapType.joinedEdges.isEmpty {
@@ -70,6 +60,38 @@ public extension Map<64, Terrain> {
 			placeForts(around: cityFootprints.flatMap { $0 }, level: forts)
 		}
 		shapeRoads()
+	}
+
+	private func crescentLand(seed: Int) -> SetXY {
+		var d20 = D20(seed: seed)
+		let horizontal = Bool.random(using: &d20)
+		let direction: Float = Bool.random(using: &d20) ? 1 : -1
+		let bayCenter = Float.random(in: 5 ... 8, using: &d20)
+		let bayLength = Float.random(in: 24 ... 27, using: &d20)
+		let bayWidth = Float.random(in: 18 ... 20, using: &d20)
+		let offset = Float.random(in: -1.5 ... 1.5, using: &d20)
+		let tilt = Float.random(in: -0.09 ... 0.09, using: &d20)
+		let noise = GKNoiseMap.meander(size: .init(repeating: Int32(size)), seed: Int32(truncatingIfNeeded: seed))
+		let center = Float(size - 1) / 2
+		var coast = SetXY.empty
+		for xy in indices {
+			let x = direction * (Float(horizontal ? xy.x : xy.y) - center)
+			let y = Float(horizontal ? xy.y : xy.x) - center
+			let relief = min(1.75, max(-1.75, 3 * noise.value(at: xy.simd)))
+			let cornerX = max(0, abs(x) - 14)
+			let cornerY = max(0, abs(y) - 14)
+			let radius = 15.5 + relief
+			let along = min(0.83, (x - bayCenter) / bayLength)
+			let across = (y - offset - tilt * x) / (bayWidth - relief)
+			let outerShore = radius - (cornerX * cornerX + cornerY * cornerY).squareRoot()
+			let innerShore = bayWidth * ((along * along + across * across).squareRoot() - 1)
+			let blend = max(0, 1 - abs(outerShore - innerShore) / 8)
+			coast[xy] = min(outerShore, innerShore) > 2 * blend * blend
+		}
+		var land = SetXY.empty
+		_ = flood(from: [Scenario.quarterCity], visited: &land) { coast[$0] }
+		var ocean = SetXY.empty
+		return .full.subtracting(flood(from: [.zero], visited: &ocean) { !land[$0] })
 	}
 
 	private mutating func copyQuarter(
@@ -135,6 +157,7 @@ extension Map where Element == Terrain {
 		spawns: [XY] = [],
 		starts: [(city: XY, airfield: XY)] = [],
 		mapType: MapType = .land,
+		islandLand: SetXY? = nil,
 		reserving edges: [Edge] = []
 	) -> [PortSite] {
 		let noiseSize = SIMD2<Int32>(Int32(size), Int32(size))
@@ -143,9 +166,17 @@ extension Map where Element == Terrain {
 		let humidity = GKNoiseMap.humidity(size: noiseSize, seed: seed &+ 1)
 		var d20 = D20(seed: Int(seed))
 
-		var mainland = mapType == .land
-			? generateTerrain(height: height, humidity: humidity)
-			: generateIsland(mapType, d20: &d20, height: height, humidity: humidity)
+		var mainland: SetXY
+		if let islandLand {
+			mainland = islandLand
+			for xy in indices {
+				self[xy] = islandLand[xy] ? landTerrain(at: xy, height: height, humidity: humidity) : .sea
+			}
+		} else if mapType == .land {
+			mainland = generateTerrain(height: height, humidity: humidity)
+		} else {
+			mainland = generateIsland(mapType, d20: &d20, height: height, humidity: humidity)
+		}
 		for edge in edges {
 			forEachEdge(edge) { xy in mainland[xy] = false }
 		}

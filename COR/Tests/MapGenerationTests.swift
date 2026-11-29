@@ -104,8 +104,24 @@ struct MapGenerationTests {
 		var visited = Set<XY>()
 		let land = landmass(on: map, from: Scenario.quarterCity, into: &visited)
 		#expect(land.count + sea == map.count)
-		let bay = hasBay(in: map)
-		#expect(bay)
+		if symmetry {
+			let bay = hasBay(in: map)
+			#expect(bay)
+		} else {
+			let center = XY(map.size / 2, map.size / 2)
+			let directions = XY(1, 0).mirror
+			var mouths = 0
+			for d in directions {
+				let open = (-4 ... 4).allSatisfy { offset in
+					(0 ..< map.size / 2).allSatisfy { i in
+						let p = XY(center.x + i * d.x - offset * d.y, center.y + i * d.y + offset * d.x)
+						return map[p].isSea
+					}
+				}
+				if open { mouths += 1 }
+			}
+			#expect(mouths == 1)
+		}
 	}
 
 	@Test func terminatesAcrossManySeeds() {
