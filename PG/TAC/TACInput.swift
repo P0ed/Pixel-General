@@ -156,6 +156,7 @@ extension Input {
 		case "z": self = .scale(1)
 		case "x": self = .scale(2)
 		case "c": self = .scale(3)
+		case "v": self = .menu
 		default: return nil
 		}
 		}

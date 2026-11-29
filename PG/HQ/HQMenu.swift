@@ -11,7 +11,8 @@ final class HQMenu {
 				let unit = hq.units[slot]
 				let text = unit.alive ? unit.status() : "Purchase unit"
 				let status = Status(text: "Prestige: \(hq.player.prestige)\n" + text)
-				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status) { [self] stack, _ in
+				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status) { [weak self] stack, _ in
+					guard let self else { return }
 					if unit.alive {
 						stack.append(unitMenu(slot))
 					} else if let shop = shopMenu(slot) {
@@ -100,8 +101,8 @@ final class HQMenu {
 	}
 
 	private func order(_ action: HQAction, icon: SKTexture, status: String, cursor: Int) -> MenuItem {
-		MenuItem(icon: icon, status: Status(text: status)) { [self] stack, _ in
-			guard !hq.reduce(action).isEmpty else { return }
+		MenuItem(icon: icon, status: Status(text: status)) { [weak self] stack, _ in
+			guard let self, !hq.reduce(action).isEmpty else { return }
 			core.store(hq)
 			core.save()
 			stack = [menu(cursor: cursor)]
