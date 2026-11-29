@@ -7,9 +7,9 @@ struct MapNodes {
 	var terrain: SKTileMapNode
 	var decorations: SKTileMapNode
 	var overlay: SKTileMapNode
-	var size: Int
 	var cursor: SKSpriteNode
 	var selection: SKSpriteNode
+	var size: Int
 }
 
 /// Units are ordered by diagonal above the map layers.
@@ -82,9 +82,9 @@ extension MapNodes {
 			terrain: addTiles(terrain, z: 0.0),
 			decorations: addTiles(decorations, z: TileZ.decoration),
 			overlay: addTiles(overlay, z: TileZ.overlay),
-			size: size,
 			cursor: addCursor(.cursor, to: root),
-			selection: selection
+			selection: selection,
+			size: size
 		)
 	}
 

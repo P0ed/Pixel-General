@@ -134,8 +134,8 @@ final class TacticalNodes {
 		lit: Bool
 	) -> TileOverlay {
 		switch key {
-		case .terrain:
-			return lit ? .none : .fog
+		case .terrain where !lit:
+			return .fog
 		case .team where state.tac.map[xy] != .sea:
 			return .team(state.tac.control[xy].team)
 		case .country where state.tac.map[xy] != .sea:
