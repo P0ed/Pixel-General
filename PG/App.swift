@@ -24,7 +24,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 	override func buildMenu(with builder: UIMenuBuilder) {
 		super.buildMenu(with: builder)
-		buildHelpMenu(with: builder)
+		guard builder.system == .main else { return }
+		builder.remove(menu: .file)
+		builder.remove(menu: .view)
+		builder.remove(menu: .format)
+		builder.remove(menu: .edit)
+		builder.remove(menu: .window)
+		builder.remove(menu: .help)
 	}
 }
 

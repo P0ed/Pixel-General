@@ -45,8 +45,8 @@ extension HQMenu {
 
 		func updateControls(_ menu: inout Menu) {
 			for seat in setup.players.indices {
-				menu.items[20 + seat].icon = spawnIcon(seat)
-				menu.items[20 + seat].status.text = spawnStatus(seat)
+				menu[.item(20 + seat)].icon = spawnIcon(seat)
+				menu[.item(20 + seat)].status.text = spawnStatus(seat)
 			}
 			menu.leftButtons[3].icon = symmetryIcon
 			menu.leftButtons[3].status.text = symmetryStatus
@@ -59,22 +59,22 @@ extension HQMenu {
 					!seats.contains { setup.players[$0].country == country }
 				}
 				return Menu(
-					items: countriesLeft.map { country in
+					display: .items(countriesLeft.map { country in
 						.pop(icon: country.flag, status: "\(country)") { menu in
 							setup.players[idx].country = country
 							setup.players[idx].alive = true
-							menu.items[idx].icon = country.flag
+							menu[.item(idx)].icon = country.flag
 							menu.cursor = idx
 							updateControls(&menu)
 						}
 					} + [
 						.pop(icon: .neutral, status: "Open") { menu in
 							setup.players[idx].alive = false
-							menu.items[idx].icon = .neutral
+							menu[.item(idx)].icon = .neutral
 							menu.cursor = idx
 							updateControls(&menu)
 						}
-					],
+					]),
 					leftButtons: [.back, .space, .space, .space]
 				)
 			}
@@ -118,12 +118,12 @@ extension HQMenu {
 					}
 				}
 				return Menu(
-					items: choices + [
+					display: .items(choices + [
 						.pop(icon: .rnd, status: "Random") { menu in
 							setup.spawns[seat] = nil
 							updateControls(&menu)
 						}
-					],
+					]),
 					leftButtons: [.back, .space, .space, .space]
 				)
 			}
@@ -142,7 +142,7 @@ extension HQMenu {
 		})
 
 		return Menu(
-			items: countries + types + prestige + exp + tier + spawn,
+			display: .items(countries + types + prestige + exp + tier + spawn),
 			leftButtons: [
 				.back,
 				.space,

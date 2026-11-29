@@ -32,20 +32,17 @@ final class HIDController {
 				guard let gamepad = (notification.object as? GCController)?.extendedGamepad
 				else { return }
 
-				let sendInput: (Input) -> Void = { [weak self] input in
-					if !controller.gamepadHandler(input) { self?.send(input) }
-				}
 				let sendDirection: (Direction?) -> Void = { [weak self] direction in
 					guard let self else { return }
 					let current = modifiers
 					usedModifiers.formUnion(current)
-					sendInput(.direction(direction, modifiers: current))
+					send(.direction(direction, modifiers: current))
 				}
 				let sendAction: (InputAction) -> Void = { [weak self] action in
 					guard let self else { return }
 					let current = modifiers
 					usedModifiers.formUnion(current)
-					sendInput(.action(action, modifiers: current))
+					send(.action(action, modifiers: current))
 				}
 				let releaseAction = { [weak self] action in
 					guard let self else { return }
@@ -61,7 +58,7 @@ final class HIDController {
 						modifiers.remove(modifier)
 						usedModifiers.remove(modifier)
 						up(.action(nil, modifiers: modifier))
-						if !used { sendInput(.target(target)) }
+						if !used { send(.target(target)) }
 					}
 				}
 
@@ -99,9 +96,9 @@ final class HIDController {
 				gamepad.buttonY.pressedChangedHandler = { _, _, pressed in
 					pressed ? sendAction(.d) : releaseAction(.d)
 				}
-				gamepad.buttonMenu.pressedChangedHandler = { _, _, pressed in
+				gamepad.buttonMenu.pressedChangedHandler = { [weak self] _, _, pressed in
 					guard pressed else { return }
-					sendInput(.menu)
+					self?.send(.menu)
 				}
 			}
 		)

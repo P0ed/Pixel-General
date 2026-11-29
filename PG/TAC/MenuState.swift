@@ -4,7 +4,7 @@ import Foundation
 
 @MainActor
 struct Menu {
-	var items: [MenuItem] = []
+	var display: MenuDisplay = .items([])
 	var leftButtons: [4 of MenuItem] = .init(repeating: .space)
 	var rightButtons: [4 of MenuItem] = .init(repeating: .space)
 	var cursor: Int = 0
@@ -122,14 +122,19 @@ extension Menu {
 	subscript(slot: MenuSlot) -> MenuItem {
 		get {
 			switch slot {
-			case .item(let index): items[index]
-			case .left(let index): leftButtons[index]
-			case .right(let index): rightButtons[index]
+			case .item(let index):
+				guard case .items(let items) = display else { preconditionFailure("Menu has no item grid") }
+				return items[index]
+			case .left(let index): return leftButtons[index]
+			case .right(let index): return rightButtons[index]
 			}
 		}
 		set {
 			switch slot {
-			case .item(let index): items[index] = newValue
+			case .item(let index):
+				guard case .items(var items) = display else { preconditionFailure("Menu has no item grid") }
+				items[index] = newValue
+				display = .items(items)
 			case .left(let index): leftButtons[index] = newValue
 			case .right(let index): rightButtons[index] = newValue
 			}
@@ -141,28 +146,31 @@ extension Menu {
 			action = slot
 			return
 		}
-		switch input {
-		case .direction(let direction?, modifiers: _): moveCursor(direction)
-		case .tile(let xy) where items.indices.contains(xy.x):
+		switch (display, input) {
+		case (.items(let items), .direction(let direction?, modifiers: _)):
+			moveCursor(direction, count: items.count)
+		case (.items(let items), .tile(let xy)) where items.indices.contains(xy.x):
 			if xy.x == cursor { action = .item(cursor) } else { cursor = xy.x }
-		case .action(.a, modifiers: _) where items.indices.contains(cursor): action = .item(cursor)
-		case .menu, .action(.b, modifiers: _): action = .back
+		case (.items(let items), .action(.a, modifiers: _)) where items.indices.contains(cursor):
+			action = .item(cursor)
+		case (_, .menu), (_, .action(.b, modifiers: _)): action = .back
 		default: break
 		}
 	}
 
-	mutating func moveCursor(_ direction: Direction) {
-		guard !items.isEmpty else { return }
+	private mutating func moveCursor(_ direction: Direction, count: Int) {
+		guard count > 0 else { return }
 		cursor = switch direction {
-		case .down: (cursor + min(4, items.count)) % items.count
-		case .up: (cursor - min(4, items.count) + items.count) % items.count
-		case .left: (cursor / 4 * 4 + (4 + cursor - 1) % 4) % items.count
-		case .right: (cursor / 4 * 4 + (cursor + 1) % 4) % items.count
+		case .down: (cursor + min(4, count)) % count
+		case .up: (cursor - min(4, count) + count) % count
+		case .left: (cursor / 4 * 4 + (4 + cursor - 1) % 4) % count
+		case .right: (cursor / 4 * 4 + (cursor + 1) % 4) % count
 		}
 	}
 
 	var status: Status {
-		items.indices.contains(cursor) ? items[cursor].status : Status()
+		guard case .items(let items) = display, items.indices.contains(cursor) else { return Status() }
+		return items[cursor].status
 	}
 
 	func status(hovering slot: MenuSlot?) -> Status {
@@ -172,12 +180,11 @@ extension Menu {
 	}
 
 	mutating func padItems() {
-		let cnt = items.count
-		if cnt % 4 != 0 {
-			items.append(contentsOf: [MenuItem](
-				repeatElement(.space, count: 4 - cnt % 4)
-			))
-		}
+		guard case .items(var items) = display else { return }
+		let remainder = items.count % 4
+		guard remainder != 0 else { return }
+		items.append(contentsOf: repeatElement(.space, count: 4 - remainder))
+		display = .items(items)
 	}
 }
 
@@ -190,7 +197,6 @@ extension MenuItem {
 		update: @MainActor @escaping (inout [Menu], MenuSlot) -> Void
 	) -> MenuItem {
 		.push(icon: icon, status: status, menu: Menu(
-			items: [],
 			leftButtons: [.back, .space, .space, .space],
 			rightButtons: [
 				MenuItem(icon: .plus, status: .init(text: "Confirm"), action: action) { stk, slot in
@@ -228,13 +234,13 @@ extension MenuItem {
 
 	static func load(save: @escaping () -> Void) -> MenuItem {
 		.push(icon: .arrowUp, status: "Load \(UserDefaults.standard.slot + 1)", menu: Menu(
-			items: (0...3).map { slot in
+			display: .items((0...3).map { slot in
 				.confirm(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)", effect: {
 					save()
 					core = .load(slot: slot)
 					view.present(TACScene())
 				})
-			},
+			}),
 			leftButtons: [.back, .space, .space, .space]
 		))
 	}

@@ -14,7 +14,7 @@ extension TacticalNodes {
 			leftButtons: [
 				.back,
 				.space,
-				.space,
+				.help,
 				.prefs,
 			],
 			rightButtons: [

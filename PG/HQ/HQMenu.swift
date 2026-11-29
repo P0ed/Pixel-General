@@ -7,7 +7,7 @@ final class HQMenu {
 
 	func menu(cursor: Int = 0) -> Menu {
 		Menu(
-			items: hq.units.indices.map { slot in
+			display: .items(hq.units.indices.map { slot in
 				let unit = hq.units[slot]
 				let text = unit.alive ? unit.status() : "Purchase unit"
 				let status = Status(text: "Prestige: \(hq.player.prestige)\n" + text)
@@ -18,17 +18,17 @@ final class HQMenu {
 						stack.append(shop)
 					}
 				}
-			},
+			}),
 			leftButtons: [
 				.back,
 				.space,
-				.space,
+				.help,
 				.prefs,
 			],
 			rightButtons: [
 				.push(icon: .arrowRight, status: "New scenario", menu: scenarioMenu),
 				.space,
-				.confirm(icon: .plus, status: "Confirm new game", menu: newGameMenu),
+				.confirm(icon: .plus, status: "New game", menu: newGameMenu),
 				.load { core.save() },
 			],
 			cursor: cursor
@@ -37,13 +37,13 @@ final class HQMenu {
 
 	private func newGameMenu() -> Menu {
 		Menu(
-			items: Country.playable.map { country in
+			display: .items(Country.playable.map { country in
 				.close(icon: country.flag, status: "\(country)") {
 					core = .new(country: country)
 					core.save()
 					view.present(TACScene())
 				}
-			},
+			}),
 			leftButtons: [.back, .space, .space, .space]
 		)
 	}
@@ -67,7 +67,7 @@ final class HQMenu {
 							cursor: slot
 						)
 					}
-					return Menu(items: offers, leftButtons: [.back, .space, .space, .space])
+					return Menu(display: .items(offers), leftButtons: [.back, .space, .space, .space])
 				},
 				.space,
 				order(
@@ -87,7 +87,7 @@ final class HQMenu {
 				cursor: dest
 			)
 		}
-		return Menu(items: destinations, leftButtons: [.back, .space, .space, .space], cursor: slot)
+		return Menu(display: .items(destinations), leftButtons: [.back, .space, .space, .space], cursor: slot)
 	}
 
 	private func shopMenu(_ slot: Int) -> Menu? {

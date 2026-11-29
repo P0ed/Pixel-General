@@ -38,6 +38,7 @@ extension SKTexture {
 	static let arrowUp = pixels(.arrowUp)
 	static let chess = pixels(.chess)
 	static let clear = pixels(.clear)
+	static let help = pixels(.help)
 	static let HQ = pixels(.HQ)
 	static let human = pixels(.human)
 	static let I = pixels(.I)

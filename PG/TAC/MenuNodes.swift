@@ -5,6 +5,7 @@ import COR
 struct MenuNodes {
 	var root: SKNode
 	var items: [16 of MenuSlotNode]
+	var text: SKLabelNode
 	var left: [4 of MenuSlotNode]
 	var right: [4 of MenuSlotNode]
 }
@@ -46,6 +47,19 @@ extension MenuNodes {
 			return frame
 		}
 
+		let text = SKLabelNode(fontNamed: "Menlo")
+		text.fontSize = 16.0
+		text.fontColor = .white
+		text.numberOfLines = 0
+		text.lineBreakMode = .byWordWrapping
+		text.horizontalAlignmentMode = .left
+		text.verticalAlignmentMode = .top
+		text.setScale(0.5)
+		text.preferredMaxLayoutWidth = (gridSize.width - 24.0) / text.xScale
+		text.position = CGPoint(x: 12.0 - gridSize.width / 2.0, y: (gridSize.height + depth) / 2.0 - 12.0)
+		text.zPosition = 1.0
+		root.addChild(text)
+
 		func makeSide(slot: (Int) -> MenuSlot, sign: CGFloat) -> [4 of MenuSlotNode] {
 			[4 of MenuSlotNode] { index in
 				let frame = MenuSlotNode(texture: .BTN_0)
@@ -74,6 +88,7 @@ extension MenuNodes {
 		return MenuNodes(
 			root: root,
 			items: items,
+			text: text,
 			left: makeSide(slot: MenuSlot.left, sign: -1.0),
 			right: makeSide(slot: MenuSlot.right, sign: 1.0)
 		)
@@ -152,20 +167,14 @@ extension MenuNodes {
 	}
 
 	func updateMenu(_ menuState: Menu) {
-		let pageStart = menuState.cursor / 16 * 16
-		for offset in 0 ..< 16 {
-			let frame = items[offset]
-			let index = pageStart + offset
-			frame.slot = .item(index)
-			frame.isHidden = index >= menuState.items.count
-			frame.texture = menuState.cursor == index ? .highlighted : .clear
-			let texture = index < menuState.items.count ? menuState.items[index].icon : nil
-			frame.icon?.texture = texture
-			let size = texture?.size() ?? .zero
-			let scale = size.width > 0 && size.height > 0
-				? min(1, min(Self.itemSize.width / size.width, Self.itemSize.height / size.height))
-				: 1
-			frame.icon?.size = CGSize(width: size.width * scale, height: size.height * scale)
+		switch menuState.display {
+		case .items(let content):
+			text.isHidden = true
+			updateItems(content, cursor: menuState.cursor)
+		case .text(let body):
+			for frame in items { frame.isHidden = true }
+			if text.text != body { text.text = body }
+			text.isHidden = false
 		}
 		for index in 0 ..< 4 {
 			for frame in [left[index], right[index]] {
@@ -176,12 +185,31 @@ extension MenuNodes {
 		}
 	}
 
+	private func updateItems(_ content: [MenuItem], cursor: Int) {
+		let pageStart = cursor / 16 * 16
+		for offset in 0 ..< 16 {
+			let frame = items[offset]
+			let index = pageStart + offset
+			frame.slot = .item(index)
+			frame.isHidden = !content.indices.contains(index)
+			guard !frame.isHidden else { continue }
+			frame.texture = cursor == index ? .highlighted : .clear
+			let texture = content[index].icon
+			frame.icon?.texture = texture
+			let size = texture.size()
+			let scale = size.width > 0 && size.height > 0
+				? min(1, min(Self.itemSize.width / size.width, Self.itemSize.height / size.height))
+				: 1
+			frame.icon?.size = CGSize(width: size.width * scale, height: size.height * scale)
+		}
+	}
+
 	func menuSlot(at scenePoint: CGPoint, in scene: SKScene) -> MenuSlot? {
 		let point = root.convert(scenePoint, from: scene)
 		for node in root.nodes(at: point) {
 			var current: SKNode? = node
 			while let hit = current {
-				if let frame = hit as? MenuSlotNode { return frame.slot }
+				if let frame = hit as? MenuSlotNode, !frame.isHidden { return frame.slot }
 				current = hit.parent
 			}
 		}

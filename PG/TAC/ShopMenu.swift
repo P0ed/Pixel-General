@@ -21,7 +21,7 @@ extension Menu {
 		let aux = auxiliary.map { entries($0, aux: true) }
 		if auxiliaryOnly {
 			guard let aux, !aux.isEmpty else { return nil }
-			return Self(items: aux.map(\.item), leftButtons: [.back, .space, .space, .space])
+			return Self(display: .items(aux.map(\.item)), leftButtons: [.back, .space, .space, .space])
 		}
 		let categories: [4 of (title: String, icon: SKTexture, moveType: MoveType)] = [
 			("Infantry", .shopInfantry, .leg),
@@ -51,7 +51,7 @@ extension Menu {
 			}
 
 			return Self(
-				items: items,
+				display: .items(items),
 				leftButtons: [.back, toggle, .space, .space],
 				rightButtons: .init { index in
 					let category = categories[index]
