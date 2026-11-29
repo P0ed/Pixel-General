@@ -24,17 +24,19 @@ public extension Map<64, Terrain> {
 			var d20 = D20(seed: scenario.seed)
 			let corners = Array(Scenario.spawnOptions)
 			let occupied = Set(scenario.resolvedSpawnPoints)
-			let crescent = scenario.mapType == .island && !scenario.symmetry ? crescentLand(seed: scenario.seed) : nil
+			let fourIslands = scenario.mapType == .fourIslands
+			let coast = IslandShape.pick(for: scenario.mapType, seed: scenario.seed)?
+				.coastline(size: fourIslands ? 32 : 64, seed: scenario.seed)
 			for (i, corner) in corners.enumerated() {
 				var quarter = Map<32, Terrain>(zero: .none)
 				let seed = i == 0 ? scenario.seed : Int(truncatingIfNeeded: d20.next())
-				let land = crescent.map { island in
+				let land = fourIslands ? coast : coast.map { island in
 					SetXY(quarter.indices.filter { island[Scenario.inCorner(corner, tile: $0)] })
 				}
 				let ports = quarter.generate(
 					seed: seed, targets: targets.quarter,
 					starts: [(Scenario.quarterCity, Scenario.quarterAirfield)],
-					mapType: scenario.mapType, islandLand: land, reserving: scenario.mapType.joinedEdges
+					islandLand: land, reserving: scenario.mapType.joinedEdges
 				)
 				if scenario.symmetry {
 					for edge in scenario.mapType.joinedEdges { quarter.extendRoads(to: edge) }
@@ -60,41 +62,6 @@ public extension Map<64, Terrain> {
 			placeForts(around: cityFootprints.flatMap { $0 }, level: forts)
 		}
 		shapeRoads()
-	}
-
-	private func crescentLand(seed: Int) -> SetXY {
-		var d20 = D20(seed: seed)
-		let horizontal = Bool.random(using: &d20)
-		let direction: Float = Bool.random(using: &d20) ? 1 : -1
-		let bayCenter = Float.random(in: 5 ... 8, using: &d20)
-		let bayLength = Float.random(in: 24 ... 27, using: &d20)
-		let bayWidth = Float.random(in: 18 ... 20, using: &d20)
-		let offset = Float.random(in: -1.5 ... 1.5, using: &d20)
-		let tilt = Float.random(in: -0.09 ... 0.09, using: &d20)
-		let noise = GKNoiseMap.meander(size: .init(repeating: Int32(size)), seed: Int32(truncatingIfNeeded: seed))
-		let center = Float(size - 1) / 2
-		let home = center - Float(Scenario.quarterCity.x)
-		var coast = SetXY.empty
-		for xy in indices {
-			let x = direction * (Float(horizontal ? xy.x : xy.y) - center)
-			let y = Float(horizontal ? xy.y : xy.x) - center
-			let relief = min(1.75, max(-1.75, 3 * noise.value(at: xy.simd)))
-			let cornerX = max(0, abs(x) - 14)
-			let cornerY = max(0, abs(y) - 14)
-			let radius = 15.5 + relief
-			let along = min(0.83, (x - bayCenter) / bayLength)
-			let across = (y - offset - tilt * x) / (bayWidth - relief)
-			let outerShore = radius - (cornerX * cornerX + cornerY * cornerY).squareRoot()
-			let innerShore = bayWidth * ((along * along + across * across).squareRoot() - 1)
-			let blend = max(0, 1 - abs(outerShore - innerShore) / 8)
-			let homeX = abs(x) - home
-			let homeY = abs(y) - home
-			coast[xy] = min(outerShore, innerShore) > 2 * blend * blend || homeX * homeX + homeY * homeY <= 9
-		}
-		var land = SetXY.empty
-		_ = flood(from: [Scenario.quarterCity], visited: &land) { coast[$0] }
-		var ocean = SetXY.empty
-		return .full.subtracting(flood(from: [.zero], visited: &ocean) { !land[$0] })
 	}
 
 	private mutating func copyQuarter(
@@ -159,7 +126,6 @@ extension Map where Element == Terrain {
 		targets: SettlementTargets,
 		spawns: [XY] = [],
 		starts: [(city: XY, airfield: XY)] = [],
-		mapType: MapType = .land,
 		islandLand: SetXY? = nil,
 		reserving edges: [Edge] = []
 	) -> [PortSite] {
@@ -175,10 +141,8 @@ extension Map where Element == Terrain {
 			for xy in indices {
 				self[xy] = islandLand[xy] ? landTerrain(at: xy, height: height, humidity: humidity) : .sea
 			}
-		} else if mapType == .land {
-			mainland = generateTerrain(height: height, humidity: humidity)
 		} else {
-			mainland = generateIsland(mapType, d20: &d20, height: height, humidity: humidity)
+			mainland = generateTerrain(height: height, humidity: humidity)
 		}
 		for edge in edges {
 			forEachEdge(edge) { xy in mainland[xy] = false }
@@ -189,7 +153,7 @@ extension Map where Element == Terrain {
 			airfield.n4.forEach { mainland[$0] = false }
 		}
 		placeRivers(height: height, d20: &d20)
-		let ports = mapType == .land ? [] : portSites(mainland: mainland, target: targets.portsPerPlayer)
+		let ports = islandLand == nil ? [] : portSites(mainland: mainland, target: targets.portsPerPlayer)
 		for site in ports {
 			self[site.port] = .port
 			site.port.n4.forEach { mainland[$0] = false }
@@ -197,7 +161,7 @@ extension Map where Element == Terrain {
 		let cities = placeCities(
 			d20: &d20, mainland: mainland, tiles: targets.settlements - targets.airfields,
 			pairs: targets.pairs, triples: targets.triples, reserved: starts.map(\.city) + ports.map(\.city),
-			spreadAcrossIsland: mapType != .land
+			spreadAcrossIsland: islandLand != nil
 		)
 		placeAirfields(
 			near: cities, spawns: spawns, target: targets.airfields - starts.count, d20: &d20
@@ -224,60 +188,6 @@ extension Map where Element == Terrain {
 		}
 		removeDisconnectedSea(height: height, humidity: humidity)
 		return reduceIslands()
-	}
-
-	private mutating func generateIsland(
-		_ mapType: MapType, d20: inout D20, height: GKNoiseMap, humidity: GKNoiseMap
-	) -> SetXY {
-		let single = mapType == .island
-		let last = size - 1
-		let home = Scenario.quarterCity.x
-		func shore(deep: Bool = false) -> [Float] {
-			let center = Float.random(in: single ? 16 ... 25 : 18 ... 23, using: &d20)
-			let width = Float.random(in: 7 ... 11, using: &d20)
-			let depth = Float.random(in: 3 ... 7, using: &d20)
-			return (0 ... last).map { i in
-				let alongShore = Float(i) - center
-				let halfWidth = alongShore > 0 ? min(width, Float(last) - center) : width
-				let offset = alongShore / halfWidth
-				let bay = max(0, 1 - offset * offset)
-				guard single else { return 3 + depth * bay * bay }
-				let inland = Float(max(0, i - home))
-				let inset = 3.5 + 10 * inland / Float(last - home)
-				// Leave a connected strip inland of the bay from the starting city to the map center.
-				let room = max(0, Float(i) - inset - 4.5)
-				let bayDepth = min(room, deep ? depth + 7 : depth)
-				return inset + bayDepth * bay * bay
-			}
-		}
-		let deepWest = Bool.random(using: &d20)
-		let west = shore(deep: deepWest)
-		let south = shore(deep: !deepWest)
-		let east = mapType == .fourIslands ? shore() : nil
-		let north = single ? nil : shore()
-		let radius: Float = single ? 6 : 9
-		for xy in indices {
-			var x = Float(xy.x) - west[xy.y]
-			var y = Float(xy.y) - south[xy.x]
-			if let east { x = min(x, Float(last - xy.x) - east[xy.y]) }
-			if let north { y = min(y, Float(last - xy.y) - north[xy.x]) }
-			let dx = max(0, radius - x)
-			let dy = max(0, radius - y)
-			let coast = radius + min(1.75, max(-1.75, 4 * lowpass(height, at: xy)))
-			let land = dx * dx + dy * dy < coast * coast
-			self[xy] = land ? landTerrain(at: xy, height: height, humidity: humidity) : .sea
-		}
-		var land = SetXY.empty
-		_ = flood(from: [Scenario.quarterCity], visited: &land) { !self[$0].isSea }
-		for xy in indices where !land[xy] { self[xy] = .sea }
-
-		var ocean = SetXY.empty
-		_ = flood(from: [XY(0, 0)], visited: &ocean) { self[$0].isSea }
-		for xy in indices where !land[xy] && !ocean[xy] {
-			self[xy] = landTerrain(at: xy, height: height, humidity: humidity)
-			land[xy] = true
-		}
-		return land
 	}
 
 	private func landTerrain(
@@ -637,7 +547,14 @@ extension Map where Element == Terrain {
 				}
 				while cities.count < target, let best = sites.max(by: { $0.distance < $1.distance }),
 					best.distance >= minSpacing {
-					let center = best.xy
+					let region = sites.filter { best.xy.stepDistance(to: $0.xy) < $0.distance }
+					let centroid = XY(
+						region.reduce(0) { $0 + $1.xy.x } / region.count,
+						region.reduce(0) { $0 + $1.xy.y } / region.count
+					)
+					let center = region.filter { $0.distance >= minSpacing }.min {
+						$0.xy.stepDistance(to: centroid) < $1.xy.stepDistance(to: centroid)
+					}!.xy
 					cities.append([center])
 					for j in sites.indices {
 						sites[j].distance = min(sites[j].distance, sites[j].xy.stepDistance(to: center))

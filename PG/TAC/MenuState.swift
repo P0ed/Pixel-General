@@ -185,13 +185,14 @@ extension MenuItem {
 
 	static func confirm(icon: SKTexture, status: String, action: @MainActor @escaping () -> Void) -> MenuItem {
 		.push(icon: icon, status: status, menu: Menu(
-			items: [
-				.pop(icon: .minus, status: "Cancel"),
-				.space,
-				.space,
+			items: [],
+			leftButtons: [.back, .space, .space, .space],
+			rightButtons: [
 				.close(icon: .plus, status: "Confirm", update: action),
-			],
-			leftButtons: [.back, .space, .space, .space]
+				.space,
+				.space,
+				.space,
+			]
 		))
 	}
 

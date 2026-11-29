@@ -45,9 +45,25 @@ struct MapGenerationTests {
 	}
 
 	@Test(arguments: MapType.allCases, [false, true])
-	func scenarioLandmasses(mapType: MapType, symmetry: Bool) {
+	func scenarioLandmasses(mapType: MapType, symmetry: Bool) throws {
+		let drawings: [String]
+		switch mapType {
+		case .land:
+			checkScenarioLandmasses(mapType: mapType, symmetry: symmetry, seed: 7)
+			return
+		case .island, .fourIslands: drawings = IslandShape.single
+		case .twoIslands: drawings = IslandShape.double
+		}
+		for drawing in drawings {
+			let shape = IslandShape(drawing)
+			let seed = try #require((0 ..< 64).first { IslandShape.pick(for: mapType, seed: $0)?.land == shape.land })
+			checkScenarioLandmasses(mapType: mapType, symmetry: symmetry, seed: seed)
+		}
+	}
+
+	private func checkScenarioLandmasses(mapType: MapType, symmetry: Bool, seed: Int) {
 		let players = [Country.ger, .usa, .isr, .rus].map { Player(country: $0) }
-		let scenario = Scenario(players: players, units: [], cityLevel: 3, seed: 7, symmetry: symmetry, mapType: mapType)
+		let scenario = Scenario(players: players, units: [], cityLevel: 3, seed: seed, symmetry: symmetry, mapType: mapType)
 		let map = Map<64, Terrain>(scenario: scenario)
 		var visited = Set<XY>()
 		var landmasses = 0
@@ -62,8 +78,22 @@ struct MapGenerationTests {
 		}
 		#expect(landmasses == expected)
 		#expect(map.indices.contains { map[$0].isSea } == (mapType != .land))
-		if mapType != .land {
+		let shapeType = mapType == .fourIslands ? MapType.island : mapType
+		if let shape = IslandShape.pick(for: shapeType, seed: seed) {
 			#expect(map.indices.filter { map.edge(at: $0) != nil }.allSatisfy { map[$0].isSea })
+			let quarter = Map<32, Terrain>(zero: .none)
+			let coast = shape.coastline(size: mapType == .fourIslands ? quarter.size : map.size, seed: seed)
+			for corner in Scenario.spawnOptions {
+				let source = symmetry ? Scenario.spawnOptions[0] : corner
+				let matches = quarter.indices.allSatisfy { tile in
+					let xy = Scenario.inCorner(corner, tile: tile)
+					let sample = mapType == .fourIslands ? tile : Scenario.inCorner(source, tile: tile)
+					return map[xy].isSea == !coast[sample]
+				}
+				#expect(matches, "Coast differs from template at corner \(corner) for seed \(seed)")
+				#expect(map[Scenario.inCorner(corner, tile: Scenario.quarterCity)] == .city)
+				#expect(map[Scenario.inCorner(corner, tile: Scenario.quarterAirfield)] == .airfield)
+			}
 		}
 		let ports = map.indices.filter { map[$0] == .port }
 		#expect(ports.count == (mapType == .land ? 0 : 4 * players.count))
@@ -74,7 +104,7 @@ struct MapGenerationTests {
 		}
 	}
 
-	@Test(arguments: [0, 7, 42], [0, 3])
+	@Test(arguments: [0, 1, 3, 4, 7, 42], [0, 3])
 	func settlementsCoverEachIsland(seed: Int, density: Int) {
 		let players = [Country.ger, .usa, .isr, .rus].map { Player(country: $0) }
 		let scenario = Scenario(players: players, units: [], cityLevel: density, seed: seed, symmetry: false, mapType: .fourIslands)
@@ -104,24 +134,6 @@ struct MapGenerationTests {
 		var visited = Set<XY>()
 		let land = landmass(on: map, from: Scenario.quarterCity, into: &visited)
 		#expect(land.count + sea == map.count)
-		if symmetry {
-			let bay = hasBay(in: map)
-			#expect(bay)
-		} else {
-			let center = XY(map.size / 2, map.size / 2)
-			let directions = XY(1, 0).mirror
-			var mouths = 0
-			for d in directions {
-				let open = (-4 ... 4).allSatisfy { offset in
-					(0 ..< map.size / 2).allSatisfy { i in
-						let p = XY(center.x + i * d.x - offset * d.y, center.y + i * d.y + offset * d.x)
-						return map[p].isSea
-					}
-				}
-				if open { mouths += 1 }
-			}
-			#expect(mouths == 1)
-		}
 	}
 
 	@Test func terminatesAcrossManySeeds() {
@@ -246,15 +258,39 @@ struct MapGenerationTests {
 		#expect(hasCity, "Generated map has no city")
 	}
 
-	@Test func islandCoastDependsOnSeed() {
+	@Test func islandTemplateDecoding() {
+		for drawings in [IslandShape.single, IslandShape.double] {
+			#expect(Set(drawings).count == 4)
+			for drawing in drawings {
+				let shape = IslandShape(drawing)
+				let coast = shape.coastline(size: 64, seed: 7)
+				for (row, line) in drawing.split(separator: "\n").enumerated() {
+					for (column, symbol) in line.enumerated() {
+						let cell = XY(column, 15 - row)
+						let isLand = symbol == "L"
+						#expect(shape.land[cell] == isLand)
+						if !cell.n8.contains({ shape.land[$0] != isLand }) {
+							let center = XY(4 * cell.x + 2, 4 * cell.y + 2)
+							#expect(coast[center] == isLand)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	@Test(arguments: [MapType.island, .twoIslands, .fourIslands])
+	func islandCoastDependsOnSeed(mapType: MapType) throws {
 		let players = [Country.ger, .usa].map { Player(country: $0) }
 		func coastline(_ seed: Int) -> SetXY {
-			let map = Map<64, Terrain>(scenario: Scenario(players: players, units: [], seed: seed, mapType: .island))
+			let map = Map<64, Terrain>(scenario: Scenario(players: players, units: [], seed: seed, mapType: mapType))
 			return SetXY(map.indices.filter { map[$0].isSea })
 		}
+		let shape = try #require(IslandShape.pick(for: mapType, seed: 7))
+		let other = try #require((8 ..< 64).first { IslandShape.pick(for: mapType, seed: $0)?.land == shape.land })
 		let sea = coastline(7)
 		#expect(sea == coastline(7))
-		#expect(sea != coastline(19))
+		#expect(sea != coastline(other))
 	}
 
 	@Test func riversOnlyTouchSeaAtTerminalMouths() {
@@ -291,21 +327,6 @@ struct MapGenerationTests {
 			let map = Map<64, Terrain>(seed: seed)
 			expectRoadNetworkConnectsCities(map)
 		}
-	}
-
-	private func hasBay(in map: borrowing Map<64, Terrain>) -> Bool {
-		for row in 0 ..< 32 {
-			for horizontal in [true, false] {
-				var lastLand: Int?
-				for i in 0 ..< 32 {
-					let xy = horizontal ? XY(i, row) : XY(row, i)
-					if map[xy].isSea { continue }
-					if let lastLand, i - lastLand >= 5 { return true }
-					lastLand = i
-				}
-			}
-		}
-		return false
 	}
 
 	private func landmass(on map: borrowing Map<64, Terrain>, from start: XY, into visited: inout Set<XY>) -> [XY] {

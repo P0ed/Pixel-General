@@ -143,19 +143,19 @@ extension HQMenu {
 			leftButtons: [
 				.back,
 				.space,
-				.toggle(
-					icon: .toggle4(setup.mapType.rawValue),
-					status: "Map · \(setup.mapType.name)"
-				) {
-					setup.mapType = MapType.allCases[(Int(setup.mapType.rawValue) + 1) % MapType.allCases.count]
-				},
+				.space,
 				.toggle(icon: symmetryIcon, status: symmetryStatus) {
 					if setup.symmetryAvailable { setup.symmetry.toggle() }
 				},
 			],
 			rightButtons: [
 				start,
-				.space,
+				.toggle(
+					icon: .toggle4(setup.mapType.rawValue),
+					status: "Map · \(setup.mapType.name)"
+				) {
+					setup.mapType = MapType.allCases[(Int(setup.mapType.rawValue) + 1) % MapType.allCases.count]
+				},
 				.toggle(icon: .toggle4(density), status: "Density: \(density)") { density.toggle4() },
 				.toggle(icon: .toggle4(forts), status: "Forts: \(forts)") { forts.toggle4() },
 			]
