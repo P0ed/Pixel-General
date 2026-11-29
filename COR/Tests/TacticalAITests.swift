@@ -10,7 +10,7 @@ struct TacticalAITests {
 		map[XY(8, 8)] = .city
 		let players = [
 			Player(country: .ger, type: .ai, prestige: .poor),
-			Player(country: .fin, type: .ai, prestige: .poor),
+			Player(country: .nor, type: .ai, prestige: .poor),
 			Player(country: .usa, type: .ai, prestige: .poor),
 		]
 		var units = players.map { Unit(model: .regular, country: $0.country) }
@@ -18,7 +18,7 @@ struct TacticalAITests {
 		var sim = TACState(
 			map: consume map,
 			players: players,
-			cities: [(XY(1, 1), .ger), (XY(5, 1), .fin), (XY(8, 8), .usa)],
+			cities: [(XY(1, 1), .ger), (XY(5, 1), .nor), (XY(8, 8), .usa)],
 			units: units
 		)
 		sim.objective = objective
@@ -142,7 +142,10 @@ struct TacticalAITests {
 			],
 			at: [XY(3, 3), XY(5, 3), XY(3, 5)]
 		)
+		sim.units[0.uid].hp = 6
 		sim.units[2.uid].hp = 2
+		let damage = sim.estimateDamage(attacker: 0.uid, defender: 2.uid, visibleOnly: true)
+		#expect(damage >= sim.units[2.uid].hp && damage < sim.units[1.uid].hp)
 
 		var ai = AI.Plan()
 		guard case let .attack(_, target) = sim.run(ai: &ai) else {
@@ -292,10 +295,10 @@ struct TacticalAITests {
 		var sim = TACState(
 			new: Scenario(
 				players: [
-					Player(country: .fin, type: .ai, prestige: .poor),
+					Player(country: .nor, type: .ai, prestige: .poor),
 					Player(country: .isr, type: .ai, prestige: .poor),
 				],
-				units: .base(.fin),
+				units: .base(.nor),
 				fortLevel: 1,
 				seed: 1,
 				objective: .survive(.axis, day: 40),

@@ -73,6 +73,7 @@ public extension Map<64, Terrain> {
 		let tilt = Float.random(in: -0.09 ... 0.09, using: &d20)
 		let noise = GKNoiseMap.meander(size: .init(repeating: Int32(size)), seed: Int32(truncatingIfNeeded: seed))
 		let center = Float(size - 1) / 2
+		let home = center - Float(Scenario.quarterCity.x)
 		var coast = SetXY.empty
 		for xy in indices {
 			let x = direction * (Float(horizontal ? xy.x : xy.y) - center)
@@ -86,7 +87,9 @@ public extension Map<64, Terrain> {
 			let outerShore = radius - (cornerX * cornerX + cornerY * cornerY).squareRoot()
 			let innerShore = bayWidth * ((along * along + across * across).squareRoot() - 1)
 			let blend = max(0, 1 - abs(outerShore - innerShore) / 8)
-			coast[xy] = min(outerShore, innerShore) > 2 * blend * blend
+			let homeX = abs(x) - home
+			let homeY = abs(y) - home
+			coast[xy] = min(outerShore, innerShore) > 2 * blend * blend || homeX * homeX + homeY * homeY <= 9
 		}
 		var land = SetXY.empty
 		_ = flood(from: [Scenario.quarterCity], visited: &land) { coast[$0] }

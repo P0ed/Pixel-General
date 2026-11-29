@@ -75,7 +75,7 @@ struct RNGTests {
 
 	@Test func damagingLevelZeroUnitCanLevelUpAttacker() {
 		var sim = TACState.xs
-		var attacker = Unit(model: .mars, country: .den)
+		var attacker = Unit(model: .mars, country: .ned)
 		var defender = Unit(model: .regular, country: .usa)
 		attacker.reset()
 		defender.reset()
@@ -94,7 +94,7 @@ struct RNGTests {
 		var report = "Damage table:"
 		var sim = TACState.xs
 
-		var u0 = Unit(model: .regular, country: .den)
+		var u0 = Unit(model: .regular, country: .ned)
 		var u1 = Unit(model: .regular, country: .usa)
 		u0.reset()
 		u1.reset()
@@ -136,13 +136,13 @@ extension TACState {
 	static var xs: Self {
 		var map = Map<64, Terrain>(zero: .field)
 		let cities: [(XY, Country)] = [
-			(XY(0, 0), .den),
+			(XY(0, 0), .ned),
 			(XY(3, 3), .usa),
 		]
 		cities.forEach { x, _ in map[x] = .city }
 
 		let players: [Player] = [
-			Player(country: .den, type: .human, prestige: .poor),
+			Player(country: .ned, type: .human, prestige: .poor),
 			Player(country: .usa, type: .human, prestige: .poor),
 		]
 

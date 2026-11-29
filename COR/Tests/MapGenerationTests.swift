@@ -93,7 +93,7 @@ struct MapGenerationTests {
 		}
 	}
 
-	@Test(arguments: [0, 1, 7, 19, 42, 100], [false, true])
+	@Test(arguments: [0, 1, 7, 18, 19, 30, 42, 100], [false, true])
 	func singleIslandSeaCoverage(seed: Int, symmetry: Bool) {
 		let players = [Country.ger, .usa].map { Player(country: $0) }
 		let scenario = Scenario(players: players, units: [], seed: seed, symmetry: symmetry, mapType: .island)
@@ -156,13 +156,11 @@ struct MapGenerationTests {
 		#expect(noRiverSeeds.isEmpty, "Seeds with no river: \(noRiverSeeds)")
 	}
 
-	@Test(arguments: [Terrain.field, .forest])
-	func spawnPointCitiesHaveAirfields(terrain: Terrain) {
+	@Test func spawnPointCitiesHaveAirfields() {
 		for seed in 0 ..< 8 {
 			let spawns = (0 ..< 4).map { Scenario.spawnOptions[$0] }
 			let map = Map<64, Terrain>(
 				seed: seed * 13,
-				terrain: .init(repeating: terrain),
 				density: 0,
 				spawns: spawns
 			)
@@ -214,28 +212,18 @@ struct MapGenerationTests {
 		expectRoadNetworkConnectsCities(map)
 	}
 
-	@Test(arguments: [7, 19, 42])
-	func clampsDensityOnCoastalAndMountainousMaps(seed: Int) {
-		let coast: [16 of Terrain] = [
-			.sea, .sea, .sea, .sea,
-			.sea, .forest, .field, .field,
-			.field, .field, .field, .field,
-			.field, .field, .field, .field,
-		]
-		let high = Map<64, Terrain>(seed: seed, terrain: coast, density: 3)
-		let above = Map<64, Terrain>(seed: seed, terrain: coast, density: 100)
-		let inland = Map<64, Terrain>(seed: seed, terrain: .mountain, density: 3)
-		#expect(high.indices.contains { high[$0].isSea })
-		#expect(inland.indices.contains { inland[$0] == .mountain })
-		#expect(high.indices.count { high[$0].isSettlement } <= 64)
-		#expect(inland.indices.count { inland[$0].isSettlement } <= 64)
-		let sameHigh = high.indices.allSatisfy { high[$0] == above[$0] }
-		#expect(sameHigh)
-
-		let low = Map<64, Terrain>(seed: seed, terrain: coast, density: 0)
-		let below = Map<64, Terrain>(seed: seed, terrain: coast, density: -1)
-		let sameLow = low.indices.allSatisfy { low[$0] == below[$0] }
-		#expect(sameLow)
+	@Test(arguments: [7, 19, 42], [MapType.land, .island])
+	func clampsSettlementDensity(seed: Int, mapType: MapType) {
+		let players = [Country.ger, .usa].map { Player(country: $0) }
+		func generate(_ density: Int) -> Map<64, Terrain> {
+			Map(scenario: Scenario(players: players, units: [], cityLevel: density, seed: seed, mapType: mapType))
+		}
+		for (limit, outside) in [(0, -1), (3, 100)] {
+			let expected = generate(limit)
+			let actual = generate(outside)
+			let same = expected.indices.allSatisfy { expected[$0] == actual[$0] }
+			#expect(same)
+		}
 	}
 
 	@Test func isDeterministicForSameSeed() {
@@ -258,72 +246,23 @@ struct MapGenerationTests {
 		#expect(hasCity, "Generated map has no city")
 	}
 
-	@Test func terrainBiasRaisesForestCoverage() {
-		for seed in [1, 5, 42] {
-			func forests(_ terrain: Terrain) -> Int {
-				let map = Map<64, Terrain>(seed: seed, terrain: terrain)
-				var result = 0
-				for xy in map.indices {
-					switch map[xy] {
-					case .forest: result += 1
-					default: break
-					}
-				}
-				return result
-			}
-			#expect(forests(.field) < forests(.forest), "forest bias had no effect for seed \(seed)")
+	@Test func islandCoastDependsOnSeed() {
+		let players = [Country.ger, .usa].map { Player(country: $0) }
+		func coastline(_ seed: Int) -> SetXY {
+			let map = Map<64, Terrain>(scenario: Scenario(players: players, units: [], seed: seed, mapType: .island))
+			return SetXY(map.indices.filter { map[$0].isSea })
 		}
-	}
-
-	@Test func terrainNeighborhoodShapesSeaWithHeightMap() {
-		var terrain = [16 of Terrain](repeating: .field)
-		terrain[0] = .sea // north-west terrain cell
-		let a = Map<64, Terrain>(seed: 7, players: 2, terrain: terrain)
-		let b = Map<64, Terrain>(seed: 19, players: 2, terrain: terrain)
-
-		var aSea = Set<XY>()
-		var bSea = Set<XY>()
-		for xy in a.indices {
-			if a[xy].isSea { aSea.insert(xy) }
-			if b[xy].isSea { bSea.insert(xy) }
-		}
-		#expect(!aSea.isEmpty, "Sea neighborhood produced no water")
-		#expect(aSea.count < a.count, "Sea neighborhood flooded the whole map")
-		#expect(aSea != bSea, "Different height maps produced the same square shore")
-		var landInsideNominalShore = 0
-		var centerSea = 0
-		var centerTiles = 0
-		var peripheralSea = 0
-		var peripheralTiles = 0
-		let centerXY = XY(0, 3).cellCenter(size: a.size)
-		for xy in a.indices {
-			let nominalSea = xy.x < 16 && xy.y >= 48
-			if !a[xy].isSea, nominalSea { landInsideNominalShore += 1 }
-			let center = abs(xy.x - centerXY.x) <= 4 && abs(xy.y - centerXY.y) <= 4
-			if center {
-				centerTiles += 1
-				if a[xy].isSea { centerSea += 1 }
-			} else if nominalSea {
-				peripheralTiles += 1
-				if a[xy].isSea { peripheralSea += 1 }
-			}
-		}
-		#expect(landInsideNominalShore >= 4, "High ground did not break up the terrain square")
-		#expect(aSea.count <= a.count / 12, "Sea occupied too much of its terrain square")
-		#expect(
-			centerSea * peripheralTiles > peripheralSea * centerTiles,
-			"Sea did not become less likely away from its terrain center"
-		)
+		let sea = coastline(7)
+		#expect(sea == coastline(7))
+		#expect(sea != coastline(19))
 	}
 
 	@Test func riversOnlyTouchSeaAtTerminalMouths() {
-		var terrain = [16 of Terrain](repeating: .field)
-		terrain[0] = .sea
-		terrain[1] = .sea
-		terrain[4] = .sea
+		let players = [Country.ger, .usa].map { Player(country: $0) }
 		var mouths = 0
 		for seed in 0 ..< 24 {
-			let map = Map<64, Terrain>(seed: seed, players: 4, terrain: terrain)
+			let scenario = Scenario(players: players, units: [], seed: seed, symmetry: true, mapType: .twoIslands)
+			let map = Map<64, Terrain>(scenario: scenario)
 			for xy in map.indices where map[xy].isRiver || map[xy].isBridge {
 				let touchesSea = xy.n8.contains { p in map[p].isSea }
 				guard touchesSea else { continue }
@@ -342,31 +281,6 @@ struct MapGenerationTests {
 			}
 		}
 		#expect(mouths > 0, "No generated river terminated at the sea")
-	}
-
-	@Test func citiesStayOffIslandsAndSmallIslandsAreRemoved() {
-		var terrain = [16 of Terrain](repeating: .field)
-		terrain[0] = .sea
-		terrain[1] = .sea
-		terrain[4] = .sea
-		for seed in 0 ..< 16 {
-			let map = Map<64, Terrain>(seed: seed, players: 4, terrain: terrain)
-
-			var visited = Set<XY>()
-			let mainland = Set(landmass(on: map, from: XY(map.size / 2, map.size / 2), into: &visited))
-
-			var islands = 0
-			for start in map.indices where !map[start].isSea && !visited.contains(start) {
-				islands += 1
-				let island = landmass(on: map, from: start, into: &visited)
-				#expect(island.count >= 6, "Small island of \(island.count) tiles survived for seed \(seed)")
-				#expect(!island.contains(where: { xy in map[xy] == .city }), "City generated on an island for seed \(seed)")
-			}
-			#expect(islands <= 1, "Too many islands (\(islands)) survived for seed \(seed)")
-			for xy in map.indices where map[xy] == .city {
-				#expect(mainland.contains(xy), "City at \(xy) is not on the mainland for seed \(seed)")
-			}
-		}
 	}
 
 	@Test func roadsConnectAllCities() {

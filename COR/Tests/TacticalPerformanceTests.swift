@@ -5,7 +5,7 @@ import Foundation
 /// Performance harness for the tactical core.
 ///
 /// Generates a map, drops two AI players on it, and drives both sides to the
-/// AI's natural conclusion (one team eliminated) while timing the work. The
+/// scenario's victory condition while timing the work. The
 /// printed metrics are the point of the test: run it before and after an
 /// optimization and compare `avg / battle` and `throughput` to see the effect.
 ///
@@ -13,7 +13,7 @@ import Foundation
 /// are comparable across runs as long as the inputs below are unchanged.
 struct TacticalPerformanceTests {
 
-	private static let countries: [Country] = [.fin, .rus]
+	private static let countries: [Country] = [.nor, .rus]
 	private static let runs = 8
 
 	private static let maxActionsPerBattle = 65_000
@@ -33,8 +33,8 @@ struct TacticalPerformanceTests {
 						Player(
 							country: c,
 							type: .ai,
-							prestige: c == .fin ? .rich : .poor,
-							baseLevel: c == .fin ? 3 : 0
+							prestige: c == .nor ? .rich : .poor,
+							baseLevel: c == .nor ? 3 : 0
 						)
 					},
 					units: .base(Self.countries[0], lvl: 3)
@@ -51,7 +51,7 @@ struct TacticalPerformanceTests {
 
 			let elapsed = clock.measure {
 				while actions < Self.maxActionsPerBattle {
-					if sim.aliveTeams.nonzeroBitCount <= 1 { break }	// resolved
+					if sim.winner != nil { break }	// resolved
 					if sim.day > Self.maxDaysPerBattle { break }		// stalemate guard
 					let action = sim.run(ai: &ai)
 					_ = sim.reduce(action)
@@ -59,7 +59,7 @@ struct TacticalPerformanceTests {
 				}
 			}
 
-			let resolved = sim.aliveTeams.nonzeroBitCount <= 1
+			let resolved = sim.winner != nil
 			if resolved { resolvedCount += 1 }
 			totalActions += actions
 			totalDuration += elapsed
