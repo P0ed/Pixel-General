@@ -36,16 +36,19 @@ enum TileOverlay: Hashable {
 	case team(Team)
 	case country(Country)
 	case level(UInt8)
+	case fog
 
 	static let palette = Team.allCases.map(Self.team)
 		+ Country.allCases.map(Self.country)
 		+ (0 ... 7 as ClosedRange<UInt8>).map(Self.level)
+		+ [.fog]
 
 	var color: SKColor {
 		switch self {
 		case .team(let team): team.color
 		case .country(let country): country.color
 		case .level(let level): .amberGreen8(level)
+		case .fog: .black
 		}
 	}
 }
@@ -101,8 +104,6 @@ extension Terrain {
 @MainActor
 extension SKTileGroup {
 
-	static let fog = overlay(color: .black)
-
 	private struct TerrainKey: Hashable {
 		let surface: TileSurface
 		let variant: Tiles.Variant
@@ -130,7 +131,13 @@ extension SKTileGroup {
 
 	static func overlay(_ overlay: TileOverlay) -> SKTileGroup {
 		if let group = overlayCache[overlay] { return group }
-		let group = self.overlay(color: overlay.color)
+		let group = make(image: ImageBuffer.tile.draw { ctx in
+			ctx.drawTile(overlayMask)
+			ctx.setBlendMode(.sourceIn)
+			ctx.setFillColor(overlay.color.withAlphaComponent(overlayOpacity).cgColor)
+			ctx.fill(CGRect(origin: .zero, size: .tile3D))
+			ctx.setBlendMode(.normal)
+		})
 		overlayCache[overlay] = group
 		return group
 	}
@@ -139,16 +146,6 @@ extension SKTileGroup {
 		make(image: ImageBuffer.tile.draw { ctx in
 			ctx.drawTile(image)
 			ctx.drawTile(.frame)
-		})
-	}
-
-	private static func overlay(color: SKColor) -> SKTileGroup {
-		make(image: ImageBuffer.tile.draw { ctx in
-			ctx.drawTile(overlayMask)
-			ctx.setBlendMode(.sourceIn)
-			ctx.setFillColor(color.withAlphaComponent(overlayOpacity).cgColor)
-			ctx.fill(CGRect(origin: .zero, size: .tile3D))
-			ctx.setBlendMode(.normal)
 		})
 	}
 
@@ -251,8 +248,6 @@ extension SKTileSet {
 		tileGroups: TileOverlay.palette.map { .overlay($0) },
 		tileSetType: .isometric
 	)
-
-	static let fog = SKTileSet(tileGroups: [.fog], tileSetType: .isometric)
 }
 
 extension SKTileMapNode {

@@ -7,7 +7,6 @@ struct MapNodes {
 	var terrain: SKTileMapNode
 	var decorations: SKTileMapNode
 	var overlay: SKTileMapNode
-	var fog: SKTileMapNode
 	var size: Int
 	var cursor: SKSpriteNode
 	var selection: SKSpriteNode
@@ -17,7 +16,6 @@ struct MapNodes {
 private enum TileZ {
 	static let decoration: CGFloat = 0.2
 	static let overlay: CGFloat = 0.4
-	static let fog: CGFloat = 0.5
 	static let top: CGFloat = 0.6
 }
 
@@ -53,9 +51,8 @@ extension MapNodes {
 		}
 	}
 
-	func setShading(_ tint: TileOverlay?, fogged: Bool, at xy: XY) {
-		overlay.setTileGroup(tint.map { .overlay($0) }, at: xy)
-		fog.setTileGroup(fogged ? .fog : nil, at: xy)
+	func setOverlay(_ tile: TileOverlay?, at xy: XY) {
+		overlay.setTileGroup(tile.map { .overlay($0) }, at: xy)
 	}
 
 	func zPosition(at xy: XY) -> CGFloat {
@@ -67,8 +64,7 @@ extension MapNodes {
 		size: Int,
 		terrain: SKTileSet = .terrain,
 		decorations: SKTileSet? = nil,
-		overlay: SKTileSet? = nil,
-		fog: SKTileSet? = nil
+		overlay: SKTileSet? = nil
 	) -> MapNodes {
 		func addTiles(_ tiles: SKTileSet?, z: CGFloat) -> SKTileMapNode {
 			guard let tiles else { return SKTileMapNode() }
@@ -86,7 +82,6 @@ extension MapNodes {
 			terrain: addTiles(terrain, z: 0.0),
 			decorations: addTiles(decorations, z: TileZ.decoration),
 			overlay: addTiles(overlay, z: TileZ.overlay),
-			fog: addTiles(fog, z: TileZ.fog),
 			size: size,
 			cursor: addCursor(.cursor, to: root),
 			selection: selection

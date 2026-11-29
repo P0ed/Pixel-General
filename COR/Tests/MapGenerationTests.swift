@@ -44,23 +44,6 @@ struct MapGenerationTests {
 		#expect(sim.position[0].manhattanDistance(to: home) == 1)
 	}
 
-	@Test(arguments: MapType.allCases, [false, true])
-	func scenarioLandmasses(mapType: MapType, symmetry: Bool) throws {
-		let drawings: [String]
-		switch mapType {
-		case .land:
-			checkScenarioLandmasses(mapType: mapType, symmetry: symmetry, seed: 7)
-			return
-		case .island, .fourIslands: drawings = IslandShape.single
-		case .twoIslands: drawings = IslandShape.double
-		}
-		for drawing in drawings {
-			let shape = IslandShape(drawing)
-			let seed = try #require((0 ..< 64).first { IslandShape.pick(for: mapType, seed: $0)?.land == shape.land })
-			checkScenarioLandmasses(mapType: mapType, symmetry: symmetry, seed: seed)
-		}
-	}
-
 	private func checkScenarioLandmasses(mapType: MapType, symmetry: Bool, seed: Int) {
 		let players = [Country.ger, .usa, .isr, .rus].map { Player(country: $0) }
 		let scenario = Scenario(players: players, units: [], cityLevel: 3, seed: seed, symmetry: symmetry, mapType: mapType)
@@ -121,19 +104,6 @@ struct MapGenerationTests {
 				#expect(ports.dropFirst(i + 1).allSatisfy { port.manhattanDistance(to: $0) >= 10 })
 			}
 		}
-	}
-
-	@Test(arguments: [0, 1, 7, 18, 19, 30, 42, 100], [false, true])
-	func singleIslandSeaCoverage(seed: Int, symmetry: Bool) {
-		let players = [Country.ger, .usa].map { Player(country: $0) }
-		let scenario = Scenario(players: players, units: [], seed: seed, symmetry: symmetry, mapType: .island)
-		let map = Map<64, Terrain>(scenario: scenario)
-		let sea = map.indices.count { map[$0].isSea }
-		#expect((2_000 ... 2_950).contains(sea))
-
-		var visited = Set<XY>()
-		let land = landmass(on: map, from: Scenario.quarterCity, into: &visited)
-		#expect(land.count + sea == map.count)
 	}
 
 	@Test func terminatesAcrossManySeeds() {

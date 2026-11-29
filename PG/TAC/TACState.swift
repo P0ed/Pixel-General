@@ -1,7 +1,7 @@
 import COR
 
 enum MapMode: UInt8, Hashable {
-	case terrain, supply, country, team, defense
+	case terrain, country, team, supply
 }
 
 @MainActor
@@ -161,9 +161,9 @@ extension TACSceneState {
 	private mutating func setMapMode(_ action: InputAction) -> InputReaction {
 		switch action {
 		case .a: ui.mapMode = .terrain
-		case .b: ui.mapMode = ui.mapMode == .country ? .team : .country
-		case .c: ui.mapMode = .supply
-		case .d: ui.mapMode = .defense
+		case .b: ui.mapMode = .country
+		case .c: ui.mapMode = .team
+		case .d: ui.mapMode = .supply
 		}
 		return .none
 	}

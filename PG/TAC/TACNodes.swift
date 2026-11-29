@@ -8,24 +8,21 @@ final class TacticalNodes {
 	var map: MapNodes
 	var units: [192 of SKNode?]
 	var lit: SetXY
-	var overlayKey: OverlayKey
+	var overlayKey: OverlayKey?
 
 	enum OverlayKey: Equatable {
 		case terrain
 		case team(UInt32)
 		case country(UInt32)
 		case supply(SupplySources, MoveType)
-		case defense(UnitType)
 	}
 
 	init(scene: TACScene) {
-		let lit = scene.state.litTiles
-		let map = Self.addMap(root: scene, state: scene.state, lit: lit)
+		let map = Self.addMap(root: scene, state: scene.state)
 		self.scene = scene
 		self.camera = Self.addCamera(root: scene)
 		self.map = map
-		self.lit = lit
-		self.overlayKey = .terrain
+		self.lit = scene.state.litTiles
 		self.units = .init(
 			head: scene.state.tac.units.map { i, u in
 				guard u.alive else { return nil }
@@ -41,17 +38,15 @@ final class TacticalNodes {
 		)
 	}
 
-	private static func addMap(root: SKNode, state: borrowing TACSceneState, lit: SetXY) -> MapNodes {
+	private static func addMap(root: SKNode, state: borrowing TACSceneState) -> MapNodes {
 		let map = MapNodes.make(
 			root: root,
 			size: state.tac.map.size,
 			decorations: .decorations,
-			overlay: .overlay,
-			fog: .fog
+			overlay: .overlay
 		)
 		state.tac.map.indices.forEach { xy in
 			map.setTile(from: state.tac.map, at: xy)
-			if !lit[xy] { map.setShading(nil, fogged: true, at: xy) }
 		}
 		return map
 	}
@@ -71,7 +66,7 @@ final class TacticalNodes {
 
 	func update(_ state: borrowing TACSceneState) {
 		updateView(state)
-		updateShadingIfNeeded(state: state)
+		updateOverlayIfNeeded(state: state)
 	}
 
 	private func updateView(_ state: borrowing TACSceneState) {
@@ -92,7 +87,7 @@ final class TacticalNodes {
 		)
 	}
 
-	private func updateShadingIfNeeded(state: borrowing TACSceneState) {
+	private func updateOverlayIfNeeded(state: borrowing TACSceneState) {
 		let type = Self.selectedType(state)
 		let key: OverlayKey = switch state.ui.mapMode {
 		case .terrain: .terrain
@@ -104,21 +99,22 @@ final class TacticalNodes {
 					? state.tac.supplySources(for: state.tac.country) : state.tac.humanSupply,
 				type.isNaval ? .naval : type.isAir ? .air : .leg
 			)
-		case .defense: .defense(type)
 		}
 
 		let lit = state.litTiles
 		let previousLit = self.lit
 		let overlayChanged = key != overlayKey
-		let fogChanged = lit != previousLit
-		guard overlayChanged || fogChanged else { return }
+		let litChanged = lit != previousLit
+		guard overlayChanged || litChanged else { return }
 		self.lit = lit
 		overlayKey = key
 
-		for xy in state.tac.map.indices where overlayChanged || lit[xy] != previousLit[xy] {
-			map.setShading(overlay(for: state, at: xy, key: key), fogged: !lit[xy], at: xy)
+		if overlayChanged || key == .terrain {
+			for xy in state.tac.map.indices where overlayChanged || lit[xy] != previousLit[xy] {
+				map.setOverlay(overlay(for: state, at: xy, key: key, lit: lit[xy]), at: xy)
+			}
 		}
-		if fogChanged {
+		if litChanged {
 			state.tac.units.forEachAlive { i, u in
 				units[i]?.isHidden = !state.showsUnit(i.uid)
 			}
@@ -134,11 +130,12 @@ final class TacticalNodes {
 	private func overlay(
 		for state: borrowing TACSceneState,
 		at xy: XY,
-		key: OverlayKey
+		key: OverlayKey,
+		lit: Bool
 	) -> TileOverlay? {
 		switch key {
 		case .terrain:
-			return nil
+			return lit ? nil : .fog
 		case .team:
 			return .team(state.tac.control[xy].team)
 		case .country:
@@ -151,11 +148,6 @@ final class TacticalNodes {
 			}
 			let level = UInt8(min(7, max(0, value + 3)))
 			return .level(level)
-		case .defense(let defense):
-			let terrain = state.tac.map[xy]
-			let value = defense.isAir
-				? 0 : Int(terrain.def(defense)) + Int(terrain.baseEntrenchment)
-			return .level(UInt8(clamping: (value + 5) * 7 / 11))
 		}
 	}
 
