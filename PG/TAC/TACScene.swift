@@ -31,7 +31,7 @@ final class TACScene: SKScene {
 	}
 
 	convenience override init() {
-		self.init(state: TACSceneState(tac: clone(core.tactical)))
+		self.init(state: TACSceneState(tac: clone(core.tac)))
 	}
 
 	required init?(coder aDecoder: NSCoder) { fatalError() }

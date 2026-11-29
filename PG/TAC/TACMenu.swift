@@ -21,9 +21,9 @@ extension TacticalNodes {
 				.close(icon: .arrowRight, status: "End turn", action: .end),
 				.apply(icon: .prestige1, status: "Prestige: \(state.tac.player.prestige)"),
 				.load { [weak scene] in scene?.saveState() },
-				.init(icon: .HQ, status: Status(text: "Abandon scenario"), action: .abandon) { stack, _ in
-					stack = [HQMenu().menu()]
-				}
+				.confirm(icon: .HQ, status: "Abandon", action: .abandon, update: { stk, _ in
+					stk = [HQMenu().menu()]
+				}),
 			]
 		))
 	}

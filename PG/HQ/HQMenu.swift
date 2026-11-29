@@ -21,13 +21,15 @@ final class HQMenu {
 			},
 			leftButtons: [
 				.back,
-				.push(icon: .plus, status: "New game", menu: newGameMenu),
+				.confirm(icon: .plus, status: "Confirm new game", menu: newGameMenu),
 				.load { core.save() },
 				.prefs,
 			],
 			rightButtons: [
 				.push(icon: .arrowRight, status: "New scenario", menu: scenarioMenu),
-				.space, .space, .space,
+				.space,
+				.space,
+				.space,
 			],
 			cursor: cursor
 		)

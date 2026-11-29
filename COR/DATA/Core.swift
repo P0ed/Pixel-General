@@ -1,13 +1,13 @@
 public struct Core: ~Copyable {
 	public internal(set) var hq: HQState
-	public internal(set) var tactical: TACState
+	public internal(set) var tac: TACState
 
 	public init(
 		hq: consuming HQState,
 		tactical: consuming TACState
 	) {
 		self.hq = hq
-		self.tactical = tactical
+		self.tac = tactical
 	}
 }
 
@@ -33,13 +33,13 @@ public extension Core {
 	}
 
 	mutating func store(_ state: borrowing TACState) {
-		tactical = clone(state)
+		tac = clone(state)
 	}
 
 	mutating func complete(_ sim: borrowing TACState) {
 		let country = hq.player.country
 		hq.player.prestige.increment(by: sim.winner == hq.player.country.team ? 600 : 0)
 		hq.units = sim.survivingRoster(for: country)
-		tactical.isFinished = true
+		tac.isFinished = true
 	}
 }

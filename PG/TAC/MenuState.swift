@@ -183,12 +183,19 @@ extension Menu {
 
 extension MenuItem {
 
-	static func confirm(icon: SKTexture, status: String, action: @MainActor @escaping () -> Void) -> MenuItem {
+	static func confirm(
+		icon: SKTexture,
+		status: String,
+		action: Action? = nil,
+		update: @MainActor @escaping (inout [Menu], MenuSlot) -> Void
+	) -> MenuItem {
 		.push(icon: icon, status: status, menu: Menu(
 			items: [],
 			leftButtons: [.back, .space, .space, .space],
 			rightButtons: [
-				.close(icon: .plus, status: "Confirm", update: action),
+				MenuItem(icon: .plus, status: .init(text: "Confirm"), action: action) { stk, slot in
+					update(&stk, slot)
+				},
 				.space,
 				.space,
 				.space,
@@ -196,14 +203,37 @@ extension MenuItem {
 		))
 	}
 
+	static func confirm(
+		icon: SKTexture,
+		status: String,
+		action: Action? = nil,
+		menu: @MainActor @escaping () -> Menu
+	) -> MenuItem {
+		.confirm(icon: icon, status: status, action: action, update: { stk, slot in
+			if !stk.isEmpty { stk[stk.count - 1] = menu() }
+		})
+	}
+
+	static func confirm(
+		icon: SKTexture,
+		status: String,
+		action: Action? = nil,
+		effect: @MainActor @escaping () -> Void
+	) -> MenuItem {
+		.confirm(icon: icon, status: status, action: action, update: { stk, slot in
+			effect()
+			if !stk.isEmpty { stk.removeLast() }
+		})
+	}
+
 	static func load(save: @escaping () -> Void) -> MenuItem {
 		.push(icon: .arrowUp, status: "Load \(UserDefaults.standard.slot + 1)", menu: Menu(
 			items: (0...3).map { slot in
-				.confirm(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)") {
+				.confirm(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)", effect: {
 					save()
 					core = .load(slot: slot)
 					view.present(TACScene())
-				}
+				})
 			},
 			leftButtons: [.back, .space, .space, .space]
 		))
