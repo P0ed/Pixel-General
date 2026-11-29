@@ -269,6 +269,78 @@ struct TacticalAITests {
 		#expect(destination.stepDistance(to: sim.position[1]) <= range)
 	}
 
+	@Test func aiBuysTransportAndDeliversArmorToInlandCity() {
+		let home = XY(4, 5)
+		let port = XY(7, 5)
+		let goal = XY(24, 5)
+		var map = Map<64, Terrain>(zero: .sea)
+		for x in 2 ... 7 {
+			for y in 3 ... 7 { map[XY(x, y)] = .field }
+		}
+		for x in 13 ... 26 {
+			for y in 3 ... 7 { map[XY(x, y)] = .field }
+		}
+		map[home] = .city
+		map[port] = .port
+		map[goal] = .city
+		var sim = TACState(
+			map: map,
+			players: [Player(country: .ger, prestige: 526), Player(country: .usa)],
+			cities: [(home, .ger), (goal, .usa)], units: []
+		)
+		var armor = Unit(model: .m1A2, country: .ger)
+		armor.reset()
+		let tank = sim.spawn(armor, at: home)
+		var ai = AI.Plan()
+		var embarked = false
+		var landed = false
+		for _ in 0 ..< 100 {
+			if sim.winner != nil { break }
+			let action = sim.country == .ger ? sim.run(ai: &ai) : .end
+			if case let .embark(id, ship) = action, id == tank {
+				#expect(sim.units[ship].type == .cargo)
+				embarked = true
+			}
+			if case let .disembark(ship, tile) = action, sim.cargo[ship] == tank {
+				#expect(tile.x >= 13)
+				landed = true
+			}
+			_ = sim.reduce(action)
+		}
+		#expect(embarked)
+		#expect(landed)
+		#expect(sim.control[goal] == .ger)
+	}
+
+	@Test func warshipSailsAroundHeadlandTowardVisibleEnemyFleet() {
+		var map = Map<64, Terrain>(zero: .field)
+		for y in 1 ... 17 {
+			map[XY(3, y)] = .sea
+			map[XY(9, y)] = .sea
+		}
+		for x in 3 ... 9 { map[XY(x, 17)] = .sea }
+		let home = XY(1, 1)
+		let goal = XY(12, 1)
+		map[home] = .city
+		map[goal] = .city
+		var sim = TACState(map: map, players: [Player(country: .ger), Player(country: .usa)],
+						   cities: [(home, .ger), (goal, .usa)], units: [])
+		var ship = Unit(model: .destroyer, country: .ger)
+		ship.reset()
+		let id = sim.spawn(ship, at: XY(3, 2))
+		ship.country = .usa
+		_ = sim.spawn(ship, at: XY(9, 2))
+		sim.vision[0] = .full
+		var ai = AI.Plan()
+		guard case let .move(mover, tile) = sim.run(ai: &ai) else {
+			Issue.record("Destroyer did not pursue the visible ship")
+			return
+		}
+		#expect(mover == id)
+		#expect(tile.y > 2)
+		#expect(ai.target[id.index] == XY(9, 2))
+	}
+
 	@Test func reusedRosterSlotReceivesFreshAssignment() {
 		var sim = Self.plannedSim()
 		var ai = AI.Plan()

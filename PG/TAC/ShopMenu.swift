@@ -41,7 +41,7 @@ extension Menu {
 
 			let toggle: MenuItem = if aux != nil {
 				.init(icon: showAux ? .plus : .HQ, status: .init(
-					text: showAux ? "Auxiliary units · Switch to Core" : "Core units · Switch to Aux"
+					text: showAux ? "Auxiliary" : "Core"
 				)) { stack, _ in
 					let index = stack.count - 1
 					stack[index] = menu(showAux: !showAux, filter: filter)

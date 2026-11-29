@@ -9,22 +9,9 @@ public extension TACState {
 
 	func moves(for uid: UID, target: XY? = nil) -> Moves {
 		var mov = Moves(start: position[uid])
-		fill(for: uid, target: target, earlyExit: false, into: &mov)
-		return mov
-	}
-
-	/// `moves(for:)` with an early exit at the first tile the unit could stop on.
-	func hasMoves(for uid: UID) -> Bool {
-		var mov = Moves(start: position[uid])
-		return fill(for: uid, target: nil, earlyExit: true, into: &mov)
-	}
-
-	/// The BFS behind `moves(for:)` and `hasMoves(for:)`; `earlyExit` returns
-	/// `true` at the first tile the unit could stop on, leaving the fill unfinished.
-	@inline(__always) @discardableResult
-	private func fill(for uid: UID, target: XY?, earlyExit: Bool, into mov: inout Moves) -> Bool {
 		let unit = units[uid]
-		guard unit.canMove, map.contains(mov.start) else { return false }
+
+		guard unit.canMove, map.contains(mov.start) else { return mov }
 
 		let team = unit.country.team
 		let air = unit.isAir
@@ -55,13 +42,10 @@ public extension TACState {
 
 				for i in n4.indices {
 					let xy = n4[i]
-					if !map.contains(xy) { continue }
-					if mov[xy] { continue }
-					if enemy(at: xy) { continue }
+					if !map.contains(xy) || mov[xy] || enemy(at: xy) { continue }
 
 					let moveCost = map[xy].moveCost(unit) * 2 + enemies
 					if moveCost + 1 <= mp {
-						if earlyExit, canStop(at: xy) { return true }
 						mov.moves[xy] = mp - moveCost
 						if mp - moveCost != 1 { next.add(xy) }
 					}
@@ -70,13 +54,10 @@ public extension TACState {
 					let x4 = from.x4
 					for i in x4.indices {
 						let xy = x4[i]
-						if !map.contains(xy) { continue }
-						if mov[xy] { continue }
-						if enemy(at: xy) { continue }
+						if !map.contains(xy) || mov[xy] || enemy(at: xy) { continue }
 
 						let moveCost = map[xy].moveCost(unit) * 3 + enemies
 						if moveCost + 1 <= mp {
-							if earlyExit, canStop(at: xy) { return true }
 							mov.moves[xy] = mp - moveCost
 							if mp - moveCost != 1 { next.add(xy) }
 						}
@@ -87,13 +68,12 @@ public extension TACState {
 			front.add(next)
 			next.erase()
 		}
-		if !earlyExit, target == nil {
+		if target == nil {
 			units.forEachAlive { i, u in
 				if !offMap(unit: i.uid), visible[position[i]] { mov.moves[position[i]] = 0 }
 			}
 		}
-
-		return false
+		return mov
 	}
 
 	func canMove(unit uid: UID) -> Bool {

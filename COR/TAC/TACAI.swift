@@ -17,6 +17,9 @@ public enum AI {
 		public var movePriority: [192 of Int16] = .init(repeating: 0)
 		public var order: CArray<192, UID> = .init(tail: .none)
 		public var skippedMoves = UnitSet()
+		var coast: Coast?
+		var passenger: [192 of UID] = .init(repeating: .none)
+		var rendezvous = UnitSet()
 
 		public var roster: CArray<192, UID> = .init(tail: .none)
 		public var enemies: CArray<192, UID> = .init(tail: .none)
@@ -114,6 +117,7 @@ extension TACState {
 			if u.country == acting {
 				ai.roster.add(i.uid)
 				let identity = UInt64(i)
+					| UInt64(cargo[i].rawValue) << 32
 					| UInt64(u.model.rawValue) << 8
 					| UInt64(u.bits.intersection(.aux).rawValue) << 16
 				signature = (signature ^ identity) &* 0x100000001b3
@@ -147,6 +151,13 @@ extension TACState {
 		ai.order.erase()
 		ai.skippedMoves = UnitSet()
 
+		ai.passenger = .init(repeating: .none)
+		ai.rendezvous = UnitSet()
+		if settlements.contains({ map[$0] == .port }) || ai.roster.contains({ units[$0].isNaval }) {
+			ai.coast = AI.Coast(map)
+		} else {
+			ai.coast = nil
+		}
 		guard !ai.roster.isEmpty else { return }
 
 		// Visible pressure per owned city, computed once for the whole
@@ -200,6 +211,7 @@ extension TACState {
 					guard !claimed[uid] else { return }
 					let u = units[uid]
 					guard canGarrison(u), !offMap(unit: uid) else { return }
+					if let coast = ai.coast, coast.land[position[uid]] != coast.land[city] { return }
 					let d = position[uid].stepDistance(to: city)
 					let value = d * 8 + garrisonPriority(u)
 					if value < best { best = value; defender = uid }
@@ -241,6 +253,8 @@ extension TACState {
 			ai.movePriority[uid.index] = 1_500
 		}
 
+		planFleet(&ai)
+
 		// Fixed-capacity insertion sort: priority descending, UID ascending.
 		for i in ai.roster.indices {
 			insertInOrder(ai.roster[i], into: &ai)
@@ -277,6 +291,10 @@ extension TACState {
 			guard !u.isAir || map[xy] == .airfield else { return }
 			if u.isNaval {
 				guard map[xy] == .port, unitsMap[xy] == .none || unitsMap[xy] == uid else { return }
+			}
+			if let coast = ai.coast {
+				if u.isNaval, coast.sea[p] != coast.sea[xy] { return }
+				if u.isLand, !offMap(unit: uid), coast.land[p] != coast.land[xy] { return }
 			}
 			let d = p.stepDistance(to: xy)
 			if d < distance { distance = d; haven = xy }
@@ -318,11 +336,17 @@ extension TACState {
 		ai: borrowing AI.Plan
 	) -> Int? {
 		let p = position[uid]
+		let carrier = cargo[uid]
+		let sailing = carrier != .none && offMap(unit: uid) && units[carrier].type == .cargo
 		var best: Int?
 		var bestScore = Int.min
 		for i in ai.enemySettlements.indices where map[ai.enemySettlements[i]] == .city {
 			let xy = ai.enemySettlements[i]
+			if sailing, let coast = ai.coast, !coast.hasLanding(from: p, toward: xy) { continue }
 			var score = Int(map[xy].income) * 26 - p.stepDistance(to: xy) * 8
+			if let coast = ai.coast, units[uid].isLand, !offMap(unit: uid), coast.land[p] == coast.land[xy] {
+				score += 10_000
+			}
 			score -= Int(loads[i]) * (ai.stance == .attackSurvival ? 90 : 150)
 			if ai.focusTarget == xy { score += ai.stance == .attackSurvival ? 700 : 350 }
 			if score > bestScore { bestScore = score; best = i }
@@ -506,8 +530,10 @@ extension TACState {
 			let n4 = position[transport].n4
 			for i in n4.indices where canDisembark(unit: transport, to: n4[i]) {
 				let xy = n4[i]
-			let capture = map[xy] == .city && control[xy].team != country.team
-				guard close || capture else { continue }
+				let capture = map[xy] == .city && control[xy].team != country.team
+				if units[transport].type == .cargo, let coast = ai.coast {
+					guard coast.land[xy] == coast.land[goal], map[xy].moveCost(units[cargoID]) <= units[cargoID].mov else { continue }
+				} else if !close && !capture { continue }
 				var score = -xy.stepDistance(to: goal) * 20
 				if capture { score += 5_000 }
 				score += movementTileScore(xy, for: cargoID, toward: goal, ai: ai)
@@ -525,15 +551,20 @@ extension TACState {
 		for i in ai.order.indices {
 			let uid = ai.order[i]
 			let u = units[uid]
-			guard !offMap(unit: uid), u.transportable, u.canMove, cargo[uid] == .none else { continue }
+			let passenger = ai.passenger[uid.index]
+			if passenger != .none, canEmbark(unit: passenger, transport: uid) {
+				return .embark(passenger, uid)
+			}
+			guard !ai.rendezvous[uid], !offMap(unit: uid), u.transportable, u.canMove, cargo[uid] == .none else { continue }
 			let goal = ai.target[uid.index]
 			guard position[uid].stepDistance(to: goal) >= Int(u.mov) * 6 + 5 else { continue }
 			let n4 = position[uid].n4
 			for k in n4.indices {
 				let transport = unitsMap[n4[k]]
-				if transport != .none, canEmbark(unit: uid, transport: transport) {
-					return .embark(uid, transport)
-				}
+				guard transport != .none, units[transport].type != .cargo,
+					  canEmbark(unit: uid, transport: transport) else { continue }
+				if units[transport].isLand, let coast = ai.coast, coast.land[position[uid]] != coast.land[goal] { continue }
+				return .embark(uid, transport)
 			}
 		}
 		return nil
@@ -541,8 +572,6 @@ extension TACState {
 
 	// MARK: - Movement
 
-	/// Selects from the cached order before doing pathfinding, so an action pays
-	/// for one BFS: the one mover it actually considers.
 	private func bestMove(_ ai: inout AI.Plan) -> Action? {
 		for i in ai.order.indices {
 			let uid = ai.order[i]
@@ -558,12 +587,11 @@ extension TACState {
 			if p == target {
 				let unit = units[uid]
 				let waitingForAmmo = unit.isNaval && unit.maxAmmo > 0 && unit.ammo == 0 && map[p] == .port
-				if role == .retreat || role == .defend || waitingForAmmo { continue }
+				if ai.rendezvous[uid] || units[uid].type == .cargo || role == .retreat || role == .defend || waitingForAmmo { continue }
 			}
 
 			if let action = pickMove(uid, toward: target, ai: ai) { return action }
 			ai.skippedMoves[uid] = true
-			return nil
 		}
 		return nil
 	}
@@ -586,10 +614,12 @@ extension TACState {
 	private func pickMove(_ uid: UID, toward target: XY, ai: borrowing AI.Plan) -> Action? {
 		let moves = moves(for: uid)
 		let here = position[uid]
+		let seaDistances = units[uid].isNaval ? ai.coast?.sailingDistances(to: target) : nil
 		var best: XY?
-		var bestScore = Int.min
+		var bestScore = seaDistances == nil ? Int.min
+			: movementTileScore(here, for: uid, toward: target, ai: ai, sailing: seaDistances)
 		for xy in moves.moves.indices where moves.moves[xy] > 0 && xy != here {
-			let score = movementTileScore(xy, for: uid, toward: target, ai: ai)
+			let score = movementTileScore(xy, for: uid, toward: target, ai: ai, sailing: seaDistances)
 			if score > bestScore { bestScore = score; best = xy }
 		}
 		return best.map { .move(uid, $0) }
@@ -599,15 +629,20 @@ extension TACState {
 		_ xy: XY,
 		for uid: UID,
 		toward target: XY,
-		ai: borrowing AI.Plan
+		ai: borrowing AI.Plan,
+		sailing: [Int]? = nil
 	) -> Int {
 		let u = units[uid]
 		let here = position[uid]
 		let team = u.country.team
 		let role = ai.role[uid.index]
 		let defensive = role == .retreat || role == .defend || role == .support
-		let oldDistance = here.stepDistance(to: target)
-		let newDistance = xy.stepDistance(to: target)
+		func distance(_ p: XY) -> Int {
+			if let sailing { return 2 * sailing[p.y * map.size + p.x] }
+			return p.stepDistance(to: target)
+		}
+		let oldDistance = distance(here)
+		let newDistance = distance(xy)
 		var score = (oldDistance - newDistance) * (defensive ? 22 : 34) - newDistance * 5
 		if xy == target { score += 450 }
 
@@ -663,6 +698,10 @@ extension TACState {
 		if map[xy] == .city, !u.isAir, control[xy].team != team {
 			score += 6_000 + Int(map[xy].income) * 20
 		}
+		if map[xy] == .port, control[xy] == country, u.isLand, let coast = ai.coast,
+		   coast.land[here] != coast.land[target] {
+			score -= 450
+		}
 		if map[xy] == .airfield, u.isAir, control[xy].team == team {
 			score += 35
 		}
@@ -686,7 +725,7 @@ extension TACState {
 		ai.roster.forEach { _, uid in
 			let u = units[uid]
 			if !u[.aux] { core += 1 }
-			if !u.isAir { ground += 1 }
+			if u.isLand { ground += 1 }
 			if u.type == .inf || u.isArmor { capture += 1 }
 			if u.isArt { artillery += 1 }
 			if u.isAA { aa += 1 }
@@ -711,7 +750,8 @@ extension TACState {
 			for slot in shop.indices {
 				let template = shop[slot]
 				guard template.stats.cost + reserve <= player.prestige else { continue }
-				let score = locationScore + purchaseScore(
+				guard let navalScore = navalPurchaseAdjustment(template, at: xy, ai: ai) else { continue }
+				let score = locationScore + navalScore + purchaseScore(
 					template,
 					ground: ground, capture: capture, artillery: artillery,
 					aa: aa, supply: supply, enemyAir: enemyAir, enemyArmor: enemyArmor,

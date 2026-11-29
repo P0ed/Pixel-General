@@ -14,57 +14,57 @@
 public extension HQState {
 
 	mutating func reduce(_ action: HQAction) -> [HQEvent] {
-		var events: [HQEvent] = []
 		switch action {
-		case .purchase(let t, let idx): purchase(t, idx, into: &events)
-		case .sell(let idx): sell(idx, into: &events)
-		case .swap(let src, let dst): swap(src, dst, into: &events)
-		case .upgrade(let idx, let model): upgrade(idx, model, into: &events)
+		case .purchase(let t, let idx): purchase(t, idx)
+		case .sell(let idx): sell(idx)
+		case .swap(let src, let dst): swap(src, dst)
+		case .upgrade(let idx, let model): upgrade(idx, model)
 		}
-		return events
 	}
 
-	private mutating func purchase(_ t: Int, _ idx: Int, into events: inout [HQEvent]) {
+	private mutating func purchase(_ t: Int, _ idx: Int) -> [HQEvent] {
 		let u = shop[t]
 		let cost = u.stats.cost
-		guard player.prestige >= cost, !units[idx].alive else { return }
+		guard player.prestige >= cost, !units[idx].alive else { return [] }
 
 		let unit = modifying(u) { u in u.reset() }
 		player.prestige.decrement(by: cost)
 		units[idx] = unit
-		events.append(.spawn(idx.uid))
+		return [.spawn(idx.uid)]
 	}
 
-	private mutating func upgrade(_ idx: Int, _ model: UnitModel, into events: inout [HQEvent]) {
+	private mutating func upgrade(_ idx: Int, _ model: UnitModel) -> [HQEvent] {
 		let current = units[idx]
 		guard current.alive,
 		      Shop(country: country, tier: player.tier)
 			.upgrades(for: current).contains(where: { $0.model == model })
-		else { return }
+		else { return [] }
 
 		let cost = current.upgradeCost(to: model)
-		guard player.prestige >= cost else { return }
+		guard player.prestige >= cost else { return [] }
 
 		player.prestige.decrement(by: cost)
 		units[idx] = current.upgraded(to: model)
-		events.append(.spawn(idx.uid))
+		return [.spawn(idx.uid)]
 	}
 
-	private mutating func sell(_ idx: Int, into events: inout [HQEvent]) {
+	private mutating func sell(_ idx: Int) -> [HQEvent] {
 		player.prestige.increment(by: units[idx].stats.cost / 2)
 		units[idx].hp = 0x0
-		events.append(.remove(idx.uid))
+		return [.remove(idx.uid)]
 	}
 
-	private mutating func swap(_ src: Int, _ dst: Int, into events: inout [HQEvent]) {
-		events.append(.remove(src.uid))
-		events.append(.remove(dst.uid))
+	private mutating func swap(_ src: Int, _ dst: Int) -> [HQEvent] {
+		modifying([]) { events in
+			events.append(.remove(src.uid))
+			events.append(.remove(dst.uid))
 
-		let u = units[src]
-		units[src] = units[dst]
-		units[dst] = u
+			let u = units[src]
+			units[src] = units[dst]
+			units[dst] = u
 
-		if units[src].alive { events.append(.spawn(src.uid)) }
-		if units[dst].alive { events.append(.spawn(dst.uid)) }
+			if units[src].alive { events.append(.spawn(src.uid)) }
+			if units[dst].alive { events.append(.spawn(dst.uid)) }
+		}
 	}
 }

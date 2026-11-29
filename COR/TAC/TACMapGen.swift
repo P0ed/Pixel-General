@@ -7,7 +7,7 @@ public extension Map<64, Terrain> {
 	/// `spawns` are the players' spawn cells of the neighborhood. Airfields
 	/// are placed near their nearest cities first, where terrain permits.
 	init(seed: Int, players _: Int = 4, density: Int = 1, spawns: [XY] = []) {
-		self = Map(zero: .none)
+		self = Map(zero: .field)
 		generate(seed: seed, targets: SettlementTargets(density), spawns: spawns)
 		shapeRoads()
 	}
@@ -17,7 +17,7 @@ public extension Map<64, Terrain> {
 	}
 
 	internal init(scenario: Scenario) {
-		self = Map(zero: .none)
+		self = Map(zero: .field)
 		let targets = SettlementTargets(scenario.cityLevel)
 		let forts = scenario.objective.defender == nil ? scenario.fortLevel : 0
 		if scenario.symmetry || scenario.mapType != .land {
@@ -28,7 +28,7 @@ public extension Map<64, Terrain> {
 			let coast = IslandShape.pick(for: scenario.mapType, seed: scenario.seed)?
 				.coastline(size: fourIslands ? 32 : 64, seed: scenario.seed)
 			for (i, corner) in corners.enumerated() {
-				var quarter = Map<32, Terrain>(zero: .none)
+				var quarter = Map<32, Terrain>(zero: .field)
 				let seed = i == 0 ? scenario.seed : Int(truncatingIfNeeded: d20.next())
 				let land = fourIslands ? coast : coast.map { island in
 					SetXY(quarter.indices.filter { island[Scenario.inCorner(corner, tile: $0)] })
@@ -801,8 +801,9 @@ extension Map where Element == Terrain {
 				for i in n4.indices {
 					neighbors[i] = self[n4[i]].hasRoad
 				}
-				let r = Self.road(neighbors)
-				if r != .none { self[xy] = r }
+				if let road = Self.road(neighbors) {
+					self[xy] = road
+				}
 			} else if self[xy].isBridge {
 				let n4 = xy.n4
 				let westEast = [n4[0], n4[2]].allSatisfy { self[$0].isRiver || self[$0] == .bridgeSN }
@@ -848,7 +849,7 @@ extension Map where Element == Terrain {
 		}
 	}
 
-	private static func road(_ neighbors: [4 of Bool]) -> Terrain {
+	private static func road(_ neighbors: [4 of Bool]) -> Terrain? {
 		// East, North, West, South
 		switch (neighbors[0], neighbors[1], neighbors[2], neighbors[3]) {
 		case (false, true, false, _), (false, false, false, true): .roadSN

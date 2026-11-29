@@ -23,9 +23,9 @@ extension HQMenu {
 		let cornerNames = ["Northwest", "Northeast", "Southwest", "Southeast"]
 
 		func spawnStatus(_ seat: Int) -> String {
-			guard setup.players[seat].alive else { return "Spawn · Open seat" }
+			guard setup.players[seat].alive else { return "Spawn: Open seat" }
 			let corner = setup.spawns[seat].flatMap { corners.firstIndex(of: $0) }
-			return "Spawn · " + (corner.map { cornerNames[$0] } ?? "Random")
+			return "Spawn: " + (corner.map { cornerNames[$0] } ?? "Random")
 		}
 
 		func spawnIcon(_ seat: Int) -> SKTexture {
@@ -34,22 +34,11 @@ extension HQMenu {
 			return corner.flatMap { .number(UInt8($0)) } ?? .rnd
 		}
 
-		var symmetryIcon: SKTexture {
-			setup.symmetryAvailable ? (setup.symmetry ? .plus : .minus) : .clear
-		}
-		var symmetryStatus: String {
-			setup.symmetryAvailable
-				? "Symmetry · \(setup.symmetry ? "On" : "Off")"
-				: "Symmetry unavailable with three players"
-		}
-
 		func updateControls(_ menu: inout Menu) {
 			for seat in setup.players.indices {
 				menu[.item(20 + seat)].icon = spawnIcon(seat)
 				menu[.item(20 + seat)].status.text = spawnStatus(seat)
 			}
-			menu.leftButtons[3].icon = symmetryIcon
-			menu.leftButtons[3].status.text = symmetryStatus
 		}
 
 		let countries = setup.players.indices.map { idx in
@@ -147,15 +136,15 @@ extension HQMenu {
 				.back,
 				.space,
 				.space,
-				.toggle(icon: symmetryIcon, status: symmetryStatus) {
-					if setup.symmetryAvailable { setup.symmetry.toggle() }
+				.toggle(icon: setup.symmetry ? .plus : .minus, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
+					setup.symmetry.toggle()
 				},
 			],
 			rightButtons: [
 				start,
 				.toggle(
 					icon: .toggle4(setup.mapType.rawValue),
-					status: "Map · \(setup.mapType.name)"
+					status: "\(setup.mapType.name)"
 				) {
 					setup.mapType = MapType.allCases[(Int(setup.mapType.rawValue) + 1) % MapType.allCases.count]
 				},

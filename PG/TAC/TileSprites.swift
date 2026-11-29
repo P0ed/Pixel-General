@@ -80,7 +80,7 @@ extension Terrain {
 	/// E is `xPlus`, N `yMinus`, W `xMinus`, S `yPlus`.
 	func decoration(variant: Tiles.Variant = .first, turn: Turn = .none) -> CGImage.Decoration? {
 		switch self {
-		case .none, .river, .sea, .field, .forest, .rough, .mountain: nil
+		case .river, .sea, .field, .forest, .rough, .mountain: nil
 		case .city: .city(variant)
 		case .fort: .fort(variant)
 		case .airfield: .airfield

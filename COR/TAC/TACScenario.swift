@@ -6,24 +6,19 @@ public struct Scenario {
 
 	public var players: [Player] {
 		didSet {
-			if !symmetryAvailable { symmetry = false }
 			for i in spawns.indices where !players.indices.contains(i) || !players[i].alive {
 				spawns[i] = nil
 			}
 		}
 	}
 	public var units: [Unit]
-	public var symmetry: Bool {
-		didSet { if !symmetryAvailable { symmetry = false } }
-	}
+	public var symmetry: Bool
 	public var mapType: MapType
 	public var spawns: [4 of XY?]
 	public var cityLevel: Int
 	public var fortLevel: Int
 	public var seed: Int
 	public var objective: Objective
-
-	public var symmetryAvailable: Bool { players.count(where: { $0.alive }) != 3 }
 
 	public init(
 		players: [Player],

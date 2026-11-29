@@ -1,5 +1,5 @@
 @frozen public enum Terrain: UInt8, Hashable, Codable, Sendable {
-	case none
+//	case none
 	case river
 	case bridgeWE, bridgeSN
 	case field, forest, rough, mountain

@@ -83,7 +83,7 @@ final class HQMenu {
 			let other = hq.units[dest]
 			return order(
 				.swap(slot, dest), icon: other.alive ? other.image : .plus,
-				status: "Slot \(dest + 1) · " + (other.alive ? other.typeDescription : "Empty"),
+				status: "Slot \(dest + 1) " + (other.alive ? other.typeDescription : "Empty"),
 				cursor: dest
 			)
 		}

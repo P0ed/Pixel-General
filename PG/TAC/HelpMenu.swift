@@ -22,7 +22,7 @@ private enum Help {
 		}
 
 		return Menu(
-			display: .text("\(page.title) · \(index + 1)/\(pages.count)\n\n\(page.body)"),
+			display: .text("\(page.title) \(index + 1)/\(pages.count)\n\n\(page.body)"),
 			leftButtons: [
 				.back,
 				.space,
@@ -56,7 +56,7 @@ private enum Help {
 		Made by Konstantin Sukharev
 		poed@me.com
 		"""),
-		("Controls · Keyboard", """
+		("Controls/Keyboard", """
 		Arrow keys          Move the cursor
 		A / Space / Return  Confirm — select, move, attack
 		S / Delete          Cancel — deselect, go back
@@ -70,7 +70,7 @@ private enum Help {
 		1 / 2               Terrain / Country-Team map
 		3 / 4               Supply / Defense map
 		"""),
-		("Controls · Gamepad", """
+		("Controls/Gamepad", """
 		D-pad               Move the cursor
 		A / B               Confirm / Cancel
 		X / Y               Disembark / Resupply
@@ -82,7 +82,7 @@ private enum Help {
 		Menu                Open the menu or go back
 		Hold L + X          Open Help from HQ or the tactical menu
 		"""),
-		("Controls · Headquarters and pointer", """
+		("Controls/Headquarters", """
 		Abandon a scenario from the tactical menu to bring survivors and \
 		prestige back to HQ. Select an empty slot to buy a unit, or select \
 		a unit to move, swap, upgrade, or sell it. The upper-right button \
@@ -92,7 +92,7 @@ private enum Help {
 		Click               Select / act on a tile or menu item
 		Scroll              Pan the map
 		"""),
-		("Game Rules · Objectives and economy", """
+		("Game Rules/Objectives", """
 		A team is eliminated when it loses its last city tile. The last team \
 		standing wins. Scenarios can also end when their objective is met.
 
@@ -105,7 +105,7 @@ private enum Help {
 		• Use the shop's left-side Core/Aux button to choose what to buy.
 		  Each player can field up to 16 core units and 48 units total.
 		"""),
-		("Game Rules · Movement and combat", """
+		("Game Rules/Movement and combat", """
 		• Each unit has a limited move each turn. Roads and open ground are
 		  fast; forests and hills are slow; mountains and rivers cost almost
 		  everything — and mountains block wheeled units.
@@ -120,7 +120,7 @@ private enum Help {
 		• Damaging and killing enemies earns experience; on a kill a unit may
 		  roll a new skill. Higher-level units hit harder and defend better.
 		"""),
-		("Game Rules · Supply and capture", """
+		("Game Rules/Supply and capture", """
 		• Keep units near supply trucks and your own settlements to rearm,
 		  repair, and recover. Rough or enemy-held ground throttles resupply.
 		• Repairs cost prestige and experience as green replacements dilute

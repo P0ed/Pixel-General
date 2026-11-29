@@ -3,7 +3,7 @@ import COR
 
 extension UserDefaults {
 
-	private static var version: Int { 2 }
+	private static var version: Int { 3 }
 
 	var version: Int {
 		get { integer(forKey: "version") }
