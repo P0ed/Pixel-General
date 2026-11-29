@@ -173,7 +173,7 @@ extension UnitStats {
 	static let mh6 = UnitStats(
 		type: .heli,
 		tier: 1,
-		mov: 10,
+		mov: 11,
 		rng: 1,
 		ammo: 3,
 		ini: 9,
@@ -189,7 +189,7 @@ extension UnitStats {
 	static let f16 = UnitStats(
 		type: .fighter,
 		tier: 1,
-		mov: 12,
+		mov: 14,
 		rng: 2,
 		ammo: 2,
 		ini: 8,
@@ -205,7 +205,7 @@ extension UnitStats {
 	static let f35 = UnitStats(
 		type: .fighter,
 		tier: 2,
-		mov: 12,
+		mov: 15,
 		rng: 2,
 		ammo: 2,
 		ini: 9,

@@ -124,6 +124,7 @@ extension Terrain {
 		switch self {
 		case .city: 24
 		case .airfield: 4
+		case .port: 16
 		default: 0
 		}
 	}

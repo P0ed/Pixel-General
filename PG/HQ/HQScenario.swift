@@ -7,7 +7,9 @@ extension HQMenu {
 		let primary = hq.player
 		let opponents: [Country] = [.isr, .usa, .irn, .rus]
 		var setup = Scenario(
-			players: [primary] + opponents.filter { $0 != primary.country }.prefix(3).map {
+			players: [
+				modifying(primary) { $0.prestige = .rich }
+			] + opponents.filter { $0 != primary.country }.prefix(3).map {
 				Player(country: $0, type: .ai, prestige: .rich)
 			},
 			units: []
@@ -85,10 +87,11 @@ extension HQMenu {
 		}
 		let prestige = setup.players.indices.map { idx in
 			MenuItem.toggle(
-				icon: setup.players[idx].prestige < .rich ? .prestige1 : .prestige2,
+				icon: .toggle4(min(3, max(0, UInt8(clamping: setup.players[idx].prestige / 910)))),
 				status: "Prestige"
 			) {
-				setup.players[idx].prestige = setup.players[idx].prestige < .rich ? .rich : .poor
+				let lvl = setup.players[idx].prestige / 910
+				setup.players[idx].prestige = ((lvl + 1) % 4) * 910
 			}
 		}
 		let exp = setup.players.indices.map { idx in

@@ -249,7 +249,7 @@ extension UnitStats {
 	static let mig29 = UnitStats(
 		type: .fighter,
 		tier: 1,
-		mov: 12,
+		mov: 13,
 		rng: 2,
 		ammo: 2,
 		ini: 8,
@@ -265,7 +265,7 @@ extension UnitStats {
 	static let su57 = UnitStats(
 		type: .fighter,
 		tier: 2,
-		mov: 12,
+		mov: 14,
 		rng: 2,
 		ammo: 2,
 		ini: 9,
@@ -281,7 +281,7 @@ extension UnitStats {
 	static let su27 = UnitStats(
 		type: .cas,
 		tier: 1,
-		mov: 11,
+		mov: 12,
 		rng: 2,
 		ammo: 3,
 		ini: 8,

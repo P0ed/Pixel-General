@@ -292,7 +292,7 @@ extension UnitStats {
 	)
 	static let nh90 = UnitStats(
 		type: .heli,
-		mov: 9,
+		mov: 10,
 		rng: 1,
 		ammo: 2,
 		ini: 6,
@@ -308,7 +308,7 @@ extension UnitStats {
 	static let gripen = UnitStats(
 		type: .fighter,
 		tier: 1,
-		mov: 12,
+		mov: 14,
 		rng: 2,
 		ammo: 2,
 		ini: 9,
