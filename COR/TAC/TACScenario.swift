@@ -13,7 +13,6 @@ public struct Scenario {
 		}
 	}
 	public var units: [Unit]
-	public var terrain: Terrain
 	public var symmetry: Bool {
 		didSet { if !symmetryAvailable { symmetry = false } }
 	}
@@ -29,7 +28,6 @@ public struct Scenario {
 	public init(
 		players: [Player],
 		units: [Unit],
-		terrain: Terrain = .field,
 		spawns: [4 of XY?] = .init(repeating: nil),
 		cityLevel: Int = 0,
 		fortLevel: Int = 0,
@@ -40,7 +38,6 @@ public struct Scenario {
 	) {
 		self.players = players
 		self.units = units
-		self.terrain = terrain
 		self.symmetry = symmetry && players.count(where: { $0.alive }) != 3
 		self.mapType = mapType
 		self.spawns = .init { players.indices.contains($0) && players[$0].alive ? spawns[$0] : nil }

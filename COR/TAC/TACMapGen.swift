@@ -4,11 +4,10 @@ public extension Map<64, Terrain> {
 
 	/// `terrain` is the dominant terrain of the generated map: forests raise
 	/// humidity.
-	init(seed: Int, players: Int = 4, terrain: Terrain = .field, density: Int = 1) {
+	init(seed: Int, players: Int = 4, density: Int = 1) {
 		self.init(
 			seed: seed,
 			players: players,
-			terrain: [16 of Terrain](repeating: terrain),
 			density: density
 		)
 	}
@@ -20,9 +19,9 @@ public extension Map<64, Terrain> {
 	/// impassable coast whose precise shoreline follows the height field.
 	/// `spawns` are the players' spawn cells of the neighborhood. Airfields
 	/// are placed near their nearest cities first, where terrain permits.
-	init(seed: Int, players _: Int = 4, terrain: [16 of Terrain], density: Int = 1, spawns: [XY] = []) {
+	init(seed: Int, players _: Int = 4, density: Int = 1, spawns: [XY] = []) {
 		self = Map(zero: .none)
-		generate(seed: seed, terrain: terrain, targets: SettlementTargets(density), spawns: spawns)
+		generate(seed: seed, targets: SettlementTargets(density), spawns: spawns)
 		shapeRoads()
 	}
 
@@ -32,7 +31,6 @@ public extension Map<64, Terrain> {
 
 	internal init(scenario: Scenario) {
 		self = Map(zero: .none)
-		let terrain = [16 of Terrain](repeating: scenario.terrain.isSea ? .field : scenario.terrain)
 		let targets = SettlementTargets(scenario.cityLevel)
 		let forts = scenario.objective.defender == nil ? scenario.fortLevel : 0
 		if scenario.symmetry || scenario.mapType != .land {
@@ -43,7 +41,7 @@ public extension Map<64, Terrain> {
 				var quarter = Map<32, Terrain>(zero: .none)
 				let seed = i == 0 ? scenario.seed : Int(truncatingIfNeeded: d20.next())
 				let ports = quarter.generate(
-					seed: seed, terrain: terrain, targets: targets.quarter,
+					seed: seed, targets: targets.quarter,
 					starts: [(Scenario.quarterCity, Scenario.quarterAirfield)],
 					mapType: scenario.mapType, reserving: scenario.mapType.joinedEdges
 				)
@@ -66,7 +64,7 @@ public extension Map<64, Terrain> {
 				(Scenario.inCorner(corner, tile: Scenario.quarterCity),
 				 Scenario.inCorner(corner, tile: Scenario.quarterAirfield))
 			}
-			generate(seed: scenario.seed, terrain: terrain, targets: targets, starts: starts)
+			generate(seed: scenario.seed, targets: targets, starts: starts)
 		}
 		if !scenario.symmetry {
 			placeForts(around: cityFootprints.flatMap { $0 }, level: forts)
@@ -133,7 +131,6 @@ extension Map where Element == Terrain {
 	@discardableResult
 	fileprivate mutating func generate(
 		seed: Int,
-		terrain: [16 of Terrain],
 		targets: SettlementTargets,
 		spawns: [XY] = [],
 		starts: [(city: XY, airfield: XY)] = [],
@@ -147,8 +144,8 @@ extension Map where Element == Terrain {
 		var d20 = D20(seed: Int(seed))
 
 		var mainland = mapType == .land
-			? generateTerrain(height: height, humidity: humidity, terrain: terrain)
-			: generateIsland(mapType, height: height, humidity: humidity, terrain: terrain)
+			? generateTerrain(height: height, humidity: humidity)
+			: generateIsland(mapType, d20: &d20, height: height, humidity: humidity)
 		for edge in edges {
 			forEachEdge(edge) { xy in mainland[xy] = false }
 		}
@@ -186,30 +183,55 @@ extension Map where Element == Terrain {
 
 	private mutating func generateTerrain(
 		height: GKNoiseMap,
-		humidity: GKNoiseMap,
-		terrain: [16 of Terrain]
+		humidity: GKNoiseMap
 	) -> SetXY {
 		indices.forEach { xy in
-			self[xy] = isSea(at: xy, height: height, terrain: terrain)
-				? .sea
-				: landTerrain(at: xy, height: height, humidity: humidity, terrain: terrain)
+			self[xy] = landTerrain(at: xy, height: height, humidity: humidity)
 		}
-		removeDisconnectedSea(height: height, humidity: humidity, terrain: terrain)
+		removeDisconnectedSea(height: height, humidity: humidity)
 		return reduceIslands()
 	}
 
 	private mutating func generateIsland(
-		_ mapType: MapType, height: GKNoiseMap, humidity: GKNoiseMap, terrain: [16 of Terrain]
+		_ mapType: MapType, d20: inout D20, height: GKNoiseMap, humidity: GKNoiseMap
 	) -> SetXY {
+		let single = mapType == .island
+		let last = size - 1
+		let home = Scenario.quarterCity.x
+		func shore(deep: Bool = false) -> [Float] {
+			let center = Float.random(in: single ? 16 ... 25 : 18 ... 23, using: &d20)
+			let width = Float.random(in: 7 ... 11, using: &d20)
+			let depth = Float.random(in: 3 ... 7, using: &d20)
+			return (0 ... last).map { i in
+				let alongShore = Float(i) - center
+				let halfWidth = alongShore > 0 ? min(width, Float(last) - center) : width
+				let offset = alongShore / halfWidth
+				let bay = max(0, 1 - offset * offset)
+				guard single else { return 3 + depth * bay * bay }
+				let inland = Float(max(0, i - home))
+				let inset = 3.5 + 10 * inland / Float(last - home)
+				// Leave a connected strip inland of the bay from the starting city to the map center.
+				let room = max(0, Float(i) - inset - 4.5)
+				let bayDepth = min(room, deep ? depth + 7 : depth)
+				return inset + bayDepth * bay * bay
+			}
+		}
+		let deepWest = Bool.random(using: &d20)
+		let west = shore(deep: deepWest)
+		let south = shore(deep: !deepWest)
+		let east = mapType == .fourIslands ? shore() : nil
+		let north = single ? nil : shore()
+		let radius: Float = single ? 6 : 9
 		for xy in indices {
-			let noise = lowpass(height, at: xy)
-			let x = mapType == .fourIslands ? min(xy.x, size - 1 - xy.x) : xy.x
-			let y = mapType == .island ? xy.y : min(xy.y, size - 1 - xy.y)
-			let dx = max(0, size / 2 - x)
-			let dy = max(0, size / 2 - y)
-			let radius = max(12, 13 + 4 * noise)
-			let land = x >= 2 && y >= 2 && Float(dx * dx + dy * dy) < radius * radius
-			self[xy] = land ? landTerrain(at: xy, height: height, humidity: humidity, terrain: terrain) : .sea
+			var x = Float(xy.x) - west[xy.y]
+			var y = Float(xy.y) - south[xy.x]
+			if let east { x = min(x, Float(last - xy.x) - east[xy.y]) }
+			if let north { y = min(y, Float(last - xy.y) - north[xy.x]) }
+			let dx = max(0, radius - x)
+			let dy = max(0, radius - y)
+			let coast = radius + min(1.75, max(-1.75, 4 * lowpass(height, at: xy)))
+			let land = dx * dx + dy * dy < coast * coast
+			self[xy] = land ? landTerrain(at: xy, height: height, humidity: humidity) : .sea
 		}
 		var land = SetXY.empty
 		_ = flood(from: [Scenario.quarterCity], visited: &land) { !self[$0].isSea }
@@ -218,7 +240,7 @@ extension Map where Element == Terrain {
 		var ocean = SetXY.empty
 		_ = flood(from: [XY(0, 0)], visited: &ocean) { self[$0].isSea }
 		for xy in indices where !land[xy] && !ocean[xy] {
-			self[xy] = landTerrain(at: xy, height: height, humidity: humidity, terrain: terrain)
+			self[xy] = landTerrain(at: xy, height: height, humidity: humidity)
 			land[xy] = true
 		}
 		return land
@@ -227,17 +249,11 @@ extension Map where Element == Terrain {
 	private func landTerrain(
 		at xy: XY,
 		height: GKNoiseMap,
-		humidity: GKNoiseMap,
-		terrain: [16 of Terrain]
+		humidity: GKNoiseMap
 	) -> Terrain {
-		let dominant = regionalTerrain(at: xy, terrain: terrain)
-		let humidityBias: Float = switch dominant {
-		case .forest: 0.33
-		default: 0.0
-		}
-		return Terrain(
+		Terrain(
 			height: height.value(at: xy.simd),
-			humidity: humidity.value(at: xy.simd) + humidityBias
+			humidity: humidity.value(at: xy.simd)
 		)
 	}
 
@@ -247,16 +263,15 @@ extension Map where Element == Terrain {
 	/// inland sea tiles.
 	private mutating func removeDisconnectedSea(
 		height: GKNoiseMap,
-		humidity: GKNoiseMap,
-		terrain: [16 of Terrain]
+		humidity: GKNoiseMap
 	) {
 		var connected = SetXY.empty
 		let seeds = indices.filter { xy in
-			self[xy].isSea && regionalTerrain(at: xy, terrain: terrain).isSea
+			self[xy].isSea
 		}
 		_ = flood(from: seeds, visited: &connected) { self[$0].isSea }
 		for xy in indices where self[xy].isSea && !connected[xy] {
-			self[xy] = landTerrain(at: xy, height: height, humidity: humidity, terrain: terrain)
+			self[xy] = landTerrain(at: xy, height: height, humidity: humidity)
 		}
 	}
 
@@ -304,52 +319,10 @@ extension Map where Element == Terrain {
 		return SetXY(landmasses[mainlandIndex])
 	}
 
-	/// Treats the terrain sea mask as the broad coastline, then moves
-	/// that coastline inland at low elevations and out to sea at high ones.
-	/// Distance from the nearest sea-cell center adds a growing landward bias,
-	/// so peripheral water needs distinctly lower elevation than the sea core.
-	/// Capping nominal sea depth keeps that bias relevant even in an outer map
-	/// corner far from every terrain land cell.
-	private func isSea(at xy: XY, height: GKNoiseMap, terrain: [16 of Terrain]) -> Bool {
-		let hasSea = terrain.contains { $0.isSea }
-		guard hasSea else { return false }
-		guard terrain.contains({ !$0.isSea }) else { return true }
-
-		let point = SIMD2<Float>(Float(xy.x) + 0.5, Float(xy.y) + 0.5) / Float(size / 4)
-		var seaDistance = Float.greatestFiniteMagnitude
-		var landDistance = Float.greatestFiniteMagnitude
-		var seaCenterDistance = Float.greatestFiniteMagnitude
-		for index in terrain.indices {
-			let cell = XY(terrainIndex: index)
-			let origin = SIMD2<Float>(Float(cell.x), Float(cell.y))
-			let distance = distance(from: point, toCellAt: origin)
-			if terrain[index].isSea {
-				seaDistance = min(seaDistance, distance)
-				let centerOffset = point - origin - 0.5
-				seaCenterDistance = min(
-					seaCenterDistance,
-					(centerOffset.x * centerOffset.x + centerOffset.y * centerOffset.y).squareRoot()
-				)
-			} else {
-				landDistance = min(landDistance, distance)
-			}
-		}
-
-		let elevation = 0.6 * lowpass(height, at: xy) + 0.4 * height.value(at: xy.simd)
-		let seaDepth = min(landDistance, 0.8)
-		let centerPenalty = max(0, seaCenterDistance - 0.2) * 0.65
-		return (seaDistance - seaDepth + centerPenalty + elevation) * 0.75 + 0.05 < 0
-	}
-
 	private func distance(from point: SIMD2<Float>, toCellAt origin: SIMD2<Float>) -> Float {
 		let dx = max(0, max(origin.x - point.x, point.x - origin.x - 1))
 		let dy = max(0, max(origin.y - point.y, point.y - origin.y - 1))
 		return (dx * dx + dy * dy).squareRoot()
-	}
-
-	private func regionalTerrain(at xy: XY, terrain: [16 of Terrain]) -> Terrain {
-		let width = size / 4
-		return terrain[XY(xy.x / width, xy.y / width).terrainIndex]
 	}
 
 	/// Rivers enter and leave at seed-chosen edge points and follow valleys of

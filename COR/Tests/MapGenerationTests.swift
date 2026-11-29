@@ -93,6 +93,21 @@ struct MapGenerationTests {
 		}
 	}
 
+	@Test(arguments: [0, 1, 7, 19, 42, 100], [false, true])
+	func singleIslandSeaCoverage(seed: Int, symmetry: Bool) {
+		let players = [Country.ger, .usa].map { Player(country: $0) }
+		let scenario = Scenario(players: players, units: [], seed: seed, symmetry: symmetry, mapType: .island)
+		let map = Map<64, Terrain>(scenario: scenario)
+		let sea = map.indices.count { map[$0].isSea }
+		#expect((2_000 ... 2_950).contains(sea))
+
+		var visited = Set<XY>()
+		let land = landmass(on: map, from: Scenario.quarterCity, into: &visited)
+		#expect(land.count + sea == map.count)
+		let bay = hasBay(in: map)
+		#expect(bay)
+	}
+
 	@Test func terminatesAcrossManySeeds() {
 		for seed in 0 ..< 16 {
 			_ = Map<64, Terrain>(seed: seed)
@@ -346,6 +361,21 @@ struct MapGenerationTests {
 			let map = Map<64, Terrain>(seed: seed)
 			expectRoadNetworkConnectsCities(map)
 		}
+	}
+
+	private func hasBay(in map: borrowing Map<64, Terrain>) -> Bool {
+		for row in 0 ..< 32 {
+			for horizontal in [true, false] {
+				var lastLand: Int?
+				for i in 0 ..< 32 {
+					let xy = horizontal ? XY(i, row) : XY(row, i)
+					if map[xy].isSea { continue }
+					if let lastLand, i - lastLand >= 5 { return true }
+					lastLand = i
+				}
+			}
+		}
+		return false
 	}
 
 	private func landmass(on map: borrowing Map<64, Terrain>, from start: XY, into visited: inout Set<XY>) -> [XY] {
