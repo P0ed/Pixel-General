@@ -33,18 +33,19 @@ enum TileSurface: CaseIterable, Hashable {
 }
 
 enum TileOverlay: Hashable {
+	case none, fog
 	case team(Team)
 	case country(Country)
 	case level(UInt8)
-	case fog
 
 	static let palette = Team.allCases.map(Self.team)
 		+ Country.allCases.map(Self.country)
 		+ (0 ... 7 as ClosedRange<UInt8>).map(Self.level)
 		+ [.fog]
 
-	var color: SKColor {
+	var color: SKColor? {
 		switch self {
+		case .none: nil
 		case .team(let team): team.color
 		case .country(let country): country.color
 		case .level(let level): .amberGreen8(level)
@@ -129,12 +130,13 @@ extension SKTileGroup {
 		return group
 	}
 
-	static func overlay(_ overlay: TileOverlay) -> SKTileGroup {
+	static func overlay(_ overlay: TileOverlay) -> SKTileGroup? {
+		guard let color = overlay.color else { return nil }
 		if let group = overlayCache[overlay] { return group }
 		let group = make(image: ImageBuffer.tile.draw { ctx in
 			ctx.drawTile(overlayMask)
 			ctx.setBlendMode(.sourceIn)
-			ctx.setFillColor(overlay.color.withAlphaComponent(overlayOpacity).cgColor)
+			ctx.setFillColor(color.withAlphaComponent(overlayOpacity).cgColor)
 			ctx.fill(CGRect(origin: .zero, size: .tile3D))
 			ctx.setBlendMode(.normal)
 		})
@@ -245,7 +247,7 @@ extension SKTileSet {
 	)
 
 	static let overlay = SKTileSet(
-		tileGroups: TileOverlay.palette.map { .overlay($0) },
+		tileGroups: TileOverlay.palette.compactMap { .overlay($0) },
 		tileSetType: .isometric
 	)
 }

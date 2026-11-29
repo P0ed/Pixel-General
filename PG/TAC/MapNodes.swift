@@ -51,8 +51,8 @@ extension MapNodes {
 		}
 	}
 
-	func setOverlay(_ tile: TileOverlay?, at xy: XY) {
-		overlay.setTileGroup(tile.map { .overlay($0) }, at: xy)
+	func setOverlay(_ tile: TileOverlay, at xy: XY) {
+		overlay.setTileGroup(.overlay(tile), at: xy)
 	}
 
 	func zPosition(at xy: XY) -> CGFloat {

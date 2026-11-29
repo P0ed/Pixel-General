@@ -132,22 +132,23 @@ final class TacticalNodes {
 		at xy: XY,
 		key: OverlayKey,
 		lit: Bool
-	) -> TileOverlay? {
+	) -> TileOverlay {
 		switch key {
 		case .terrain:
-			return lit ? nil : .fog
-		case .team:
+			return lit ? .none : .fog
+		case .team where state.tac.map[xy] != .sea:
 			return .team(state.tac.control[xy].team)
-		case .country:
+		case .country where state.tac.map[xy] != .sea:
 			return .country(state.tac.control[xy])
-		case .supply(let supply, let moveType):
+		case .supply(let supply, let moveType) where state.tac.map[xy] != .sea:
 			let value: Int8 = switch moveType {
 			case .air: supply.airfields[xy] ? supply.airLevel(at: xy) : .min
 			case .naval: supply.ports[xy] ? supply.navalLevel(at: xy) : .min
 			default: supply.level(at: xy, terrain: state.tac.map[xy])
 			}
-			let level = UInt8(min(7, max(0, value + 3)))
-			return .level(level)
+			return .level(UInt8(clamping: min(7, value + 3)))
+		default:
+			return .none
 		}
 	}
 
