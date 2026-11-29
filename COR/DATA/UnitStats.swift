@@ -103,7 +103,7 @@ public extension UnitStats {
 	static let destroyer = UnitStats(
 		type: .destroyer,
 		tier: 1,
-		mov: 7,
+		mov: 8,
 		rng: 2,
 		ammo: 9,
 		ini: 8,
@@ -119,7 +119,7 @@ public extension UnitStats {
 	static let cruiser = UnitStats(
 		type: .cruiser,
 		tier: 1,
-		mov: 6,
+		mov: 7,
 		rng: 4,
 		ammo: 12,
 		ini: 7,
