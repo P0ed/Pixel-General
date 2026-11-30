@@ -3,28 +3,22 @@ import COR
 
 extension TacticalNodes {
 
-	func process(_ event: Event, _ state: borrowing TACState, _ ui: borrowing UIState) async {
+	func process(_ event: Event, _ state: borrowing TACState) async {
 		switch event {
 		case let .spawn(uid): processSpawn(uid, state)
 		case let .move(uid, path): await processMove(uid, path, state)
 		case let .fire(src, dst, dmg, hp): await processFire(src: src, dst: dst, dmg: dmg, hp: hp, state: state)
 		case let .update(id): update(id, state)
 		case .ruggedDefence: sounds.play(.ruggedDefence)
-		case .end: endGame(state)
+		case .end: view.present(TACScene())
 		}
 	}
 
-	func present(_ intent: PresentationIntent, _ state: borrowing TACState, _ ui: borrowing UIState) async {
+	func present(_ intent: PresentationIntent, _ state: borrowing TACState, _ ui: borrowing UIState) {
 		switch intent {
 		case .shop: processShop(state, ui)
 		case .menu: processMenu(state)
 		}
-	}
-
-	func endGame(_ state: borrowing TACState) {
-		hq.complete(state)
-		saveGame()
-		view.present(TACScene())
 	}
 }
 
@@ -125,7 +119,7 @@ private extension TacticalNodes {
 
 	func processShop(_ state: borrowing TACState, _ ui: borrowing UIState) {
 		guard state.map[ui.cursor].isSettlement,
-			  state.control[ui.cursor] == tac.country,
+			  state.control[ui.cursor] == state.country,
 			  state.unitAt(ui.cursor) == nil
 		else { return }
 

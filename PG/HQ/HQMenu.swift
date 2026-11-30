@@ -12,8 +12,8 @@ extension HQState {
 				let status = Status(text: "Prestige: \(player.prestige)\n" + text)
 				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status) { stack, _ in
 					if unit.alive {
-						hq.unitMenu(slot, &stack)
-					} else if let shop = hq.shopMenu(slot) {
+						game.hq.unitMenu(slot, &stack)
+					} else if let shop = game.hq.shopMenu(slot) {
 						stack.append(shop)
 					}
 				}
@@ -25,9 +25,9 @@ extension HQState {
 				.prefs,
 			],
 			rightButtons: [
-				.push(icon: .arrowRight, status: "New scenario", menu: { hq.scenarioMenu() }),
+				.push(icon: .arrowRight, status: "New scenario", menu: { game.hq.scenarioMenu() }),
 				.space,
-				.confirm(icon: .plus, status: "New game", menu: { hq.newGameMenu() }),
+				.confirm(icon: .plus, status: "New game", menu: { game.hq.newGameMenu() }),
 				.load,
 			],
 			cursor: cursor
@@ -38,8 +38,8 @@ extension HQState {
 		Menu(
 			display: .items(Country.playable.map { country in
 				.close(icon: country.flag, status: "\(country)") {
-					hq = .new(country: country)
-					tac = .empty
+					game.hq = .new(country: country)
+					game.tac = .empty
 					saveGame()
 					view.present(TACScene())
 				}
@@ -52,8 +52,8 @@ extension HQState {
 		let unit = units[slot]
 		let upgrades = Shop(country: country, tier: player.tier).upgrades(for: unit)
 		stack.append(Menu(
-			display: .items(hq.units.indices.map { dest in
-				let other = hq.units[dest]
+			display: .items(game.hq.units.indices.map { dest in
+				let other = game.hq.units[dest]
 				return order(
 					.swap(slot, dest), icon: other.alive ? other.image : .plus,
 					status: "Slot \(dest + 1) " + (other.alive ? other.typeDescription : "Empty"),
@@ -68,7 +68,7 @@ extension HQState {
 						let cost = unit.upgradeCost(to: option.model)
 						return order(
 							.upgrade(slot, option.model), icon: result.image,
-							status: "\(cost) / \(hq.player.prestige)\n" + result.status(),
+							status: "\(cost) / \(game.hq.player.prestige)\n" + result.status(),
 							cursor: slot
 						)
 					}
@@ -100,8 +100,8 @@ extension HQState {
 @MainActor
 private func order(_ action: HQAction, icon: SKTexture, status: String, cursor: Int) -> MenuItem {
 	MenuItem(icon: icon, status: Status(text: status)) { stack, _ in
-		hq.reduce(action)
+		game.hq.reduce(action)
 		saveGame()
-		stack = [hq.menu(cursor: cursor)]
+		stack = [game.hq.menu(cursor: cursor)]
 	}
 }

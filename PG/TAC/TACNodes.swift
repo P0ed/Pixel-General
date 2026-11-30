@@ -166,10 +166,6 @@ final class TacticalNodes {
 @MainActor
 extension TACState {
 
-	func auto(ui: borrowing UIState) -> Bool {
-		!isFinished && (tac.player.type == .ai || ui.autoBattle)
-	}
-
 	func litTiles(ui: borrowing UIState) -> SetXY {
 		isFinished ? .full : ui.selectable ?? visibleToHuman
 	}

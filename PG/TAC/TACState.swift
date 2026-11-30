@@ -16,49 +16,52 @@ struct UIState: ~Copyable {
 }
 
 @MainActor
-extension TACState {
+extension Game {
 
 	mutating func reduce(_ action: Action, ui: inout UIState) -> [Event] {
-		if isFinished { return [] }
+		guard !tac.isFinished else { return [] }
+		let events = tac.reduce(action)
 
-		let events = reduce(action)
-
-		switch action {
-		case .move(let uid, _), .attack(let uid, _):
-			if player.type == .human {
-				let keep = units[uid].alive && units[uid].hasActions || cargo[uid] != .none
-				ui.selectedUnit = keep ? uid : .none
-			}
-		case .embark(_, let transport) where player.type == .human:
-			ui.selectedUnit = transport
-		case .end: ui.selectedUnit = .none
-		case .abandon: abandon(ui: &ui)
+		switch (action, events.last) {
+		case (.abandon, _), (_, .end):
+			hq.complete(&tac)
+			ui.selectedUnit = .none
+			ui.selectable = nil
+			ui.autoBattle = false
+			return events
 		default: break
 		}
 
-		if player.type != .human, let focus = action.cameraFocus(in: self) {
+		switch action {
+		case .move(let uid, _), .attack(let uid, _):
+			if tac.player.type == .human {
+				let keep = tac.units[uid].alive && tac.units[uid].hasActions || tac.cargo[uid] != .none
+				ui.selectedUnit = keep ? uid : .none
+			}
+		case .embark(_, let transport) where tac.player.type == .human:
+			ui.selectedUnit = transport
+		case .end: ui.selectedUnit = .none
+		default: break
+		}
+
+		if tac.player.type != .human, let focus = action.cameraFocus(in: tac) {
 			let cam = ui.camera
 			let across = (focus.x + focus.y) - (cam.x + cam.y)
 			let depth = (focus.y - focus.x) - (cam.y - cam.x)
 			if abs(across) > 8 * ui.scale || abs(depth) > 10 * ui.scale {
-				ui.camera = focus.clamped(map.size)
+				ui.camera = focus.clamped(tac.map.size)
 			}
 		}
 
-		refreshSelectable(ui: &ui)
+		tac.refreshSelectable(ui: &ui)
 		return events
 	}
+}
 
-	private mutating func abandon(ui: inout UIState) {
-		hq.complete(self)
-		isFinished = true
-		ui.selectedUnit = .none
-		ui.selectable = nil
-		ui.autoBattle = false
-		saveGame()
-	}
+@MainActor
+private extension TACState {
 
-	private func refreshSelectable(ui: inout UIState) {
+	func refreshSelectable(ui: inout UIState) {
 		ui.selectable = ui.selectedUnit != .none && units[ui.selectedUnit].canMove
 			? moves(for: ui.selectedUnit).setXY : nil
 	}
@@ -96,6 +99,10 @@ enum InputReaction {
 
 @MainActor
 extension TACState {
+
+	func auto(ui: borrowing UIState) -> Bool {
+		!isFinished && (player.type == .ai || ui.autoBattle)
+	}
 
 	func apply(_ input: Input, ui: inout UIState) -> InputReaction {
 		if isFinished {
@@ -264,7 +271,6 @@ extension TACState {
 	private func nextUnit(reversed: Bool = false, ui: inout UIState) -> InputReaction {
 		let cnt = units.count
 		var idx = ui.selectedUnit != .none ? ui.selectedUnit.index : (reversed ? cnt - 1 : 0)
-		let country = country
 
 		for _ in units.indices {
 			idx += reversed ? -1 : 1

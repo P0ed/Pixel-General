@@ -5,8 +5,8 @@ extension TacticalNodes {
 
 	func processMenu(_ state: borrowing TACState) {
 		guard let scene else { return }
-		if tac.isFinished {
-			scene.showMenu(hq.menu())
+		if state.isFinished {
+			scene.showMenu(game.hq.menu())
 			return
 		}
 
@@ -19,10 +19,10 @@ extension TacticalNodes {
 			],
 			rightButtons: [
 				.close(icon: .arrowRight, status: "End turn", action: .end),
-				.apply(icon: .prestige1, status: "Prestige: \(tac.player.prestige)"),
+				.apply(icon: .prestige1, status: "Prestige: \(state.player.prestige)"),
 				.load,
 				.confirm(icon: .HQ, status: "Abandon", action: .abandon, update: { stk, _ in
-					stk = [hq.menu()]
+					stk = [game.hq.menu()]
 				}),
 			]
 		))

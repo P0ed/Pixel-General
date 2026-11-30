@@ -241,7 +241,7 @@ extension MenuItem {
 			display: .items((0...3).map { slot in
 				.confirm(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)", effect: {
 					saveGame()
-					loadGame(slot: slot)
+					game = UserDefaults.standard.loadGame(slot: slot)
 					view.present(TACScene())
 				})
 			}),

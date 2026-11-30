@@ -46,6 +46,15 @@
 			);
 			target = 5F919D2B2EA9564A0037A208 /* PG */;
 		};
+		C0B00000000000000000000C /* Exceptions for "PG" folder in "CORTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/Input.swift,
+				App/UserDefaults.swift,
+				TAC/TACState.swift,
+			);
+			target = C0B000000000000000000007 /* CORTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -53,6 +62,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				5FD7B4132FE7356700CA6557 /* Exceptions for "PG" folder in "PG" target */,
+				C0B00000000000000000000C /* Exceptions for "PG" folder in "CORTests" target */,
 			);
 			path = PG;
 			sourceTree = "<group>";
@@ -61,6 +71,11 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = Tests;
 			path = COR/Tests;
+			sourceTree = "<group>";
+		};
+		C0B00000000000000000000D /* PGTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PGTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -99,6 +114,7 @@
 			children = (
 				5FD7B3DE2FE7356600CA6557 /* PG */,
 				C0B000000000000000000003 /* Tests */,
+				C0B00000000000000000000D /* PGTests */,
 				5F10D2282FCEDF0500E6B598 /* Frameworks */,
 				5FB297482E79A39000FA039B /* README.md */,
 				4C0CB157301B57F900521894 /* AGENTS.md */,
@@ -160,6 +176,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				C0B000000000000000000003 /* Tests */,
+				C0B00000000000000000000D /* PGTests */,
 			);
 			name = CORTests;
 			packageProductDependencies = (

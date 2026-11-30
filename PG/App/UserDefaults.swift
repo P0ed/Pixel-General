@@ -3,7 +3,7 @@ import COR
 
 extension UserDefaults {
 
-	private static var version: Int { 3 }
+	private static var version: Int { 4 }
 
 	var version: Int {
 		get { integer(forKey: "version") }
@@ -15,31 +15,19 @@ extension UserDefaults {
 		set { set(newValue, forKey: "slot") }
 	}
 
-	private func checkVersion() {
+	func loadGame(slot: Int? = nil) -> Game {
+		let slot = slot ?? self.slot
 		if version != Self.version {
 			#bundle.bundleIdentifier.map(removePersistentDomain)
 			version = Self.version
 		}
+		self.slot = slot
+		return data(forKey: "game-\(slot)").flatMap(decode)
+			?? Game(hq: .new(country: .default), tac: .empty)
 	}
 
-	func load() -> HQState {
-		checkVersion()
-		return data(forKey: "hq-\(slot)")
-			.flatMap { data in decode(data) } ?? .new(country: .default)
-	}
-
-	func save(_ state: borrowing HQState) {
-		set(encode(state), forKey: "hq-\(slot)")
-	}
-
-	func load() -> TACState {
-		checkVersion()
-		return data(forKey: "tac-\(slot)")
-			.flatMap { data in decode(data) } ?? .empty
-	}
-
-	func save(_ state: borrowing TACState) {
-		set(encode(state), forKey: "tac-\(slot)")
+	func save(_ game: borrowing Game) {
+		set(encode(game), forKey: "game-\(slot)")
 	}
 
 	var settings: Settings {
@@ -48,20 +36,7 @@ extension UserDefaults {
 	}
 }
 
-private struct Save: ~Copyable {
-	public var hq: HQState
-	public var tac: TACState
-}
-
-@MainActor
-func loadGame(slot: Int = UserDefaults.standard.slot) {
-	UserDefaults.standard.slot = slot
-	hq = UserDefaults.standard.load()
-	tac = UserDefaults.standard.load()
-}
-
-@MainActor
-func saveGame() {
-	UserDefaults.standard.save(clone(hq))
-	UserDefaults.standard.save(clone(tac))
+struct Game: ~Copyable {
+	var hq: HQState
+	var tac: TACState
 }

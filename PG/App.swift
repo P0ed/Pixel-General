@@ -2,15 +2,18 @@ import UIKit
 import SpriteKit
 import COR
 
-@MainActor var tac: TACState = UserDefaults.standard.load()
-@MainActor var hq: HQState = UserDefaults.standard.load()
-@MainActor var ui: UIState = .init()
+@MainActor var game = UserDefaults.standard.loadGame()
 @MainActor var settings: Settings = UserDefaults.standard.settings {
 	didSet { UserDefaults.standard.settings = settings }
 }
 @MainActor let sounds = Sounds()
 @MainActor let controller = ViewController()
 @MainActor let view = View()
+
+@MainActor
+func saveGame() {
+	UserDefaults.standard.save(game)
+}
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {

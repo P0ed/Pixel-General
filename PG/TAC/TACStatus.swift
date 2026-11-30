@@ -5,7 +5,7 @@ extension TACState {
 	@MainActor
 	func status(_ ui: borrowing UIState) -> Status {
 		if isFinished {
-			Status(flag: hq.country.flag)
+			Status(flag: game.hq.country.flag)
 		} else if player.type == .ai {
 			Status(flag: player.country.flag)
 		} else if ui.selectedUnit != .none {

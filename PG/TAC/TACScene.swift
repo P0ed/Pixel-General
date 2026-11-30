@@ -42,7 +42,7 @@ final class TACScene: SKScene {
 				if let self, isPresented { saveGame() }
 			}
 		)
-		nodes = TacticalNodes(scene: self, tac: tac)
+		nodes = TacticalNodes(scene: self, tac: game.tac)
 
 		baseNodes = makeBaseNodes()
 		baseNodes?.layout(size: size)
@@ -51,7 +51,7 @@ final class TACScene: SKScene {
 		hid.up = { [weak self] input in self?.releaseInput(input) }
 
 		didSetState()
-		showMenu(tac.isFinished ? hq.menu() : nil)
+		showMenu(game.tac.isFinished ? game.hq.menu() : nil)
 	}
 
 	isolated deinit {
@@ -109,14 +109,15 @@ final class TACScene: SKScene {
 	}
 
 	func apply(_ input: Input) {
+		guard isPresented else { return }
 		if !menuStack.isEmpty {
 			menuStack[menuStack.count - 1].apply(input)
 		} else if processing, case .pan = input {
-			_ = tac.apply(input, ui: &ui)
+			_ = game.tac.apply(input, ui: &ui)
 		} else if processing {
 			pending = input
 		} else {
-			react(tac.apply(input, ui: &ui))
+			react(game.tac.apply(input, ui: &ui))
 		}
 	}
 
@@ -129,25 +130,20 @@ final class TACScene: SKScene {
 			advance()
 		case .action(let action):
 			processing = true
-			let events = tac.reduce(action)
-			processReaction {
+			let events = game.reduce(action, ui: &ui)
+			if game.tac.isFinished { saveGame() }
+			Task {
 				for event in events {
-					await nodes.process(event, tac, self.ui)
+					guard isPresented else { return }
+					await nodes.process(event, game.tac)
 				}
+				processing = false
+				guard isPresented else { return }
+				didSetState()
+				advance()
 			}
 		case .presentation(let intent):
-			processing = true
-			processReaction {
-				await nodes.present(intent, tac, self.ui)
-			}
-		}
-	}
-
-	private func processReaction(_ body: @escaping () async -> Void) {
-		Task {
-			await body()
-			processing = false
-			didSetState()
+			nodes.present(intent, game.tac, ui)
 			advance()
 		}
 	}
@@ -157,7 +153,7 @@ final class TACScene: SKScene {
 		if let input = pending {
 			pending = nil
 			apply(input)
-		} else if let action = tac.auto(ui: ui) ? ai(tac) : nil {
+		} else if let action = game.tac.auto(ui: ui) ? ai(game.tac) : nil {
 			react(.action(action))
 		}
 	}
@@ -175,7 +171,7 @@ final class TACScene: SKScene {
 	private func didSetState() {
 		guard let nodes, !processing else { return }
 		updateStatus()
-		nodes.update(tac, ui)
+		nodes.update(game.tac, ui)
 	}
 
 	private func didSetPressedSlot(_ oldValue: MenuSlot?) {
@@ -217,7 +213,7 @@ final class TACScene: SKScene {
 
 	private func updateStatus() {
 		baseNodes?.updateStatus(
-			menuState.map { $0.status(hovering: hoveredSlot) } ?? tac.status(ui)
+			menuState.map { $0.status(hovering: hoveredSlot) } ?? game.tac.status(ui)
 		)
 	}
 
