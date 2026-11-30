@@ -11,9 +11,6 @@ extension TACScene {
 		return true
 	}
 
-	/// Only a held side button cares about key-up: the chord fires here, and
-	/// letting go of `L`/`R` first — or losing the press altogether — takes it
-	/// back.
 	@discardableResult
 	func handle(keyUp key: UIKey, cancelled: Bool) -> Bool {
 		guard pressedSlot != nil else { return false }
@@ -30,8 +27,6 @@ extension TACScene {
 		return true
 	}
 
-	/// Keyboard and gamepad presses land here: an `L`/`R` chord over an open
-	/// menu latches the side button, everything else applies immediately.
 	func pressInput(_ input: Input) {
 		guard menuState != nil, let slot = input.menuSlot
 		else { return apply(input) }
@@ -44,8 +39,6 @@ extension TACScene {
 		else { return }
 		guard let modifier = slot.modifier else { return }
 		if let button {
-			// Firing needs the chord still intact — `L`/`R` let go first takes
-			// the press back, whether its own key-up arrived or not.
 			guard button.index == slot.index else { return }
 			release(fire: modifiers.contains(modifier))
 		} else if modifiers.contains(modifier) {
@@ -64,15 +57,11 @@ extension TACScene {
 				.contains(where: { n in n == baseNodes.menu.root })
 			else { return apply(.action(.b)) }
 
-			// Side buttons latch on touch down and fire on release the way a
-			// physical button does; grid cells stay instant.
 			guard let slot = baseNodes.menu.menuSlot(at: scenePoint, in: self) else { return }
 			if slot.modifier != nil { press(slot) } else { apply(Input(slot: slot)) }
 		}
 	}
 
-	/// Fires the held button if the touch lifts off while still on it, the way
-	/// a physical button ignores a finger that slid away before release.
 	func releaseTouch(at scenePoint: CGPoint) {
 		guard let slot = pressedSlot else { return }
 		release(fire: baseNodes?.menu.menuSlot(at: scenePoint, in: self) == slot)
@@ -85,14 +74,10 @@ extension TACScene {
 	private func press(_ slot: MenuSlot) {
 		release(fire: false)
 		pressedSlot = slot
-		// Only a chord actually held by a modifier key is worth watching: the
-		// `1`…`4` bindings carry `R` without one, as does a pointer press.
 		chordModifier = slot.modifier.flatMap { $0.isKeyDown ? $0 : nil }
 		sounds.play(.click)
 	}
 
-	/// Lets the button back up — it clicks either way, but only a press that
-	/// stayed on target fires.
 	private func release(fire: Bool) {
 		guard let slot = pressedSlot else { return }
 		pressedSlot = nil
@@ -104,8 +89,6 @@ extension TACScene {
 
 extension InputModifiers {
 
-	/// The side a bare modifier key stands for: option is `L`, shift is `R`,
-	/// matching `Input.init(key:)`.
 	@MainActor
 	init?(modifierKey key: UIKey) {
 		switch key.keyCode {
@@ -137,8 +120,6 @@ extension Input {
 		case .keyboardDownArrow: self = .direction(.down, modifiers: mods)
 		case .keyboardUpArrow: self = .direction(.up, modifiers: mods)
 
-		// `charactersIgnoringModifiers` still applies shift, so `R+A` arrives
-		// as "A" — fold the case to keep the letter bindings modifier agnostic.
 		default: switch key.charactersIgnoringModifiers.lowercased() {
 		case "1": self = .action(.a, modifiers: .left)
 		case "2": self = .action(.b, modifiers: .left)
