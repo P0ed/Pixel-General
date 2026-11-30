@@ -72,6 +72,7 @@ extension Unit {
 		case .m2A2: .m2A2
 		case .m113: .m113
 		case .marder: .marder
+		case .mtLb: .mtLb
 		case .bmp: .bmp2
 		case .strf90: .strf90
 		case .cv9035: .cv9035

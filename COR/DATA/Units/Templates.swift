@@ -4,44 +4,22 @@ public extension [Unit] {
 		let shop = Shop(country: country, tier: tier)
 		let units: [Unit?] = [
 			Unit(model: .truck, country: country),
-			shop.inf1,
-			shop.inf1,
 			shop.inf1?.veteran,
-
 			shop.inf1?.veteran,
-			shop.tank1,
-			shop.tank1?.veteran,
-			shop.tank2?.veteran,
+			shop.art1?.veteran,
 
 			shop.recon1,
 			shop.ifv1?.veteran,
-			shop.art1,
-			shop.art1?.veteran,
+			shop.tank2?.veteran,
+			shop.tank1?.veteran,
 
-			shop.art2,
 			shop.art2?.veteran,
-			shop.aa1,
 			shop.aa1?.veteran,
 		]
 
 		return units.compactMap { u in
 			u?.lvl(lvl + (u?.lvl ?? 0))
 		}
-	}
-
-	static func small(_ country: Country, tier: UInt8 = 3) -> [Unit] {
-		let shop = Shop(country: country, tier: tier)
-		let units: [Unit?] = [
-			Unit(model: .truck, country: country),
-			shop.inf1,
-			shop.inf1?.veteran,
-			shop.tank1,
-			shop.ifv1?.veteran,
-			shop.art1?.veteran,
-			shop.aa2?.veteran,
-		]
-
-		return units.compactMap { u in u }
 	}
 
 	static func aux(_ country: Country, tier: UInt8 = 3, lvl: UInt8 = 0) -> [Unit] {
@@ -120,16 +98,18 @@ extension Shop {
 
 	var ifv1: Unit? {
 		switch country.team {
-		case .axis: Unit(model: .boxer, country: country)
-		case .allies: Unit(model: .m2A2, country: country)
-		case .soviet: Unit(model: .bmp, country: country)
+		case .axis: Unit(model: .marder, country: country)
+		case .allies: Unit(model: .m113, country: country)
+		case .soviet: Unit(model: .mtLb, country: country)
 		case .none: nil
 		}
 	}
 
 	var ifv2: Unit? {
 		switch country.team {
-		case .axis: Unit(model: .marder, country: country)
+		case .axis: Unit(model: .boxer, country: country)
+		case .allies: Unit(model: .m2A2, country: country)
+		case .soviet: Unit(model: .bmp, country: country)
 		default: nil
 		}
 	}
@@ -138,10 +118,8 @@ extension Shop {
 		switch country {
 		case .nor: Unit(model: .strf90, country: country)
 		case .ger: Unit(model: .kf41, country: country)
-		default: switch country.team {
-		case .axis: Unit(model: .cv9035, country: country)
+		case .ned, .ukr: Unit(model: .cv9035, country: country)
 		default: nil
-		}
 		}
 	}
 
@@ -192,7 +170,7 @@ extension Shop {
 		switch country.team {
 		case .axis: Unit(model: .art155, country: country)
 		case .allies: Unit(model: .m777, country: country)
-		case .soviet: Unit(model: tier > 1 ? .sp105 : .art105, country: country)
+		case .soviet: Unit(model: .art105, country: country)
 		case .none: nil
 		}
 	}
@@ -210,7 +188,7 @@ extension Shop {
 		switch country.team {
 		case .axis: Unit(model: .mars, country: country)
 		case .allies: Unit(model: .m147, country: country)
-		case .soviet: Unit(model: .sp105, country: country).veteran
+		case .soviet: Unit(model: .sp105, country: country)
 		case .none: nil
 		}
 	}

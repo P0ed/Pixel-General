@@ -194,6 +194,7 @@ public extension UnitStats {
 		case .militia: .militia
 		case .speznas: .speznas
 		case .brdm2: .brdm2
+		case .mtLb: .mtLb
 		case .bmp: .bmp
 		case .t55: .t55
 		case .t72: .t72

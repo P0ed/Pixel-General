@@ -1,14 +1,8 @@
 public struct HQState: ~Copyable {
-	public var map: Map<4, Terrain>
 	public var player: Player
 	public var units: [16 of Unit]
 
-	public init(
-		map: consuming Map<4, Terrain> = Map<4, Terrain>(zero: .field),
-		player: Player,
-		units: [16 of Unit]
-	) {
-		self.map = map
+	public init(player: Player, units: [16 of Unit]) {
 		self.player = player
 		self.units = units
 	}

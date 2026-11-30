@@ -82,11 +82,13 @@ extension TACState {
 				events.append(.update(cargoId))
 			}
 		}
-		source.exp.increment(by: dmg * (destination.alive ? 1 : 2))
+		let exp: UInt8 = (dmg * (destination.alive ? 5 : 7)) / 5
+		source.exp.increment(by: exp)
 		if !destination.alive {
 			vacate(dst)
 			source.promote(using: &d20)
 			self[source.country].prestige.increment(by: destination.stats.cost / 16)
+			self[source.country].kills.increment()
 		}
 		units[src] = source
 		units[dst] = destination
@@ -100,10 +102,9 @@ extension TACState {
 		let dLR: Int8 = aura(.leadership, country: destination.country, at: position[dst], visibleOnly: visibleOnly) ? 1 : 0
 		let dRC: Int8 = aura(.recon, country: destination.country, at: position[dst], visibleOnly: visibleOnly) ? 1 : 0
 		let radar: Int8 = destination.isAir && aura(.radar, country: source.country, at: position[src], visibleOnly: visibleOnly) ? 2 : 0
-		let lowAmmo: Int8 = source.ammo > 0 ? 0 : 6
 		let atk = Int8(source.atk(destination)) + aRC + aLR + radar
-		let def = Int8(destination.def(source)) + defMod + dRC + dLR + lowAmmo
-		return (atk, def)
+		let def = Int8(destination.def(source)) + defMod + dRC + dLR
+		return ((source.ammo > 0 ? atk : atk / 2), def)
 	}
 
 	func defenderMod(defender dst: UID, attacker src: UID, ranged: Bool, visibleOnly: Bool = false) -> Int8 {

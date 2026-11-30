@@ -1,4 +1,4 @@
-public struct Unit: Equatable, Sendable {
+public struct Unit: Equatable, Sendable, Alive {
 	public var model: UnitModel = .none
 	public var country: Country = .default
 	public var hp: UInt8 = 0
@@ -78,7 +78,9 @@ public extension Unit {
 	var maxAP: UInt8 { rng == 0 ? 0 : 1 }
 	var maxMP: UInt8 { isAir ? 2 : 1 }
 	var maxAmmo: UInt8 { stats.ammo }
+	var maxLvl: UInt8 { 4 }
 
+	var alive: Bool { hp > 0 }
 	var fullHP: Bool { hp == maxHP }
 	var fullAP: Bool { ap == maxAP }
 	var fullMP: Bool { mp == maxMP }
@@ -140,20 +142,18 @@ public extension Unit {
 		set { newValue ? skills.formUnion(ss) : skills.subtract(ss) }
 	}
 
-	static let maxLvl: UInt8 = 4
-
 	private static func minimumExp(for lvl: UInt8) -> UInt8 {
 		lvl == 0 ? 0 : 1 << (3 + lvl)
 	}
 
 	var lvl: UInt8 {
-		get { UInt8(clamping: Int(Self.maxLvl) - exp.leadingZeroBitCount) }
-		set { exp = Self.minimumExp(for: min(newValue, Self.maxLvl)) }
+		get { UInt8(clamping: Int(maxLvl) - exp.leadingZeroBitCount) }
+		set { exp = Self.minimumExp(for: min(newValue, maxLvl)) }
 	}
 
 	var subLvl: UInt8 {
 		let lvl = lvl
-		guard lvl < Self.maxLvl else { return 0 }
+		guard lvl < maxLvl else { return 0 }
 		let start = Self.minimumExp(for: lvl)
 		let span = Self.minimumExp(for: lvl + 1) - start
 		return UInt8(UInt16(exp - start) * 10 / UInt16(span))
@@ -195,8 +195,7 @@ public extension Unit {
 	}
 
 	private var statsValue: UInt16 {
-		UInt16(tier * 24)
-		+ UInt16(softAtk) * 4
+		UInt16(softAtk) * 4
 		+ UInt16(hardAtk) * 5
 		+ UInt16(airAtk) * 6
 		+ UInt16(navAtk) * 6
@@ -351,10 +350,6 @@ public extension UnitType {
 		 bofors, nasams, lvkv90, skeldar, skeldarm, nh90, gripen
 
 	// Soviet
-	case militia, speznas, brdm2, bmp, t55, t72, t90m, art105, sp105, neva, s300,
+	case militia, speznas, brdm2, mtLb, bmp, t55, t72, t90m, art105, sp105, neva, s300,
 		 tunguska, mi8, mi24, orlan, mig29, su57, su25, su27
-}
-
-extension Unit: DeadOrAlive {
-	public var alive: Bool { hp > 0 }
 }

@@ -17,6 +17,10 @@ enum MenuSlot: Equatable { case item(Int), left(Int), right(Int) }
 enum MenuDisplay {
 	case items([MenuItem])
 	case text(String)
+
+	var items: [MenuItem] {
+		if case let .items(items) = self { items } else { [] }
+	}
 }
 
 extension MenuSlot {
@@ -227,8 +231,8 @@ extension MenuItem {
 		effect: @MainActor @escaping () -> Void
 	) -> MenuItem {
 		.confirm(icon: icon, status: status, action: action, update: { stk, slot in
-			effect()
 			if !stk.isEmpty { stk.removeLast() }
+			effect()
 		})
 	}
 

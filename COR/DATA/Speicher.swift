@@ -1,8 +1,8 @@
-public protocol DeadOrAlive {
+public protocol Alive {
 	var alive: Bool { get }
 }
 
-public typealias Speicher<let capacity: Int, Element: DeadOrAlive> = CArray<capacity, Element>
+public typealias Speicher<let capacity: Int, Element: Alive> = CArray<capacity, Element>
 
 public extension Speicher {
 

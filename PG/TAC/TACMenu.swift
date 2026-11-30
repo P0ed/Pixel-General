@@ -6,7 +6,7 @@ extension TacticalNodes {
 	func processMenu(_ state: borrowing TACSceneState) {
 		guard let scene else { return }
 		if state.tac.isFinished {
-			scene.showMenu(HQMenu().menu())
+			scene.showMenu(core.hq.menu())
 			return
 		}
 
@@ -22,7 +22,7 @@ extension TacticalNodes {
 				.apply(icon: .prestige1, status: "Prestige: \(state.tac.player.prestige)"),
 				.load { [weak scene] in scene?.saveState() },
 				.confirm(icon: .HQ, status: "Abandon", action: .abandon, update: { stk, _ in
-					stk = [HQMenu().menu()]
+					stk = [core.hq.menu()]
 				}),
 			]
 		))

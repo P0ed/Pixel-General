@@ -55,7 +55,7 @@ final class TACScene: SKScene {
 		hid.up = { [weak self] input in self?.releaseInput(input) }
 
 		didSetState()
-		showMenu(state.tac.isFinished ? HQMenu().menu() : nil)
+		showMenu(state.tac.isFinished ? core.hq.menu() : nil)
 	}
 
 	isolated deinit {
@@ -179,7 +179,7 @@ final class TACScene: SKScene {
 	}
 
 	func saveState() {
-		core.store(state.tac)
+		core.tac = clone(state.tac)
 		core.save()
 	}
 

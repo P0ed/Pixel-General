@@ -2,20 +2,18 @@ import SpriteKit
 import COR
 
 @MainActor
-final class HQMenu {
-	private(set) var hq = clone(core.hq)
+extension HQState {
 
 	func menu(cursor: Int = 0) -> Menu {
 		Menu(
-			display: .items(hq.units.indices.map { slot in
-				let unit = hq.units[slot]
+			display: .items(units.indices.map { slot in
+				let unit = units[slot]
 				let text = unit.alive ? unit.status() : "Purchase unit"
-				let status = Status(text: "Prestige: \(hq.player.prestige)\n" + text)
-				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status) { [weak self] stack, _ in
-					guard let self else { return }
+				let status = Status(text: "Prestige: \(player.prestige)\n" + text)
+				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status) { stack, _ in
 					if unit.alive {
-						stack.append(unitMenu(slot))
-					} else if let shop = shopMenu(slot) {
+						core.hq.unitMenu(slot, &stack)
+					} else if let shop = core.hq.shopMenu(slot) {
 						stack.append(shop)
 					}
 				}
@@ -27,9 +25,9 @@ final class HQMenu {
 				.prefs,
 			],
 			rightButtons: [
-				.push(icon: .arrowRight, status: "New scenario", menu: scenarioMenu),
+				.push(icon: .arrowRight, status: "New scenario", menu: { core.hq.scenarioMenu() }),
 				.space,
-				.confirm(icon: .plus, status: "New game", menu: newGameMenu),
+				.confirm(icon: .plus, status: "New game", menu: { core.hq.newGameMenu() }),
 				.load { core.save() },
 			],
 			cursor: cursor
@@ -49,63 +47,60 @@ final class HQMenu {
 		)
 	}
 
-	private func unitMenu(_ slot: Int) -> Menu {
-		let unit = hq.units[slot]
-		let upgrades = Shop(country: hq.country, tier: hq.player.tier).upgrades(for: unit)
-		return Menu(
+	private func unitMenu(_ slot: Int, _ stack: inout [Menu]) {
+		let unit = units[slot]
+		let upgrades = Shop(country: country, tier: player.tier).upgrades(for: unit)
+		stack.append(Menu(
+			display: .items(core.hq.units.indices.map { dest in
+				let other = core.hq.units[dest]
+				return order(
+					.swap(slot, dest), icon: other.alive ? other.image : .plus,
+					status: "Slot \(dest + 1) " + (other.alive ? other.typeDescription : "Empty"),
+					cursor: dest
+				)
+			}),
 			leftButtons: [.back, .space, .space, .space],
 			rightButtons: [
-				.push(icon: .arrowRight, status: "Move \(unit.typeDescription)") {
-					self.moveMenu(slot)
-				},
 				upgrades.isEmpty ? .space : .push(icon: .arrowUp, status: "Upgrade \(unit.typeDescription)") {
 					let offers = upgrades.map { option in
 						let result = unit.upgraded(to: option.model)
 						let cost = unit.upgradeCost(to: option.model)
-						return self.order(
+						return order(
 							.upgrade(slot, option.model), icon: result.image,
-							status: "\(cost) / \(self.hq.player.prestige)\n" + result.status(),
+							status: "\(cost) / \(core.hq.player.prestige)\n" + result.status(),
 							cursor: slot
 						)
 					}
 					return Menu(display: .items(offers), leftButtons: [.back, .space, .space, .space])
 				},
 				.space,
+				.space,
 				order(
-					.sell(slot), icon: .prestige1, status: "Sell \(unit.typeDescription) for \(unit.stats.cost / 2)",
+					.sell(slot),
+					icon: .prestige1,
+					status: "Sell \(unit.typeDescription) for \(unit.stats.cost / 2)",
 					cursor: slot
 				),
-			]
-		)
-	}
-
-	private func moveMenu(_ slot: Int) -> Menu {
-		let destinations = hq.units.indices.map { dest in
-			let other = hq.units[dest]
-			return order(
-				.swap(slot, dest), icon: other.alive ? other.image : .plus,
-				status: "Slot \(dest + 1) " + (other.alive ? other.typeDescription : "Empty"),
-				cursor: dest
-			)
-		}
-		return Menu(display: .items(destinations), leftButtons: [.back, .space, .space, .space], cursor: slot)
+			],
+			cursor: slot
+		))
 	}
 
 	private func shopMenu(_ slot: Int) -> Menu? {
-		.shop(units: hq.shop) { unit, index, _ in
+		.shop(units: shop) { unit, index, _ in
 			order(
-				.purchase(index, slot), icon: unit.image, status: unit.purchaseStatus(prestige: hq.player.prestige),
+				.purchase(index, slot), icon: unit.image, status: unit.purchaseStatus(prestige: player.prestige),
 				cursor: slot
 			)
 		}
 	}
+}
 
-	private func order(_ action: HQAction, icon: SKTexture, status: String, cursor: Int) -> MenuItem {
-		MenuItem(icon: icon, status: Status(text: status)) { [weak self] stack, _ in
-			guard let self, !hq.reduce(action).isEmpty else { return }
-			core.store(hq)
-			core.save()
-			stack = [menu(cursor: cursor)]
-		}
+@MainActor
+private func order(_ action: HQAction, icon: SKTexture, status: String, cursor: Int) -> MenuItem {
+	MenuItem(icon: icon, status: Status(text: status)) { stack, _ in
+		core.hq.reduce(action)
+		core.save()
+		stack = [core.hq.menu(cursor: cursor)]
 	}
 }

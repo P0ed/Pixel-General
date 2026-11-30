@@ -1,6 +1,6 @@
 public struct Core: ~Copyable {
-	public internal(set) var hq: HQState
-	public internal(set) var tac: TACState
+	public var hq: HQState
+	public var tac: TACState
 
 	public init(
 		hq: consuming HQState,
@@ -26,14 +26,6 @@ public extension Core {
 			),
 			tactical: .empty
 		)
-	}
-
-	mutating func store(_ state: borrowing HQState) {
-		hq = clone(state)
-	}
-
-	mutating func store(_ state: borrowing TACState) {
-		tac = clone(state)
 	}
 
 	mutating func complete(_ sim: borrowing TACState) {
