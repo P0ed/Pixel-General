@@ -1,27 +1,27 @@
 import COR
 
-extension TACSceneState {
+extension TACState {
 
 	@MainActor
-	var status: Status {
-		if tac.isFinished {
-			Status(flag: core.hq.country.flag)
-		} else if tac.player.type == .ai {
-			Status(flag: tac.player.country.flag)
+	func status(_ ui: borrowing UIState) -> Status {
+		if isFinished {
+			Status(flag: hq.country.flag)
+		} else if player.type == .ai {
+			Status(flag: player.country.flag)
 		} else if ui.selectedUnit != .none {
 			Status(
-				text: tac.units[ui.selectedUnit].status(
-					friendly: tac.units[ui.selectedUnit].country.team == tac.player.country.team,
-					cargo: tac.cargo[ui.selectedUnit] != .none
-						? tac.units[tac.cargo[ui.selectedUnit]].typeDescription
+				text: units[ui.selectedUnit].status(
+					friendly: units[ui.selectedUnit].country.team == player.country.team,
+					cargo: cargo[ui.selectedUnit] != .none
+						? units[cargo[ui.selectedUnit]].typeDescription
 						: nil
 				),
-				flag: tac.units[ui.selectedUnit].country.flag
+				flag: units[ui.selectedUnit].country.flag
 			)
 		} else {
 			Status(
-				text: "day \(tac.day)\n\(tac.map[ui.cursor])",
-				flag: tac.control[ui.cursor].flag
+				text: "day \(day)\n\(map[ui.cursor])",
+				flag: control[ui.cursor].flag
 			)
 		}
 	}

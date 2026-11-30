@@ -17,7 +17,7 @@ final class TACScene: SKScene {
 	var pressedSlot: MenuSlot? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
 	private var hoveredSlot: MenuSlot? { didSet { if hoveredSlot != oldValue { updateStatus() } } }
-	private(set) var state: TACSceneState { didSet { didSetState() } }
+	private(set) var ui: UIState// { didSet { didSetState() } }
 	private let ai = AI.heuristic
 	private(set) var baseNodes: BaseNodes?
 	private(set) var nodes: TacticalNodes?
@@ -25,13 +25,9 @@ final class TACScene: SKScene {
 	private var panRecognizer: UIPanGestureRecognizer?
 	private var hoverRecognizer: UIHoverGestureRecognizer?
 
-	init(state: consuming TACSceneState, size: CGSize = .scene) {
-		self.state = state
+	init(ui: consuming UIState = .init(), size: CGSize = .scene) {
+		self.ui = ui
 		super.init(size: size)
-	}
-
-	convenience override init() {
-		self.init(state: TACSceneState(tac: clone(core.tac)))
 	}
 
 	required init?(coder aDecoder: NSCoder) { fatalError() }
@@ -43,10 +39,10 @@ final class TACScene: SKScene {
 		enterBackground = NotificationCenter.default.addMainActorObserver(
 			forName: UIApplication.didEnterBackgroundNotification,
 			using: { [weak self] _ in
-				if let self, isPresented { saveState() }
+				if let self, isPresented { saveGame() }
 			}
 		)
-		nodes = TacticalNodes(scene: self)
+		nodes = TacticalNodes(scene: self, tac: tac)
 
 		baseNodes = makeBaseNodes()
 		baseNodes?.layout(size: size)
@@ -55,7 +51,7 @@ final class TACScene: SKScene {
 		hid.up = { [weak self] input in self?.releaseInput(input) }
 
 		didSetState()
-		showMenu(state.tac.isFinished ? core.hq.menu() : nil)
+		showMenu(tac.isFinished ? hq.menu() : nil)
 	}
 
 	isolated deinit {
@@ -99,8 +95,6 @@ final class TACScene: SKScene {
 		processTouch(at: touch.location(in: self))
 	}
 
-	/// Letting go of `L`/`R` before `A`…`D` takes the press back, and the only
-	/// way to see that on Mac Catalyst is to watch the key.
 	override func update(_ currentTime: TimeInterval) {
 		if let chordModifier, !chordModifier.isKeyDown { cancelPress() }
 	}
@@ -118,11 +112,11 @@ final class TACScene: SKScene {
 		if !menuStack.isEmpty {
 			menuStack[menuStack.count - 1].apply(input)
 		} else if processing, case .pan = input {
-			_ = state.apply(input)
+			_ = tac.apply(input, ui: &ui)
 		} else if processing {
 			pending = input
 		} else {
-			react(state.apply(input))
+			react(tac.apply(input, ui: &ui))
 		}
 	}
 
@@ -135,16 +129,16 @@ final class TACScene: SKScene {
 			advance()
 		case .action(let action):
 			processing = true
-			let events = state.reduce(action)
+			let events = tac.reduce(action)
 			processReaction {
 				for event in events {
-					await nodes.process(event, self.state)
+					await nodes.process(event, tac, self.ui)
 				}
 			}
 		case .presentation(let intent):
 			processing = true
 			processReaction {
-				await nodes.present(intent, self.state)
+				await nodes.present(intent, tac, self.ui)
 			}
 		}
 	}
@@ -163,7 +157,7 @@ final class TACScene: SKScene {
 		if let input = pending {
 			pending = nil
 			apply(input)
-		} else if let action = state.auto ? ai(state.tac) : nil {
+		} else if let action = tac.auto(ui: ui) ? ai(tac) : nil {
 			react(.action(action))
 		}
 	}
@@ -178,15 +172,10 @@ final class TACScene: SKScene {
 		}
 	}
 
-	func saveState() {
-		core.tac = clone(state.tac)
-		core.save()
-	}
-
 	private func didSetState() {
 		guard let nodes, !processing else { return }
 		updateStatus()
-		nodes.update(state)
+		nodes.update(tac, ui)
 	}
 
 	private func didSetPressedSlot(_ oldValue: MenuSlot?) {
@@ -228,7 +217,7 @@ final class TACScene: SKScene {
 
 	private func updateStatus() {
 		baseNodes?.updateStatus(
-			menuState.map { $0.status(hovering: hoveredSlot) } ?? state.status
+			menuState.map { $0.status(hovering: hoveredSlot) } ?? tac.status(ui)
 		)
 	}
 
@@ -274,7 +263,7 @@ final class TACScene: SKScene {
 			let speed = cameraOffset(for: velocity, camera: camera).length
 			apply(.pan(dxy))
 
-			let target = state.ui.camera.point
+			let target = ui.camera.point
 			camera.removeAction(forKey: SKAction.cameraPositionKey)
 			let distance = (target - camera.position).length
 			let duration = min(0.45, max(0.12, distance / max(speed, 200) * 2))

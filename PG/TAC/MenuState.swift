@@ -236,12 +236,12 @@ extension MenuItem {
 		})
 	}
 
-	static func load(save: @escaping () -> Void) -> MenuItem {
+	static var load: MenuItem {
 		.push(icon: .arrowUp, status: "Load \(UserDefaults.standard.slot + 1)", menu: Menu(
 			display: .items((0...3).map { slot in
 				.confirm(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)", effect: {
-					save()
-					core = .load(slot: slot)
+					saveGame()
+					loadGame(slot: slot)
 					view.present(TACScene())
 				})
 			}),

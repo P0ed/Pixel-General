@@ -3,10 +3,10 @@ import COR
 
 extension TacticalNodes {
 
-	func processMenu(_ state: borrowing TACSceneState) {
+	func processMenu(_ state: borrowing TACState) {
 		guard let scene else { return }
-		if state.tac.isFinished {
-			scene.showMenu(core.hq.menu())
+		if tac.isFinished {
+			scene.showMenu(hq.menu())
 			return
 		}
 
@@ -19,10 +19,10 @@ extension TacticalNodes {
 			],
 			rightButtons: [
 				.close(icon: .arrowRight, status: "End turn", action: .end),
-				.apply(icon: .prestige1, status: "Prestige: \(state.tac.player.prestige)"),
-				.load { [weak scene] in scene?.saveState() },
+				.apply(icon: .prestige1, status: "Prestige: \(tac.player.prestige)"),
+				.load,
 				.confirm(icon: .HQ, status: "Abandon", action: .abandon, update: { stk, _ in
-					stk = [core.hq.menu()]
+					stk = [hq.menu()]
 				}),
 			]
 		))

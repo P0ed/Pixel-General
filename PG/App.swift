@@ -2,7 +2,9 @@ import UIKit
 import SpriteKit
 import COR
 
-@MainActor var core: Core = .load()
+@MainActor var tac: TACState = UserDefaults.standard.load()
+@MainActor var hq: HQState = UserDefaults.standard.load()
+@MainActor var ui: UIState = .init()
 @MainActor var settings: Settings = UserDefaults.standard.settings {
 	didSet { UserDefaults.standard.settings = settings }
 }

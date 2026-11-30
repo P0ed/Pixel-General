@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import COR
 
-/// Performance harness for the tactical core.
+/// Performance harness for the tactical 
 ///
 /// Generates a map, drops two AI players on it, and drives both sides to the
 /// scenario's victory condition while timing the work. The

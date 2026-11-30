@@ -1,37 +1,20 @@
-public struct Core: ~Copyable {
-	public var hq: HQState
-	public var tac: TACState
+public extension HQState {
 
-	public init(
-		hq: consuming HQState,
-		tactical: consuming TACState
-	) {
-		self.hq = hq
-		self.tac = tactical
-	}
-}
-
-public extension Core {
-
-	static func new(country: Country) -> Core {
-		Core(
-			hq: HQState(
-				player: Player(country: country, type: .human),
-				units: .init(
-					head: modifying(.base(country)) { base in
-						base.modifyEach { u in u.reset() }
-					},
-					tail: .empty
-				)
-			),
-			tactical: .empty
+	static func new(country: Country) -> HQState {
+		HQState(
+			player: Player(country: country, type: .human),
+			units: .init(
+				head: modifying(.base(country)) { base in
+					base.modifyEach { u in u.reset() }
+				},
+				tail: .empty
+			)
 		)
 	}
 
-	mutating func complete(_ sim: borrowing TACState) {
-		let country = hq.player.country
-		hq.player.prestige.increment(by: sim.winner == hq.player.country.team ? 600 : 0)
-		hq.units = sim.survivingRoster(for: country)
-		tac.isFinished = true
+	mutating func complete(_ state: borrowing TACState) {
+		let country = player.country
+		player.prestige.increment(by: state.winner == player.country.team ? 600 : 0)
+		units = state.survivingRoster(for: country)
 	}
 }

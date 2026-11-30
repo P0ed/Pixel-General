@@ -17,20 +17,20 @@ final class TacticalNodes {
 		case supply(SupplySources, MoveType)
 	}
 
-	init(scene: TACScene) {
-		let map = Self.addMap(root: scene, state: scene.state)
+	init(scene: TACScene, tac: borrowing TACState) {
+		let map = Self.addMap(root: scene, state: tac)
 		self.scene = scene
 		self.camera = Self.addCamera(root: scene)
 		self.map = map
-		self.lit = scene.state.litTiles
+		self.lit = tac.litTiles(ui: scene.ui)
 		self.units = .init(
-			head: scene.state.tac.units.map { i, u in
+			head: tac.units.map { i, u in
 				guard u.alive else { return nil }
 				let sprite = u.sprite
-				let xy = scene.state.tac.position[i]
-				sprite.position = scene.state.tac.map.point(at: xy)
+				let xy = tac.position[i]
+				sprite.position = tac.map.point(at: xy)
 				sprite.zPosition = map.zPosition(at: xy)
-				sprite.isHidden = !scene.state.showsUnit(i.uid)
+				sprite.isHidden = !tac.showsUnit(i.uid)
 				scene.addChild(sprite)
 				return sprite
 			},
@@ -38,15 +38,15 @@ final class TacticalNodes {
 		)
 	}
 
-	private static func addMap(root: SKNode, state: borrowing TACSceneState) -> MapNodes {
+	private static func addMap(root: SKNode, state: borrowing TACState) -> MapNodes {
 		let map = MapNodes.make(
 			root: root,
-			size: state.tac.map.size,
+			size: state.map.size,
 			decorations: .decorations,
 			overlay: .overlay
 		)
-		state.tac.map.indices.forEach { xy in
-			map.setTile(from: state.tac.map, at: xy)
+		state.map.indices.forEach { xy in
+			map.setTile(from: state.map, at: xy)
 		}
 		return map
 	}
@@ -58,50 +58,50 @@ final class TacticalNodes {
 		return camera
 	}
 
-	func updateUnits(_ state: borrowing TACSceneState) {
-		state.tac.units.forEachAlive { i, u in
+	func updateUnits(_ state: borrowing TACState) {
+		state.units.forEachAlive { i, u in
 			units[i]?.update(hp: u.hp)
 		}
 	}
 
-	func update(_ state: borrowing TACSceneState) {
-		updateView(state)
-		updateOverlayIfNeeded(state: state)
+	func update(_ state: borrowing TACState, _ ui: borrowing UIState) {
+		updateView(state, ui)
+		updateOverlayIfNeeded(state: state, ui: ui)
 	}
 
-	private func updateView(_ state: borrowing TACSceneState) {
-		let cameraPosition = state.ui.camera.point
+	private func updateView(_ state: borrowing TACState, _ ui: borrowing UIState) {
+		let cameraPosition = ui.camera.point
 		if scene?.cameraTracking != true, camera.position != cameraPosition {
 			camera.run(
 				.move(to: cameraPosition, duration: 0.15),
 				withKey: SKAction.cameraPositionKey
 			)
 		}
-		let cameraScale = CGFloat(1 << state.ui.scale) / 2.0
+		let cameraScale = CGFloat(1 << ui.scale) / 2.0
 		if camera.xScale != cameraScale {
 			camera.run(.scale(to: cameraScale, duration: 0.15))
 		}
 		map.update(
-			cursor: state.ui.cursor,
-			selected: state.ui.selectedUnit == .none ? nil : state.tac.position[state.ui.selectedUnit]
+			cursor: ui.cursor,
+			selected: ui.selectedUnit == .none ? nil : state.position[ui.selectedUnit]
 		)
 	}
 
-	private func updateOverlayIfNeeded(state: borrowing TACSceneState) {
-		let type = Self.selectedType(state)
-		let key: OverlayKey = switch state.ui.mapMode {
+	private func updateOverlayIfNeeded(state: borrowing TACState, ui: borrowing UIState) {
+		let type = Self.selectedType(state, ui)
+		let key: OverlayKey = switch ui.mapMode {
 		case .terrain: .terrain
-		case .team: .team(state.tac.turn)
-		case .country: .country(state.tac.turn)
+		case .team: .team(state.turn)
+		case .country: .country(state.turn)
 		case .supply:
 			.supply(
-				type.isNaval && state.tac.player.type == .human
-					? state.tac.supplySources(for: state.tac.country) : state.tac.humanSupply,
+				type.isNaval && state.player.type == .human
+					? state.supplySources(for: state.country) : state.humanSupply,
 				type.isNaval ? .naval : type.isAir ? .air : .leg
 			)
 		}
 
-		let lit = state.litTiles
+		let lit = state.litTiles(ui: ui)
 		let previousLit = self.lit
 		let overlayChanged = key != overlayKey
 		let litChanged = lit != previousLit
@@ -110,25 +110,25 @@ final class TacticalNodes {
 		overlayKey = key
 
 		if overlayChanged || key == .terrain {
-			for xy in state.tac.map.indices where overlayChanged || lit[xy] != previousLit[xy] {
+			for xy in state.map.indices where overlayChanged || lit[xy] != previousLit[xy] {
 				map.setOverlay(overlay(for: state, at: xy, key: key, lit: lit[xy]), at: xy)
 			}
 		}
 		if litChanged {
-			state.tac.units.forEachAlive { i, u in
+			state.units.forEachAlive { i, u in
 				units[i]?.isHidden = !state.showsUnit(i.uid)
 			}
 		}
 	}
 
-	private static func selectedType(_ state: borrowing TACSceneState) -> UnitType {
-		guard state.ui.selectedUnit != .none else { return .inf }
-		let unit = state.tac.units[state.ui.selectedUnit]
+	private static func selectedType(_ state: borrowing TACState, _ ui: borrowing UIState) -> UnitType {
+		guard ui.selectedUnit != .none else { return .inf }
+		let unit = state.units[ui.selectedUnit]
 		return unit.alive ? unit.type : .inf
 	}
 
 	private func overlay(
-		for state: borrowing TACSceneState,
+		for state: borrowing TACState,
 		at xy: XY,
 		key: OverlayKey,
 		lit: Bool
@@ -136,15 +136,15 @@ final class TacticalNodes {
 		switch key {
 		case .terrain where !lit:
 			return .fog
-		case .team where state.tac.map[xy] != .sea:
-			return .team(state.tac.control[xy].team)
-		case .country where state.tac.map[xy] != .sea:
-			return .country(state.tac.control[xy])
-		case .supply(let supply, let moveType) where state.tac.map[xy] != .sea:
+		case .team where state.map[xy] != .sea:
+			return .team(state.control[xy].team)
+		case .country where state.map[xy] != .sea:
+			return .country(state.control[xy])
+		case .supply(let supply, let moveType) where state.map[xy] != .sea:
 			let value: Int8 = switch moveType {
 			case .air: supply.airfields[xy] ? supply.airLevel(at: xy) : .min
 			case .naval: supply.ports[xy] ? supply.navalLevel(at: xy) : .min
-			default: supply.level(at: xy, terrain: state.tac.map[xy])
+			default: supply.level(at: xy, terrain: state.map[xy])
 			}
 			return .level(UInt8(clamping: min(7, value + 3)))
 		default:
@@ -163,17 +163,18 @@ final class TacticalNodes {
 	}
 }
 
-extension TACSceneState {
+@MainActor
+extension TACState {
 
-	var auto: Bool {
-		!tac.isFinished && (tac.player.type == .ai || ui.autoBattle)
+	func auto(ui: borrowing UIState) -> Bool {
+		!isFinished && (tac.player.type == .ai || ui.autoBattle)
 	}
 
-	var litTiles: SetXY {
-		tac.isFinished ? .full : ui.selectable ?? tac.visibleToHuman
+	func litTiles(ui: borrowing UIState) -> SetXY {
+		isFinished ? .full : ui.selectable ?? visibleToHuman
 	}
 
 	func showsUnit(_ uid: UID) -> Bool {
-		tac.isFinished ? !tac.offMap(unit: uid) : tac.isVisibleToHuman(uid)
+		isFinished ? !offMap(unit: uid) : isVisibleToHuman(uid)
 	}
 }

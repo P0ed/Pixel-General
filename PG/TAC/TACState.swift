@@ -5,7 +5,7 @@ enum MapMode: UInt8, Hashable {
 }
 
 @MainActor
-struct TACUIState: ~Copyable {
+struct UIState: ~Copyable {
 	var cursor: XY = .zero
 	var camera: XY = .zero
 	var selectedUnit: UID = .none
@@ -16,58 +16,51 @@ struct TACUIState: ~Copyable {
 }
 
 @MainActor
-struct TACSceneState: ~Copyable {
-	var tac: TACState
-	var ui: TACUIState
+extension TACState {
 
-	init(tac: consuming TACState, ui: consuming TACUIState = TACUIState()) {
-		self.tac = tac
-		self.ui = ui
-	}
+	mutating func reduce(_ action: Action, ui: inout UIState) -> [Event] {
+		if isFinished { return [] }
 
-	mutating func reduce(_ action: Action) -> [Event] {
-		if tac.isFinished { return [] }
-
-		let events = tac.reduce(action)
+		let events = reduce(action)
 
 		switch action {
 		case .move(let uid, _), .attack(let uid, _):
-			if tac.player.type == .human {
-				let keep = tac.units[uid].alive && tac.units[uid].hasActions || tac.cargo[uid] != .none
+			if player.type == .human {
+				let keep = units[uid].alive && units[uid].hasActions || cargo[uid] != .none
 				ui.selectedUnit = keep ? uid : .none
 			}
-		case .embark(_, let transport) where tac.player.type == .human:
+		case .embark(_, let transport) where player.type == .human:
 			ui.selectedUnit = transport
 		case .end: ui.selectedUnit = .none
-		case .abandon: abandon()
+		case .abandon: abandon(ui: &ui)
 		default: break
 		}
 
-		if tac.player.type != .human, let focus = action.cameraFocus(in: tac) {
+		if player.type != .human, let focus = action.cameraFocus(in: self) {
 			let cam = ui.camera
 			let across = (focus.x + focus.y) - (cam.x + cam.y)
 			let depth = (focus.y - focus.x) - (cam.y - cam.x)
 			if abs(across) > 8 * ui.scale || abs(depth) > 10 * ui.scale {
-				ui.camera = focus.clamped(tac.map.size)
+				ui.camera = focus.clamped(map.size)
 			}
 		}
 
-		refreshSelectable()
+		refreshSelectable(ui: &ui)
 		return events
 	}
 
-	private mutating func abandon() {
-		core.complete(tac)
+	private mutating func abandon(ui: inout UIState) {
+		hq.complete(self)
 		tac.isFinished = true
 		ui.selectedUnit = .none
 		ui.selectable = nil
 		ui.autoBattle = false
-		core.save()
+		saveGame()
 	}
 
-	private mutating func refreshSelectable() {
-		ui.selectable = ui.selectedUnit != .none && tac.units[ui.selectedUnit].canMove
-			? tac.moves(for: ui.selectedUnit).setXY : nil
+	private func refreshSelectable(ui: inout UIState) {
+		ui.selectable = ui.selectedUnit != .none && units[ui.selectedUnit].canMove
+			? moves(for: ui.selectedUnit).setXY : nil
 	}
 }
 
@@ -101,33 +94,34 @@ enum InputReaction {
 	case none
 }
 
-extension TACSceneState {
+@MainActor
+extension TACState {
 
-	mutating func apply(_ input: Input) -> InputReaction {
-		if tac.isFinished {
+	mutating func apply(_ input: Input, ui: inout UIState) -> InputReaction {
+		if isFinished {
 			switch input {
 			case .menu, .action(.a, modifiers: []): return .presentation(.menu)
 			case .tile(let xy):
-				if tac.map.contains(xy) { ui.cursor = xy }
+				if map.contains(xy) { ui.cursor = xy }
 				return .none
-			case .action(let action?, modifiers: .right): return setMapMode(action)
+			case .action(let action?, modifiers: .right): return setMapMode(action, ui: &ui)
 			case .pan, .scale, .direction: break
 			default: return .none
 			}
 		}
-		defer { refreshSelectable() }
+		defer { refreshSelectable(ui: &ui) }
 
 		return switch input {
 		case .direction(let direction?, modifiers: let modifiers):
-			directionalAction(direction, modifiers: modifiers)
+			directionalAction(direction, modifiers: modifiers, ui: &ui)
 		case .action(let action?, modifiers: let modifiers):
-			buttonAction(action, modifiers: modifiers)
-		case .target(.prev): prevUnit()
-		case .target(.next): nextUnit()
-		case .tile(let xy): select(xy)
+			buttonAction(action, modifiers: modifiers, ui: &ui)
+		case .target(.prev): prevUnit(ui: &ui)
+		case .target(.next): nextUnit(ui: &ui)
+		case .tile(let xy): select(xy, ui: &ui)
 		case .scale(let value): { ui.scale = value; return .none }()
 		case .pan(let offset):
-			{ ui.camera = ui.camera.panned(by: offset, size: tac.map.size); return .none }()
+			{ ui.camera = ui.camera.panned(by: offset, size: map.size); return .none }()
 		case .menu: .presentation(.menu)
 		default: .none
 		}
@@ -135,30 +129,32 @@ extension TACSceneState {
 
 	private mutating func directionalAction(
 		_ direction: Direction,
-		modifiers: InputModifiers
+		modifiers: InputModifiers,
+		ui: inout UIState
 	) -> InputReaction {
-		if modifiers.contains(.right) { return zoom(direction) }
-		if modifiers.contains(.left) { return moveCamera(direction) }
-		return moveCursor(direction)
+		if modifiers.contains(.right) { return zoom(direction, ui: &ui) }
+		if modifiers.contains(.left) { return moveCamera(direction, ui: &ui) }
+		return moveCursor(direction, ui: &ui)
 	}
 
 	private mutating func buttonAction(
 		_ action: InputAction,
-		modifiers: InputModifiers
+		modifiers: InputModifiers,
+		ui: inout UIState
 	) -> InputReaction {
-		if modifiers == [.left, .right] { return toggleSettings(action) }
-		if modifiers == .right { return setMapMode(action) }
+		if modifiers == [.left, .right] { return toggleSettings(action, ui: &ui) }
+		if modifiers == .right { return setMapMode(action, ui: &ui) }
 		if modifiers == .left { return .none }
 
 		return switch action {
-		case .a: primaryAction()
-		case .b: secondaryAction()
-		case .c: squareAction()
-		case .d: triangleAction()
+		case .a: primaryAction(ui: &ui)
+		case .b: secondaryAction(ui: &ui)
+		case .c: squareAction(ui: &ui)
+		case .d: triangleAction(ui: &ui)
 		}
 	}
 
-	private mutating func setMapMode(_ action: InputAction) -> InputReaction {
+	private mutating func setMapMode(_ action: InputAction, ui: inout UIState) -> InputReaction {
 		switch action {
 		case .a: ui.mapMode = .terrain
 		case .b: ui.mapMode = .country
@@ -168,7 +164,7 @@ extension TACSceneState {
 		return .none
 	}
 
-	private mutating func toggleSettings(_ action: InputAction) -> InputReaction {
+	private mutating func toggleSettings(_ action: InputAction, ui: inout UIState) -> InputReaction {
 		switch action {
 		case .a: break
 		case .b: break
@@ -178,7 +174,7 @@ extension TACSceneState {
 		return .none
 	}
 
-	private mutating func zoom(_ direction: Direction) -> InputReaction {
+	private mutating func zoom(_ direction: Direction, ui: inout UIState) -> InputReaction {
 		switch direction {
 		case .up: ui.scale = min(3, ui.scale + 1)
 		case .down: ui.scale = max(1, ui.scale - 1)
@@ -187,98 +183,98 @@ extension TACSceneState {
 		return .none
 	}
 
-	private mutating func moveCamera(_ direction: Direction) -> InputReaction {
-		ui.camera = ui.camera.diagonal(direction).clamped(tac.map.size)
+	private mutating func moveCamera(_ direction: Direction, ui: inout UIState) -> InputReaction {
+		ui.camera = ui.camera.diagonal(direction).clamped(map.size)
 		return .none
 	}
 
-	private mutating func select(_ xy: XY) -> InputReaction {
-		guard tac.map.contains(xy) else { return .none }
+	private mutating func select(_ xy: XY, ui: inout UIState) -> InputReaction {
+		guard map.contains(xy) else { return .none }
 		ui.cursor = xy
-		if tac.player.type == .human { return primaryAction() }
+		if player.type == .human { return primaryAction(ui: &ui) }
 		return .none
 	}
 
-	private mutating func moveCursor(_ direction: Direction) -> InputReaction {
+	private mutating func moveCursor(_ direction: Direction, ui: inout UIState) -> InputReaction {
 		let xy = ui.cursor.neighbor(direction)
-		if tac.map.contains(xy) { ui.cursor = xy }
+		if map.contains(xy) { ui.cursor = xy }
 		return .none
 	}
 
-	private mutating func primaryAction() -> InputReaction {
-		let playerCountry = tac.country
-		let playerType = tac[playerCountry].type
+	private mutating func primaryAction(ui: inout UIState) -> InputReaction {
+		let playerCountry = country
+		let playerType = self[playerCountry].type
 
 		if ui.selectedUnit != .none {
-			let unit = tac.units[ui.selectedUnit]
+			let unit = units[ui.selectedUnit]
 			let unitCountry = unit.country
 
-			if let dst = tac.unitAt(ui.cursor), tac.vision[tac.playerIndex][ui.cursor] {
+			if let dst = unitAt(ui.cursor), vision[playerIndex][ui.cursor] {
 				if playerType == .human, unitCountry == playerCountry, dst.country.team != unitCountry.team {
-					return .action(.attack(ui.selectedUnit, tac.unitsMap[ui.cursor]))
-				} else if tac.canEmbark(unit: ui.selectedUnit, transport: tac.unitsMap[ui.cursor]), playerType == .human {
-					return .action(.embark(ui.selectedUnit, tac.unitsMap[ui.cursor]))
+					return .action(.attack(ui.selectedUnit, unitsMap[ui.cursor]))
+				} else if canEmbark(unit: ui.selectedUnit, transport: unitsMap[ui.cursor]), playerType == .human {
+					return .action(.embark(ui.selectedUnit, unitsMap[ui.cursor]))
 				} else {
-					ui.selectedUnit = dst == unit ? .none : tac.unitsMap[ui.cursor]
+					ui.selectedUnit = dst == unit ? .none : unitsMap[ui.cursor]
 				}
 			} else if unitCountry == playerCountry, unit.canMove, playerType == .human {
 				return .action(.move(ui.selectedUnit, ui.cursor))
-			} else if tac.map[ui.cursor].isSettlement, tac.control[ui.cursor] == playerCountry, playerType == .human {
+			} else if map[ui.cursor].isSettlement, control[ui.cursor] == playerCountry, playerType == .human {
 				return .presentation(.shop)
 			} else {
 				ui.selectedUnit = .none
 			}
-		} else if tac.vision[tac.playerIndex][ui.cursor], tac.unitAt(ui.cursor) != nil {
-			ui.selectedUnit = tac.unitsMap[ui.cursor]
-		} else if tac.map[ui.cursor].isSettlement,
-			  tac.control[ui.cursor] == playerCountry,
+		} else if vision[playerIndex][ui.cursor], unitAt(ui.cursor) != nil {
+			ui.selectedUnit = unitsMap[ui.cursor]
+		} else if map[ui.cursor].isSettlement,
+			  control[ui.cursor] == playerCountry,
 			  playerType == .human {
 			return .presentation(.shop)
 		}
 		return .none
 	}
 
-	private mutating func secondaryAction() -> InputReaction {
+	private mutating func secondaryAction(ui: inout UIState) -> InputReaction {
 		ui.selectedUnit = .none
 		return .none
 	}
 
-	private mutating func squareAction() -> InputReaction {
+	private mutating func squareAction(ui: inout UIState) -> InputReaction {
 		guard ui.selectedUnit != .none,
-			  tac.canDisembark(unit: ui.selectedUnit, to: ui.cursor),
-			  tac[tac.country].type == .human
+			  canDisembark(unit: ui.selectedUnit, to: ui.cursor),
+			  self[country].type == .human
 		else { return .none }
 		return .action(.disembark(ui.selectedUnit, ui.cursor))
 	}
 
-	private mutating func triangleAction() -> InputReaction {
+	private mutating func triangleAction(ui: inout UIState) -> InputReaction {
 		guard ui.selectedUnit != .none,
-			  tac.canResupply(unit: ui.selectedUnit),
-			  tac[tac.country].type == .human
+			  canResupply(unit: ui.selectedUnit),
+			  self[country].type == .human
 		else { return .none }
 
 		defer { ui.selectedUnit = .none }
 		return .action(.resupply(ui.selectedUnit))
 	}
 
-	private mutating func prevUnit() -> InputReaction {
-		nextUnit(reversed: true)
+	private mutating func prevUnit(ui: inout UIState) -> InputReaction {
+		nextUnit(reversed: true, ui: &ui)
 	}
 
-	private mutating func nextUnit(reversed: Bool = false) -> InputReaction {
-		let cnt = tac.units.count
+	private mutating func nextUnit(reversed: Bool = false, ui: inout UIState) -> InputReaction {
+		let cnt = units.count
 		var idx = ui.selectedUnit != .none ? ui.selectedUnit.index : (reversed ? cnt - 1 : 0)
-		let country = tac.country
+		let country = country
 
-		for _ in tac.units.indices {
+		for _ in units.indices {
 			idx += reversed ? -1 : 1
 			let i = (cnt + idx) % cnt
-			let u = tac.units[i]
+			let u = units[i]
 
-			if u.alive, !tac.offMap(unit: i.uid), u.country == country, u.hasActions {
+			if u.alive, !offMap(unit: i.uid), u.country == country, u.hasActions {
 				ui.selectedUnit = i.uid
-				ui.cursor = tac.position[i]
-				ui.camera = tac.position[i]
+				ui.cursor = position[i]
+				ui.camera = position[i]
 				return .none
 			}
 		}

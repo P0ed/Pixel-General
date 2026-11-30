@@ -120,14 +120,14 @@ extension HQState {
 		}
 		let start = MenuItem.close(icon: .arrowRight, status: "Start", update: {
 			let active = seats.map { setup.players[$0] }
-			setup.units = core.hq.units.compactMap { $0.alive ? $0 : nil }
+			setup.units = hq.units.compactMap { $0.alive ? $0 : nil }
 				+ active.dropFirst().flatMap { [Unit].base($0.country, lvl: $0.baseLevel) }
 				+ active.flatMap { [Unit].aux($0.country, lvl: $0.baseLevel) }
 			setup.cityLevel = Int(density)
 			setup.fortLevel = Int(forts)
 			setup.seed = Int.random(in: 0 ..< 1024)
-			core.tac = setup.makeSim()
-			core.save()
+			tac = setup.makeSim()
+			saveGame()
 			view.present(TACScene())
 		})
 

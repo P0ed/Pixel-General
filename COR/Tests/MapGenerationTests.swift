@@ -14,12 +14,12 @@ struct MapGenerationTests {
 		for (xy, _) in cities { map[xy] = .city }
 		map[sea] = .sea
 		var core = Unit(model: .regular, country: .ger)
-		core.reset()
+		reset()
 		var ship = Unit(model: .destroyer, country: .ger).aux
 		ship.reset()
 		let sim = TACState(
 			map: map, players: [Player(country: .ger)], cities: cities,
-			units: [core.aux, core, core.aux, core, core.aux, ship, core], homes: [.ger: spawn]
+			units: [aux, core, aux, core, aux, ship, core], homes: [.ger: spawn]
 		)
 		#expect(sim.position[1] == home[0])
 		#expect(sim.position[3] == home[1])
@@ -35,10 +35,10 @@ struct MapGenerationTests {
 		var map = Map<64, Terrain>(zero: .field)
 		map[home] = .city
 		var core = Unit(model: .regular, country: .ger)
-		core.reset()
+		reset()
 		let sim = TACState(
 			map: map, players: [Player(country: .ger)], cities: [(home, .ger)],
-			units: [core.aux, core], homes: [.ger: home]
+			units: [aux, core], homes: [.ger: home]
 		)
 		#expect(sim.position[1] == home)
 		#expect(sim.position[0].manhattanDistance(to: home) == 1)
