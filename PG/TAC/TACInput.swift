@@ -35,7 +35,6 @@ extension TACScene {
 	func pressInput(_ input: Input) {
 		guard menuState != nil, let slot = input.menuSlot
 		else { return apply(input) }
-		// Auto-repeat re-delivers the chord while it is still held down.
 		guard slot != pressedSlot else { return }
 		press(slot)
 	}

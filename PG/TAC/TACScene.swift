@@ -17,7 +17,7 @@ final class TACScene: SKScene {
 	var pressedSlot: MenuSlot? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
 	private var hoveredSlot: MenuSlot? { didSet { if hoveredSlot != oldValue { updateStatus() } } }
-	private(set) var ui: UIState// { didSet { didSetState() } }
+	private(set) var ui: UIState { didSet { didSetState() } }
 	private let ai = AI.heuristic
 	private(set) var baseNodes: BaseNodes?
 	private(set) var nodes: TacticalNodes?

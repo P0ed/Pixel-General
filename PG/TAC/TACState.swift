@@ -51,7 +51,7 @@ extension TACState {
 
 	private mutating func abandon(ui: inout UIState) {
 		hq.complete(self)
-		tac.isFinished = true
+		isFinished = true
 		ui.selectedUnit = .none
 		ui.selectable = nil
 		ui.autoBattle = false
@@ -97,7 +97,7 @@ enum InputReaction {
 @MainActor
 extension TACState {
 
-	mutating func apply(_ input: Input, ui: inout UIState) -> InputReaction {
+	func apply(_ input: Input, ui: inout UIState) -> InputReaction {
 		if isFinished {
 			switch input {
 			case .menu, .action(.a, modifiers: []): return .presentation(.menu)
@@ -127,7 +127,7 @@ extension TACState {
 		}
 	}
 
-	private mutating func directionalAction(
+	private func directionalAction(
 		_ direction: Direction,
 		modifiers: InputModifiers,
 		ui: inout UIState
@@ -137,7 +137,7 @@ extension TACState {
 		return moveCursor(direction, ui: &ui)
 	}
 
-	private mutating func buttonAction(
+	private func buttonAction(
 		_ action: InputAction,
 		modifiers: InputModifiers,
 		ui: inout UIState
@@ -154,7 +154,7 @@ extension TACState {
 		}
 	}
 
-	private mutating func setMapMode(_ action: InputAction, ui: inout UIState) -> InputReaction {
+	private func setMapMode(_ action: InputAction, ui: inout UIState) -> InputReaction {
 		switch action {
 		case .a: ui.mapMode = .terrain
 		case .b: ui.mapMode = .country
@@ -164,7 +164,7 @@ extension TACState {
 		return .none
 	}
 
-	private mutating func toggleSettings(_ action: InputAction, ui: inout UIState) -> InputReaction {
+	private func toggleSettings(_ action: InputAction, ui: inout UIState) -> InputReaction {
 		switch action {
 		case .a: break
 		case .b: break
@@ -174,7 +174,7 @@ extension TACState {
 		return .none
 	}
 
-	private mutating func zoom(_ direction: Direction, ui: inout UIState) -> InputReaction {
+	private func zoom(_ direction: Direction, ui: inout UIState) -> InputReaction {
 		switch direction {
 		case .up: ui.scale = min(3, ui.scale + 1)
 		case .down: ui.scale = max(1, ui.scale - 1)
@@ -183,25 +183,25 @@ extension TACState {
 		return .none
 	}
 
-	private mutating func moveCamera(_ direction: Direction, ui: inout UIState) -> InputReaction {
+	private func moveCamera(_ direction: Direction, ui: inout UIState) -> InputReaction {
 		ui.camera = ui.camera.diagonal(direction).clamped(map.size)
 		return .none
 	}
 
-	private mutating func select(_ xy: XY, ui: inout UIState) -> InputReaction {
+	private func select(_ xy: XY, ui: inout UIState) -> InputReaction {
 		guard map.contains(xy) else { return .none }
 		ui.cursor = xy
 		if player.type == .human { return primaryAction(ui: &ui) }
 		return .none
 	}
 
-	private mutating func moveCursor(_ direction: Direction, ui: inout UIState) -> InputReaction {
+	private func moveCursor(_ direction: Direction, ui: inout UIState) -> InputReaction {
 		let xy = ui.cursor.neighbor(direction)
 		if map.contains(xy) { ui.cursor = xy }
 		return .none
 	}
 
-	private mutating func primaryAction(ui: inout UIState) -> InputReaction {
+	private func primaryAction(ui: inout UIState) -> InputReaction {
 		let playerCountry = country
 		let playerType = self[playerCountry].type
 
@@ -234,12 +234,12 @@ extension TACState {
 		return .none
 	}
 
-	private mutating func secondaryAction(ui: inout UIState) -> InputReaction {
+	private func secondaryAction(ui: inout UIState) -> InputReaction {
 		ui.selectedUnit = .none
 		return .none
 	}
 
-	private mutating func squareAction(ui: inout UIState) -> InputReaction {
+	private func squareAction(ui: inout UIState) -> InputReaction {
 		guard ui.selectedUnit != .none,
 			  canDisembark(unit: ui.selectedUnit, to: ui.cursor),
 			  self[country].type == .human
@@ -247,7 +247,7 @@ extension TACState {
 		return .action(.disembark(ui.selectedUnit, ui.cursor))
 	}
 
-	private mutating func triangleAction(ui: inout UIState) -> InputReaction {
+	private func triangleAction(ui: inout UIState) -> InputReaction {
 		guard ui.selectedUnit != .none,
 			  canResupply(unit: ui.selectedUnit),
 			  self[country].type == .human
@@ -257,11 +257,11 @@ extension TACState {
 		return .action(.resupply(ui.selectedUnit))
 	}
 
-	private mutating func prevUnit(ui: inout UIState) -> InputReaction {
+	private func prevUnit(ui: inout UIState) -> InputReaction {
 		nextUnit(reversed: true, ui: &ui)
 	}
 
-	private mutating func nextUnit(reversed: Bool = false, ui: inout UIState) -> InputReaction {
+	private func nextUnit(reversed: Bool = false, ui: inout UIState) -> InputReaction {
 		let cnt = units.count
 		var idx = ui.selectedUnit != .none ? ui.selectedUnit.index : (reversed ? cnt - 1 : 0)
 		let country = country
