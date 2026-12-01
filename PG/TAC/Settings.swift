@@ -20,10 +20,6 @@ extension Settings {
 		}
 	}
 
-	mutating func toggleAnimation() {
-		animationSpeed.toggle4()
-	}
-
 	var animationScale: Double {
 		Double(animationSpeed + 1) / Double(animationSpeed * 2 + 1)
 	}

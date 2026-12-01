@@ -32,10 +32,10 @@ public extension HQState {
 
 	var country: Country { player.country }
 
-	var shop: [Unit] { Shop(country: country, tier: player.tier).units }
+	var shop: [Unit] { Shop(country: country).units }
 
 	func upgrades(at xy: XY) -> [Unit] {
 		guard let (_, unit) = units[xy] else { return [] }
-		return Shop(country: country, tier: player.tier).upgrades(for: unit)
+		return Shop(country: country).upgrades(for: unit)
 	}
 }

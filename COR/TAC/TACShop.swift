@@ -26,10 +26,10 @@ extension TACState {
 		}
 		if enemyAdjacent { return [] }
 
-		if map[xy] == .port { return Shop(country: country, tier: player.tier).navalUnits }
+		if map[xy] == .port { return Shop(country: country, tier: 2).navalUnits }
 		return Shop(
 			country: country,
-			tier: player.tier,
+			tier: 2,
 			air: map[xy] == .airfield
 		).units
 	}

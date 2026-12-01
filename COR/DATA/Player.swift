@@ -4,16 +4,16 @@ public struct Player {
 	public var prestige: UInt16
 	public var kills: UInt16
 	public var baseLevel: UInt8
-	public var tier: UInt8
+	public var incomeMultiplier: UInt8
 	public var alive: Bool
 
 	public init(
 		country: Country = .default,
 		type: PlayerType = .human,
-		prestige: UInt16 = .poor,
+		prestige: UInt16 = .rich,
 		kills: UInt16 = 0,
 		baseLevel: UInt8 = 0,
-		tier: UInt8 = 3,
+		incomeMultiplier: UInt8 = 8,
 		alive: Bool = true
 	) {
 		self.country = country
@@ -21,7 +21,7 @@ public struct Player {
 		self.prestige = prestige
 		self.kills = kills
 		self.baseLevel = baseLevel
-		self.tier = tier
+		self.incomeMultiplier = incomeMultiplier
 		self.alive = alive
 	}
 }
@@ -63,6 +63,6 @@ extension Player {
 }
 
 public extension UInt16 {
-	static var poor: Self { 1200 }
-	static var rich: Self { 3200 }
+	static var poor: Self { 910 }
+	static var rich: Self { 910 * 3 }
 }

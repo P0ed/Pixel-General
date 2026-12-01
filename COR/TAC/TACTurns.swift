@@ -20,7 +20,7 @@ extension TACState {
 		updateSurvivingTeams()
 		refreshVision()
 
-		player.prestige.increment(by: income(for: player.country))
+		player.prestige.increment(by: income)
 
 		let sources = supplySources(for: player.country)
 		for i in units.indices where units[i].alive && units[i].country == player.country {
@@ -62,10 +62,11 @@ extension TACState {
 		}
 	}
 
-	private func income(for country: Country) -> UInt16 {
+	private var income: UInt16 {
 		settlements.reduce(into: 0) { r, xy in
 			r += control[xy] == country ? map[xy].income : 0
 		}
+		* UInt16(player.incomeMultiplier) / 8
 	}
 
 	private mutating func captureCities() {

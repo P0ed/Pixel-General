@@ -14,65 +14,44 @@ public extension TACState {
 		guard unit.canMove, map.contains(mov.start) else { return mov }
 
 		let team = unit.country.team
-		let air = unit.isAir
 		let visible = vision[playerIndex]
 
-		func enemy(at xy: XY) -> Bool {
-			!visible[xy] ? false : unitAt(xy).map { u in
-				u.country.team != team && u.isAir == air
-			} ?? false
-		}
-		func canStop(at xy: XY) -> Bool {
-			!(visible[xy] && uidAt(xy) != .none)
-		}
-
-		let r = unit.mov
-		mov.moves[position[uid]] = r * 2 + 1
-		var front = CArray<4096, XY>(head: position[uid], tail: .zero)
-		var next = CArray<4096, XY>(tail: .zero)
-
-		for _ in 0 ..< r where !front.isEmpty {
-			for fi in front.indices {
-				let from = front[fi]
-				let mp = mov.moves[from]
-				let n4 = from.n4
-				let enemies = n4.reduce(into: 0 as UInt8) { r, xy in
-					if enemy(at: xy) { r += 1 }
-				}
-
-				for i in n4.indices {
-					let xy = n4[i]
-					if !map.contains(xy) || mov[xy] || enemy(at: xy) { continue }
-
-					let moveCost = map[xy].moveCost(unit) * 2 + enemies
-					if moveCost + 1 <= mp {
-						mov.moves[xy] = mp - moveCost
-						if mp - moveCost != 1 { next.add(xy) }
-					}
-				}
-				if enemies == 0 {
-					let x4 = from.x4
-					for i in x4.indices {
-						let xy = x4[i]
-						if !map.contains(xy) || mov[xy] || enemy(at: xy) { continue }
-
-						let moveCost = map[xy].moveCost(unit) * 3 + enemies
-						if moveCost + 1 <= mp {
-							mov.moves[xy] = mp - moveCost
-							if mp - moveCost != 1 { next.add(xy) }
-						}
-					}
-				}
-			}
-			front.erase()
-			front.add(next)
-			next.erase()
-		}
-		if target == nil {
-			units.forEachAlive { i, u in
-				if !offMap(unit: i.uid), visible[position[i]] { mov.moves[position[i]] = 0 }
+		var occupied = SetXY.empty
+		var enemies = SetXY.empty
+		units.forEachAlive { i, other in
+			let xy = position[i]
+			guard visible[xy], !offMap(unit: i.uid) else { return }
+			occupied[xy] = true
+			if other.country.team != team && other.isAir == unit.isAir && other.isNaval == unit.isNaval {
+				enemies[xy] = true
 			}
 		}
+		if let target, !map.contains(target) || occupied[target] { return mov }
+
+		let budget = min(0xF, unit.mov) * 2 + 1
+		var frontier = [32 of [XY]](repeating: [])
+		frontier[Int(budget)].append(mov.start)
+		mov.moves[mov.start] = budget
+
+		for remaining in (1...budget).reversed() {
+			for from in frontier[Int(remaining)] where mov.moves[from] == remaining {
+				var adjacentEnemies: UInt8 = 0
+				for xy in from.n8 where enemies[xy] { adjacentEnemies += 1 }
+				for xy in from.n8 {
+					guard map.contains(xy), !enemies[xy] else { continue }
+					let diagonal = from.x != xy.x && from.y != xy.y
+					if diagonal && adjacentEnemies > 0 { continue }
+					let cost = map[xy].moveCost(unit) * (diagonal ? 3 : 2) + adjacentEnemies
+					guard cost < remaining else { continue }
+					let left = remaining - cost
+					guard left > mov.moves[xy] else { continue }
+					mov.moves[xy] = left
+					mov.previous[xy] = from
+					if left > 1 { frontier[Int(left)].append(xy) }
+				}
+			}
+		}
+		occupied.forEach { mov.moves[$0] = 0 }
 		return mov
 	}
 
@@ -145,7 +124,7 @@ public extension TACState {
 	}
 }
 
-/// Reachable tiles of one unit, as BFS budget leftovers per tile.
+/// Reachable tiles of one unit, as movement budget leftovers per tile.
 ///
 /// Consumers scan `moves.indices` in its fixed row-major order and break score
 /// ties by iteration order — deliberately never through a `Set<XY>`: Swift
@@ -155,6 +134,7 @@ public extension TACState {
 public struct Moves: ~Copyable {
 	public var start: XY
 	public var moves: Map<64, UInt8>
+	fileprivate var previous = Map<64, XY>(zero: .zero)
 
 	public subscript(_ xy: XY) -> Bool { moves[xy] != 0 }
 
@@ -167,19 +147,11 @@ public struct Moves: ~Copyable {
 		var pos = target
 		while pos != start {
 			route.add(pos)
-
-			if route.count > 0xF {
-				route.erase(); return route
+			if route.isFull {
+				route.erase()
+				return route
 			}
-
-			let n8 = pos.n8
-			var next: XY? = nil
-			for i in n8.indices where moves[n8[i]] > 0 {
-				if next == nil || moves[next!] < moves[n8[i]] { next = n8[i] }
-			}
-			if let next { pos = next } else {
-				route.erase(); return route
-			}
+			pos = previous[pos]
 		}
 		return route
 	}

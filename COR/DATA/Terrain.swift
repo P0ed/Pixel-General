@@ -64,8 +64,8 @@ public extension Terrain {
 			case _ where hasRoad: 1
 			case .field, .fort, .airfield, .port: 1
 			case .forest, .rough: min(stats.mov, 2)
-			case .mountain: stats.mov
-			case _ where isRiver: stats.mov
+			case .mountain: min(stats.mov, 3)
+			case _ where isRiver: min(stats.mov, 3)
 			default: 0x10
 			}
 		case .wheel:
@@ -74,7 +74,7 @@ public extension Terrain {
 			case .airfield, .port: 1
 			case .field: 2
 			case .forest, .rough, .fort: 3
-			case _ where isRiver: stats.mov
+			case _ where isRiver: min(stats.mov, 6)
 			default: 0x10
 			}
 		case .track:
@@ -82,7 +82,7 @@ public extension Terrain {
 			case _ where hasRoad: 1
 			case .field, .airfield, .port: 1
 			case .forest, .rough, .fort: 2
-			case _ where isRiver: stats.mov
+			case _ where isRiver: min(stats.mov, 5)
 			default: 0x10
 			}
 		case .air: 1

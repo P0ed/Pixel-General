@@ -3,8 +3,8 @@ public extension TACState {
 	init(new scenario: Scenario) {
 		let players = scenario.players.filter { $0.alive }
 		let countries = players.map(\.country)
-		let homes = scenario.resolvedSpawnPoints.map { Scenario.inCorner($0, tile: Scenario.quarterCity) }
-		var map = Map<64, Terrain>(scenario: scenario)
+		var map = Map<64, Terrain>(zero: .field)
+		let homes = map.generate(scenario: scenario)
 		let defending = scenario.objective.defender
 		let cities = Self.cities(countries: countries, defending: defending, centers: homes, reserveStarts: true, map: map)
 		if let defending {

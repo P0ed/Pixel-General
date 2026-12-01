@@ -121,7 +121,6 @@ public struct Scenario {
 	}
 
 	static var quarterCity: XY { XY(8, 8) }
-	static var quarterAirfield: XY { XY(8, 9) }
 
 	static func inCorner(_ corner: XY, tile: XY) -> XY {
 		XY(corner.x == 0 ? tile.x : 63 - tile.x, corner.y == 0 ? tile.y : 63 - tile.y)

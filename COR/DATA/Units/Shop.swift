@@ -3,7 +3,7 @@ public struct Shop {
 	var tier: UInt8
 	var air: Bool?
 
-	public init(country: Country, tier: UInt8, air: Bool? = nil) {
+	public init(country: Country, tier: UInt8 = 2, air: Bool? = nil) {
 		self.country = country
 		self.air = air
 		self.tier = tier

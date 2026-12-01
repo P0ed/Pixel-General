@@ -11,7 +11,7 @@ extension HQState {
 			players: [
 				modifying(primary) { $0.prestige = .rich }
 			] + opponents.filter { $0 != primary.country }.prefix(3).map {
-				Player(country: $0, type: .ai, prestige: .rich)
+				Player(country: $0, type: .ai)
 			},
 			units: []
 		)
@@ -76,24 +76,22 @@ extension HQState {
 			}
 		}
 		let prestige = setup.players.indices.map { idx in
-			MenuItem.toggle(
-				icon: .toggle4(min(3, max(0, UInt8(clamping: setup.players[idx].prestige / 910)))),
-				status: "Prestige"
-			) {
-				let lvl = setup.players[idx].prestige / 910
-				setup.players[idx].prestige = ((lvl + 1) % 4) * 910
-			}
+			MenuItem.toggle4(
+				initial: min(3, UInt8(clamping: setup.players[idx].prestige / 910)),
+				status: "Prestige",
+				change: { setup.players[idx].prestige = UInt16($0) * 910 }
+			)
+		}
+		let income = setup.players.indices.map { idx in
+			MenuItem.toggle4(
+				initial: min(3, max(8, setup.players[idx].incomeMultiplier) / 2 - 4),
+				status: "Income",
+				change: { setup.players[idx].incomeMultiplier = 8 + $0 * 2 }
+			)
 		}
 		let exp = setup.players.indices.map { idx in
-			MenuItem.toggle(icon: .toggle4(setup.players[idx].baseLevel), status: "Experience") {
-				guard idx > 0 else { return }
-				setup.players[idx].baseLevel.toggle4()
-			}
-		}
-		let tier = setup.players.indices.map { idx in
-			MenuItem.toggle(icon: .toggle4(setup.players[idx].tier), status: "Tier") {
-				guard idx > 0 else { return }
-				setup.players[idx].tier.toggle4()
+			MenuItem.toggle4(initial: setup.players[idx].baseLevel, status: "Experience") {
+				setup.players[idx].baseLevel = $0
 			}
 		}
 		let spawn = setup.players.indices.map { seat in
@@ -132,25 +130,24 @@ extension HQState {
 		})
 
 		return Menu(
-			display: .items(countries + types + prestige + exp + tier + spawn),
+			display: .items(countries + types + prestige + income + exp + spawn),
 			leftButtons: [
 				.back,
 				.space,
 				.space,
-				.toggle(icon: setup.symmetry ? .plus : .minus, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
-					setup.symmetry.toggle()
+				.toggle2(initial: setup.symmetry, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
+					setup.symmetry = $0
 				},
 			],
 			rightButtons: [
 				start,
-				.toggle(
-					icon: .toggle4(setup.mapType.rawValue),
-					status: "\(setup.mapType.name)"
-				) {
-					setup.mapType = MapType.allCases[(Int(setup.mapType.rawValue) + 1) % MapType.allCases.count]
-				},
-				.toggle(icon: .toggle4(density), status: "Density: \(density)") { density.toggle4() },
-				.toggle(icon: .toggle4(forts), status: "Forts: \(forts)") { forts.toggle4() },
+				.toggle4(
+					initial: setup.mapType.rawValue,
+					status: "\(setup.mapType.name)",
+					change: { setup.mapType = MapType(rawValue: $0)! }
+				),
+				.toggle4(initial: density, status: "Density: \(density)") { density = $0 },
+				.toggle4(initial: forts, status: "Forts: \(forts)") { forts = $0 },
 			]
 		)
 	}

@@ -50,7 +50,7 @@ extension HQState {
 
 	private func unitMenu(_ slot: Int, _ stack: inout [Menu]) {
 		let unit = units[slot]
-		let upgrades = Shop(country: country, tier: player.tier).upgrades(for: unit)
+		let upgrades = Shop(country: country).upgrades(for: unit)
 		stack.append(Menu(
 			display: .items(game.hq.units.indices.map { dest in
 				let other = game.hq.units[dest]

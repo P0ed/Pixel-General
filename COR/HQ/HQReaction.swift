@@ -29,7 +29,7 @@ public extension HQState {
 	private mutating func upgrade(_ idx: Int, _ model: UnitModel) {
 		let current = units[idx]
 		guard current.alive,
-		      Shop(country: country, tier: player.tier)
+		      Shop(country: country)
 			.upgrades(for: current).contains(where: { $0.model == model })
 		else { return }
 

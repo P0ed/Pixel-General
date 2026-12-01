@@ -17,8 +17,8 @@ extension MenuItem {
 					.toggle(icon: .sound(settings.soundLevel), status: "Volume") {
 						settings.toggleSound()
 					},
-					.toggle(icon: .toggle4(settings.animationSpeed), status: "Animation speed") {
-						settings.toggleAnimation()
+					.toggle4(initial: settings.animationSpeed, status: "Animation speed") {
+						settings.animationSpeed = $0
 					},
 					.space,
 					.space,

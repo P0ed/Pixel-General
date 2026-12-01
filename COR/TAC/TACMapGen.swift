@@ -2,13 +2,14 @@ import GameplayKit
 
 public extension Map<64, Terrain> {
 
-	/// Land entries bias the local noise; sea entries seed an
-	/// impassable coast whose precise shoreline follows the height field.
-	/// `spawns` are the players' spawn cells of the neighborhood. Airfields
-	/// are placed near their nearest cities first, where terrain permits.
 	init(seed: Int, players _: Int = 4, density: Int = 1, spawns: [XY] = []) {
 		self = Map(zero: .field)
-		generate(seed: seed, targets: SettlementTargets(density), spawns: spawns)
+		var cells = Set<XY>()
+		let starts = spawns.compactMap { cell -> XY? in
+			guard (0..<4).contains(cell.x), (0..<4).contains(cell.y), cells.insert(cell).inserted else { return nil }
+			return cell.cellCenter(size: size)
+		}
+		generate(seed: seed, targets: SettlementTargets(density), starts: starts)
 		shapeRoads()
 	}
 
@@ -18,12 +19,17 @@ public extension Map<64, Terrain> {
 
 	internal init(scenario: Scenario) {
 		self = Map(zero: .field)
+		_ = generate(scenario: scenario)
+	}
+
+	internal mutating func generate(scenario: Scenario) -> [XY] {
+		let corners = Array(Scenario.spawnOptions)
+		let occupied = scenario.resolvedSpawnPoints
+		var homes: [XY] = []
 		let targets = SettlementTargets(scenario.cityLevel)
 		let forts = scenario.objective.defender == nil ? scenario.fortLevel : 0
 		if scenario.symmetry || scenario.mapType != .land {
 			var d20 = D20(seed: scenario.seed)
-			let corners = Array(Scenario.spawnOptions)
-			let occupied = Set(scenario.resolvedSpawnPoints)
 			let fourIslands = scenario.mapType == .fourIslands
 			let coast = IslandShape.pick(for: scenario.mapType, seed: scenario.seed)?
 				.coastline(size: fourIslands ? 32 : 64, seed: scenario.seed)
@@ -33,35 +39,33 @@ public extension Map<64, Terrain> {
 				let land = fourIslands ? coast : coast.map { island in
 					SetXY(quarter.indices.filter { island[Scenario.inCorner(corner, tile: $0)] })
 				}
-				let ports = quarter.generate(
+				let sites = quarter.generate(
 					seed: seed, targets: targets.quarter,
-					starts: [(Scenario.quarterCity, Scenario.quarterAirfield)],
+					starts: [Scenario.quarterCity],
 					islandLand: land, reserving: scenario.mapType.joinedEdges
 				)
 				if scenario.symmetry {
 					for edge in scenario.mapType.joinedEdges { quarter.extendRoads(to: edge) }
 					quarter.placeForts(around: quarter.cityFootprints.flatMap { $0 }, budget: 12 * forts)
-					for corner in corners {
-						copyQuarter(quarter, to: corner, restoring: occupied.contains(corner) ? [] : ports)
-					}
-					break
 				}
-				copyQuarter(quarter, to: corner, restoring: occupied.contains(corner) ? [] : ports)
+				for destination in scenario.symmetry ? corners : [corner] {
+					copyQuarter(quarter, to: destination, restoring: occupied.contains(destination) ? [] : sites.ports)
+					homes.append(Scenario.inCorner(destination, tile: sites.homes[0]))
+				}
+				if scenario.symmetry { break }
 			}
 			if !scenario.symmetry && !scenario.mapType.joinedEdges.isEmpty {
-				connectCities(cities: corners.map { Scenario.inCorner($0, tile: Scenario.quarterCity) })
+				connectCities(cities: homes)
 			}
 		} else {
-			let starts = Scenario.spawnOptions.map { corner in
-				(Scenario.inCorner(corner, tile: Scenario.quarterCity),
-				 Scenario.inCorner(corner, tile: Scenario.quarterAirfield))
-			}
-			generate(seed: scenario.seed, targets: targets, starts: starts)
+			let starts = corners.map { Scenario.inCorner($0, tile: Scenario.quarterCity) }
+			homes = generate(seed: scenario.seed, targets: targets, starts: starts).homes
 		}
 		if !scenario.symmetry {
 			placeForts(around: cityFootprints.flatMap { $0 }, level: forts)
 		}
 		shapeRoads()
+		return occupied.map { homes[corners.firstIndex(of: $0)!] }
 	}
 
 	private mutating func copyQuarter(
@@ -124,11 +128,10 @@ extension Map where Element == Terrain {
 	fileprivate mutating func generate(
 		seed: Int,
 		targets: SettlementTargets,
-		spawns: [XY] = [],
-		starts: [(city: XY, airfield: XY)] = [],
+		starts: [XY],
 		islandLand: SetXY? = nil,
 		reserving edges: [Edge] = []
-	) -> [PortSite] {
+	) -> (homes: [XY], ports: [PortSite]) {
 		let noiseSize = SIMD2<Int32>(Int32(size), Int32(size))
 		let seed = Int32(truncatingIfNeeded: seed)
 		let height = GKNoiseMap.height(size: noiseSize, seed: seed)
@@ -147,27 +150,35 @@ extension Map where Element == Terrain {
 		for edge in edges {
 			forEachEdge(edge) { xy in mainland[xy] = false }
 		}
-		for (city, airfield) in starts {
+		var spawnSites = starts.isEmpty ? [] : inlandSpawnSites
+		placeRivers(height: height, d20: &d20, spawnSites: &spawnSites)
+		let homes = starts.map { start in
+			let city = spawnSites.min { $0.manhattanDistance(to: start) < $1.manhattanDistance(to: start) }!
+			let airfield = XY(city.x, city.y + (start.y < size / 2 ? 1 : -1))
 			self[city] = .city
 			self[airfield] = .airfield
 			airfield.n4.forEach { mainland[$0] = false }
+			return city
 		}
-		placeRivers(height: height, d20: &d20)
-		let ports = islandLand == nil ? [] : portSites(mainland: mainland, target: targets.portsPerPlayer)
+		let ports = islandLand == nil ? [] : portSites(mainland: mainland, home: homes[0], target: targets.portsPerPlayer)
 		for site in ports {
 			self[site.port] = .port
 			site.port.n4.forEach { mainland[$0] = false }
 		}
 		let cities = placeCities(
 			d20: &d20, mainland: mainland, tiles: targets.settlements - targets.airfields,
-			pairs: targets.pairs, triples: targets.triples, reserved: starts.map(\.city) + ports.map(\.city),
+			pairs: targets.pairs, triples: targets.triples, reserved: homes + ports.map(\.city),
 			spreadAcrossIsland: islandLand != nil
 		)
-		placeAirfields(
-			near: cities, spawns: spawns, target: targets.airfields - starts.count, d20: &d20
-		)
+		placeAirfields(near: cities, target: targets.airfields - homes.count, d20: &d20)
 		connectCities(cities: cities.map { $0[0] })
-		return ports
+		return (homes, ports)
+	}
+
+	var inlandSpawnSites: [XY] {
+		indices.filter { xy in
+			!xy.s9.contains { !contains($0) || self[$0].isWater || self[$0].isBridge }
+		}
 	}
 
 	internal var cityFootprints: [[XY]] {
@@ -274,7 +285,7 @@ extension Map where Element == Terrain {
 	/// Rivers after the first may join an earlier one as a tributary instead
 	/// of exiting at an edge; a river whose mouths or path can't be placed is
 	/// skipped without cancelling the rest.
-	private mutating func placeRivers(height: GKNoiseMap, d20: inout D20) {
+	private mutating func placeRivers(height: GKNoiseMap, d20: inout D20, spawnSites: inout [XY]) {
 		let riversCount = max(1, count / 288)
 			+ (count >= 576 ? Int.random(in: 0 ... 1, using: &d20) : 0)
 		var mouths = [] as [XY]
@@ -315,6 +326,13 @@ extension Map where Element == Terrain {
 				cost: { _, xy in riverStep(to: xy, mouth: mouth, height: height, meander: meander, salt: salt) }
 			)
 			guard let path else { return }
+			if !spawnSites.isEmpty {
+				var flooded = SetXY.empty
+				for tile in path { tile.s9.forEach { flooded[$0] = true } }
+				let remaining = spawnSites.filter { !flooded[$0] }
+				guard !remaining.isEmpty else { return }
+				spawnSites = remaining
+			}
 			path.forEach { xy in self[xy] = .river }
 			mouths.append(source)
 			mouth.map { m in mouths.append(m) }
@@ -452,8 +470,7 @@ extension Map where Element == Terrain {
 		xy.n4.contains { p in self[p].isSea }
 	}
 
-	private func portSites(mainland: SetXY, target: Int) -> [PortSite] {
-		let home = Scenario.quarterCity
+	private func portSites(mainland: SetXY, home: XY, target: Int) -> [PortSite] {
 		let spacing = max(2, size / 8)
 		func isOpen(_ xy: XY) -> Bool {
 			mainland[xy] && !self[xy].isWater && !self[xy].isSettlement
@@ -612,26 +629,10 @@ extension Map where Element == Terrain {
 	}
 
 	private mutating func placeAirfields(
-		near cities: [[XY]], spawns: [XY], target: Int, d20: inout D20
+		near cities: [[XY]], target: Int, d20: inout D20
 	) {
 		var remaining = target
 		let districts = cities.flatMap { $0 }
-		for spawn in spawns {
-			guard remaining > 0 else { return }
-			let center = spawn.cellCenter(size: size)
-			let ranked = districts.sorted { a, b in
-				(a.manhattanDistance(to: center), a.y, a.x)
-					< (b.manhattanDistance(to: center), b.y, b.x)
-			}
-			for city in ranked {
-				if hasAirfield(near: city) { break }
-				if placeAirfield(near: city, d20: &d20, clearing: true) {
-					remaining -= 1
-					break
-				}
-			}
-		}
-
 		guard remaining > 0 else { return }
 		let sites = cities.shuffled(using: &d20)
 		for city in sites where remaining > 0 {

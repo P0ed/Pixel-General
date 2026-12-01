@@ -89,6 +89,34 @@ extension MenuItem {
 		})
 	}
 
+	static func toggle2(
+		initial: Bool = false,
+		status: @autoclosure @MainActor @escaping () -> String,
+		change: @MainActor @escaping (Bool) -> Void
+	) -> Self {
+		var value = initial
+		return .init(icon: value ? .plus : .minus, status: .init(text: status()), update: { stk, slot in
+			value.toggle()
+			change(value)
+			stk[stk.count - 1][slot].icon = value ? .plus : .minus
+			stk[stk.count - 1][slot].status.text = status()
+		})
+	}
+
+	static func toggle4(
+		initial: UInt8 = 0,
+		status: @autoclosure @MainActor @escaping () -> String,
+		change: @MainActor @escaping (UInt8) -> Void
+	) -> Self {
+		var value = initial
+		return .init(icon: .toggle4(value), status: .init(text: status()), update: { stk, slot in
+			value = (value + 1) % 4
+			change(value)
+			stk[stk.count - 1][slot].icon = .toggle4(value)
+			stk[stk.count - 1][slot].status.text = status()
+		})
+	}
+
 	static func push(icon: SKTexture, status: String, action: Action? = nil, menu: Menu) -> Self {
 		.init(icon: icon, status: .init(text: status), action: action, update: { stk, _ in stk.append(menu) })
 	}

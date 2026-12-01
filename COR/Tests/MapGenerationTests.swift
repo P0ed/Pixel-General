@@ -47,7 +47,8 @@ struct MapGenerationTests {
 	private func checkScenarioLandmasses(mapType: MapType, symmetry: Bool, seed: Int) {
 		let players = [Country.ger, .usa, .isr, .rus].map { Player(country: $0) }
 		let scenario = Scenario(players: players, units: [], cityLevel: 3, seed: seed, symmetry: symmetry, mapType: mapType)
-		let map = Map<64, Terrain>(scenario: scenario)
+		var map = Map<64, Terrain>(zero: .field)
+		let homes = map.generate(scenario: scenario)
 		var visited = Set<XY>()
 		var landmasses = 0
 		for start in map.indices where !map[start].isSea && !visited.contains(start) {
@@ -74,9 +75,11 @@ struct MapGenerationTests {
 					return map[xy].isSea == !coast[sample]
 				}
 				#expect(matches, "Coast differs from template at corner \(corner) for seed \(seed)")
-				#expect(map[Scenario.inCorner(corner, tile: Scenario.quarterCity)] == .city)
-				#expect(map[Scenario.inCorner(corner, tile: Scenario.quarterAirfield)] == .airfield)
 			}
+		}
+		for home in homes {
+			#expect(map[home] == .city)
+			#expect(home.n4.contains { map[$0] == .airfield })
 		}
 		let ports = map.indices.filter { map[$0] == .port }
 		#expect(ports.count == (mapType == .land ? 0 : 4 * players.count))
@@ -91,10 +94,10 @@ struct MapGenerationTests {
 	func settlementsCoverEachIsland(seed: Int, density: Int) {
 		let players = [Country.ger, .usa, .isr, .rus].map { Player(country: $0) }
 		let scenario = Scenario(players: players, units: [], cityLevel: density, seed: seed, symmetry: false, mapType: .fourIslands)
-		let map = Map<64, Terrain>(scenario: scenario)
+		var map = Map<64, Terrain>(zero: .field)
+		let homes = map.generate(scenario: scenario)
 		var visited = Set<XY>()
-		for corner in Scenario.spawnOptions {
-			let home = Scenario.inCorner(corner, tile: Scenario.quarterCity)
+		for home in homes {
 			let island = landmass(on: map, from: home, into: &visited)
 			let cities = island.filter { map[$0] == .city }
 			let ports = island.filter { map[$0] == .port }
@@ -112,7 +115,54 @@ struct MapGenerationTests {
 		}
 	}
 
-	@Test func spawnPointCitiesHaveAirfields() {
+	@Test func spawnRequiresAThreeByThreePatchOfLand() {
+		let start = XY(3, 3)
+		var map = Map<8, Terrain>(zero: .field)
+		#expect(map.inlandSpawnSites.contains(start))
+		#expect(!map.inlandSpawnSites.contains(.zero))
+		for water in [Terrain.sea, .river, .bridgeWE] {
+			map[XY(4, 4)] = water
+			#expect(!map.inlandSpawnSites.contains(start))
+			#expect(map.inlandSpawnSites.contains(XY(3, 2)))
+		}
+		var shore = Map<8, Terrain>(zero: .sea)
+		for xy in start.n8 { shore[xy] = .field }
+		#expect(shore.inlandSpawnSites.isEmpty)
+	}
+
+	@Test(arguments: MapType.allCases, [false, true])
+	func playersDeployAtClosestInlandCity(mapType: MapType, symmetry: Bool) {
+		let players = [Country.ger, .usa, .rus, .isr].map { Player(country: $0) }
+		let corners = Scenario.spawnOptions
+		let spawns: [4 of XY?] = [corners[2], corners[0], corners[3], corners[1]]
+		for seed in [0, 1, 3, 4] {
+			let scenario = Scenario(
+				players: players, units: players.map { Unit(model: .regular, country: $0.country) },
+				spawns: spawns, seed: seed, symmetry: symmetry, mapType: mapType
+			)
+			let sim = scenario.makeSim()
+			func inland(_ xy: XY) -> Bool {
+				Array(xy.s9).allSatisfy { sim.map.contains($0) && !sim.map[$0].isWater && !sim.map[$0].isBridge }
+			}
+			for i in players.indices {
+				let preferred = Scenario.inCorner(spawns[i]!, tile: Scenario.quarterCity)
+				let home = sim.position[i]
+				#expect(sim.map[home] == .city)
+				#expect(sim.control[home] == players[i].country)
+				#expect(home.n4.contains { sim.map[$0] == .airfield })
+				#expect(inland(home))
+				let distance = home.manhattanDistance(to: preferred)
+				let closer = sim.map.indices.contains { $0.manhattanDistance(to: preferred) < distance && inland($0) }
+				#expect(!closer)
+				if symmetry {
+					let localHome = Scenario.inCorner(spawns[i]!, tile: home)
+					#expect(localHome == Scenario.inCorner(spawns[0]!, tile: sim.position[0]))
+				}
+			}
+		}
+	}
+
+	@Test func spawnPointCitiesHaveAirfields() throws {
 		for seed in 0 ..< 8 {
 			let spawns = (0 ..< 4).map { Scenario.spawnOptions[$0] }
 			let map = Map<64, Terrain>(
@@ -120,16 +170,12 @@ struct MapGenerationTests {
 				density: 0,
 				spawns: spawns
 			)
-			let cities = cities(of: map)
+			let sites = map.inlandSpawnSites
 			for spawn in spawns {
 				let center = spawn.cellCenter(size: map.size)
-				guard let city = cities.min(by: { a, b in
-					(a.manhattanDistance(to: center), a.y, a.x)
-						< (b.manhattanDistance(to: center), b.y, b.x)
-				}) else {
-					Issue.record("Seed \(seed * 13) generated no cities")
-					continue
-				}
+				let closest = sites.min { $0.manhattanDistance(to: center) < $1.manhattanDistance(to: center) }
+				let city = try #require(closest)
+				#expect(map[city] == .city)
 				let hasAirfield = city.n4.contains { xy in
 					map.contains(xy) && map[xy] == .airfield
 				}
