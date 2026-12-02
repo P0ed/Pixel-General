@@ -736,6 +736,7 @@ extension TACState {
 			enemyArmor += units[uid].isArmor ? 1 : 0
 		}
 		let coreLimitReached = core >= Self.coreUnitLimit
+		let supplyLimit = (ground - supply) / 12
 
 		var bestSpot = XY.zero
 		var bestSlot = -1
@@ -750,11 +751,12 @@ extension TACState {
 			for slot in shop.indices {
 				let template = shop[slot]
 				guard template.stats.cost + reserve <= player.prestige else { continue }
+				guard template.type != .supply || supply < supplyLimit else { continue }
 				guard let navalScore = navalPurchaseAdjustment(template, at: xy, ai: ai) else { continue }
 				let score = locationScore + navalScore + purchaseScore(
 					template,
 					ground: ground, capture: capture, artillery: artillery,
-					aa: aa, supply: supply, enemyAir: enemyAir, enemyArmor: enemyArmor,
+					aa: aa, enemyAir: enemyAir, enemyArmor: enemyArmor,
 					stance: ai.stance
 				)
 				if score > bestScore {
@@ -774,7 +776,6 @@ extension TACState {
 		capture: Int,
 		artillery: Int,
 		aa: Int,
-		supply: Int,
 		enemyAir: Int,
 		enemyArmor: Int,
 		stance: AI.Plan.Stance
@@ -785,7 +786,7 @@ extension TACState {
 		score += Int(u.ini) * 7 + Int(u.mov) * 6 + Int(u.rng) * 10
 		score -= Int(u.stats.cost) / 5
 
-		if u.type == .supply, supply * 6 < max(ground, 1) { score += 260 }
+		if u.type == .supply { score += 260 }
 		if u.isArt, artillery * 4 < max(ground, 1) { score += 230 }
 		if u.isAA, aa * 3 < max(enemyAir + 1, 2) { score += enemyAir > 0 ? 300 : 100 }
 		if u.type == .inf || u.isArmor, capture * 3 < max(ground * 2, 3) { score += 220 }

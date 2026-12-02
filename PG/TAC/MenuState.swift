@@ -95,12 +95,10 @@ extension MenuItem {
 		change: @MainActor @escaping (Bool) -> Void
 	) -> Self {
 		var value = initial
-		return .init(icon: value ? .plus : .minus, status: .init(text: status()), update: { stk, slot in
+		return .toggle(icon: value ? .plus : .minus, status: status()) {
 			value.toggle()
 			change(value)
-			stk[stk.count - 1][slot].icon = value ? .plus : .minus
-			stk[stk.count - 1][slot].status.text = status()
-		})
+		}
 	}
 
 	static func toggle4(
@@ -109,12 +107,10 @@ extension MenuItem {
 		change: @MainActor @escaping (UInt8) -> Void
 	) -> Self {
 		var value = initial
-		return .init(icon: .toggle4(value), status: .init(text: status()), update: { stk, slot in
+		return .toggle(icon: .toggle4(value), status: status()) {
 			value = (value + 1) % 4
 			change(value)
-			stk[stk.count - 1][slot].icon = .toggle4(value)
-			stk[stk.count - 1][slot].status.text = status()
-		})
+		}
 	}
 
 	static func push(icon: SKTexture, status: String, action: Action? = nil, menu: Menu) -> Self {
@@ -174,10 +170,8 @@ extension Menu {
 	}
 
 	mutating func apply(_ input: Input) {
-		if let slot = input.menuSlot {
-			action = slot
-			return
-		}
+		if let slot = input.menuSlot { return action = slot }
+
 		switch (display, input) {
 		case (.items(let items), .direction(let direction?, modifiers: _)):
 			moveCursor(direction, count: items.count)
@@ -185,7 +179,7 @@ extension Menu {
 			if xy.x == cursor { action = .item(cursor) } else { cursor = xy.x }
 		case (.items(let items), .action(.a, modifiers: _)) where items.indices.contains(cursor):
 			action = .item(cursor)
-		case (_, .menu), (_, .action(.b, modifiers: _)): action = .back
+		case (_, .menu): action = .back
 		default: break
 		}
 	}
