@@ -21,7 +21,7 @@ extension TacticalNodes {
 				.close(icon: .arrowRight, status: "End turn", action: .end),
 				.apply(icon: .prestige1, status: "Prestige: \(state.player.prestige)"),
 				.load,
-				.confirm(icon: .HQ, status: "Abandon", action: .abandon, update: { stk, _ in
+				.confirm(icon: .HQ, status: "Abandon", action: .abandon, update: { stk in
 					stk = [game.hq.menu()]
 				}),
 			]

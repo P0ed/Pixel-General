@@ -9,7 +9,14 @@ struct Menu {
 	var rightButtons: [4 of MenuItem] = .init(repeating: .space)
 	var cursor: Int = 0
 	var action: MenuSlot?
-	var selectedSideButton: MenuSlot?
+}
+
+@MainActor
+extension [Menu] {
+	var top: Menu {
+		get { self[count - 1] }
+		set { self[count - 1] = newValue }
+	}
 }
 
 enum MenuSlot: Equatable { case item(Int), left(Int), right(Int) }
@@ -44,6 +51,7 @@ extension MenuSlot {
 
 @MainActor
 struct MenuItem {
+	var highlighted: Bool = false
 	var icon: SKTexture
 	var status: Status
 	var action: Action?
@@ -78,14 +86,16 @@ extension MenuItem {
 	}
 
 	static func toggle(
-		icon: @autoclosure @MainActor @escaping () -> SKTexture,
+		highlighted: @autoclosure @MainActor @escaping () -> Bool = false,
+		icon: @autoclosure @MainActor @escaping () -> SKTexture = .plus,
 		status: @autoclosure @MainActor @escaping () -> String,
 		change: @MainActor @escaping () -> Void
 	) -> Self {
-		.init(icon: icon(), status: .init(text: status()), update: { stk, slot in
+		.init(highlighted: highlighted(), icon: icon(), status: .init(text: status()), update: { stk, slot in
 			change()
-			stk[stk.count - 1][slot].icon = icon()
-			stk[stk.count - 1][slot].status.text = status()
+			stk.top[slot].highlighted = highlighted()
+			stk.top[slot].icon = icon()
+			stk.top[slot].status.text = status()
 		})
 	}
 
@@ -95,7 +105,7 @@ extension MenuItem {
 		change: @MainActor @escaping (Bool) -> Void
 	) -> Self {
 		var value = initial
-		return .toggle(icon: value ? .plus : .minus, status: status()) {
+		return .toggle(highlighted: value, status: status()) {
 			value.toggle()
 			change(value)
 		}
@@ -220,13 +230,13 @@ extension MenuItem {
 		icon: SKTexture,
 		status: String,
 		action: Action? = nil,
-		update: @MainActor @escaping (inout [Menu], MenuSlot) -> Void
+		update: @MainActor @escaping (inout [Menu]) -> Void
 	) -> MenuItem {
 		.push(icon: icon, status: status, menu: Menu(
 			leftButtons: [.back, .space, .space, .space],
 			rightButtons: [
-				MenuItem(icon: .plus, status: .init(text: "Confirm"), action: action) { stk, slot in
-					update(&stk, slot)
+				MenuItem(icon: .plus, status: .init(text: "Confirm"), action: action) { stk, _ in
+					update(&stk)
 				},
 				.space,
 				.space,
@@ -241,8 +251,8 @@ extension MenuItem {
 		action: Action? = nil,
 		menu: @MainActor @escaping () -> Menu
 	) -> MenuItem {
-		.confirm(icon: icon, status: status, action: action, update: { stk, slot in
-			if !stk.isEmpty { stk[stk.count - 1] = menu() }
+		.confirm(icon: icon, status: status, action: action, update: { stk in
+			stk.top = menu()
 		})
 	}
 
@@ -252,7 +262,7 @@ extension MenuItem {
 		action: Action? = nil,
 		effect: @MainActor @escaping () -> Void
 	) -> MenuItem {
-		.confirm(icon: icon, status: status, action: action, update: { stk, slot in
+		.confirm(icon: icon, status: status, action: action, update: { stk in
 			if !stk.isEmpty { stk.removeLast() }
 			effect()
 		})

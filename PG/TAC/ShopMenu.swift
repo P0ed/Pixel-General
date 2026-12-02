@@ -21,7 +21,7 @@ extension Menu {
 		let aux = auxiliary.map { entries($0, aux: true) }
 		if auxiliaryOnly {
 			guard let aux, !aux.isEmpty else { return nil }
-			return Self(display: .items(aux.map(\.item)), leftButtons: [.back, .space, .space, .space])
+			return Menu(display: .items(aux.map(\.item)), leftButtons: [.back, .space, .space, .space])
 		}
 		let categories: [4 of (title: String, icon: SKTexture, moveType: MoveType)] = [
 			("Infantry", .shopInfantry, .leg),
@@ -30,37 +30,32 @@ extension Menu {
 			("Air", .shopAir, .air),
 		]
 
-		func menu(showAux: Bool, filter: MenuSlot?) -> Self {
+		func menu(showAux: Bool, filter: Int?) -> Self {
 			let offers = showAux ? (aux ?? []) : core
-			let moveType = if case .right(let index) = filter { categories[index].moveType } else { nil as MoveType? }
-			var items = offers.compactMap { moveType == nil || $0.moveType == moveType ? $0.item : nil }
-			if items.isEmpty, aux != nil {
-				let status = offers.isEmpty ? "Core unit limit reached" : "No units match this filter"
-				items = [.apply(icon: .clear, status: status)]
-			}
+			let moveType = filter.map { categories[$0].moveType }
+			let items = moveType.map { moveType in
+				offers.compactMap { $0.moveType == moveType ? $0.item : nil }
+			} ?? offers.map { $0.item }
 
 			let toggle: MenuItem = if aux != nil {
-				.init(icon: showAux ? .plus : .HQ, status: .init(
+				.init(highlighted: !showAux, icon: .HQ, status: .init(
 					text: showAux ? "Auxiliary" : "Core"
 				)) { stack, _ in
-					let index = stack.count - 1
-					stack[index] = menu(showAux: !showAux, filter: filter)
+					stack.top = menu(showAux: !showAux, filter: filter)
 				}
 			} else {
 				.space
 			}
 
-			return Self(
+			return Menu(
 				display: .items(items),
 				leftButtons: [.back, toggle, .space, .space],
-				rightButtons: .init { index in
+				rightButtons: .init { (index: Int) in
 					let category = categories[index]
-					return .init(icon: category.icon, status: .init(text: category.title)) { stack, slot in
-						let index = stack.count - 1
-						stack[index] = menu(showAux: showAux, filter: filter == slot ? nil : slot)
+					return MenuItem(highlighted: filter == index, icon: category.icon, status: .init(text: category.title)) { stack, _ in
+						stack.top = menu(showAux: showAux, filter: filter == index ? nil : index)
 					}
-				},
-				selectedSideButton: filter
+				}
 			)
 		}
 

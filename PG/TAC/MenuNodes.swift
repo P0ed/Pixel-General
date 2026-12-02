@@ -179,7 +179,7 @@ extension MenuNodes {
 		for index in 0 ..< 4 {
 			for frame in [left[index], right[index]] {
 				frame.icon?.texture = menuState[frame.slot].icon
-				frame.isSelected = frame.slot == menuState.selectedSideButton
+				frame.isSelected = menuState[frame.slot].highlighted
 				updateButtonAppearance(frame)
 			}
 		}
