@@ -129,18 +129,16 @@ extension HQState {
 				leftButtons: [
 					.back,
 					start,
-					.space,
+					.toggle2(initial: setup.mapType == .island, status: setup.mapType == .island ? "Island" : "Land") {
+						setup.mapType = $0 ? .island : .land
+					},
 					.toggle2(initial: setup.symmetry, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
 						setup.symmetry = $0
 					},
 				],
 				rightButtons: [
 					MenuButton(icon: .plus, status: .init(text: "Change")) { stack, _ in edit(&stack) },
-					.toggle4(
-						initial: setup.mapType.rawValue,
-						status: "\(setup.mapType.name)",
-						change: { setup.mapType = MapType(rawValue: $0)! }
-					),
+					.space,
 					.toggle4(initial: UInt8(setup.cityLevel), status: "Density: \(setup.cityLevel)") { setup.cityLevel = Int($0) },
 					.toggle4(initial: UInt8(setup.fortLevel), status: "Forts: \(setup.fortLevel)") { setup.fortLevel = Int($0) },
 				],
@@ -165,18 +163,6 @@ extension PlayerType {
 		switch self {
 		case .human: .human
 		case .ai: .AI
-		}
-	}
-}
-
-private extension MapType {
-
-	var name: String {
-		switch self {
-		case .land: "Land"
-		case .island: "Island"
-		case .twoIslands: "Two islands"
-		case .fourIslands: "Four islands"
 		}
 	}
 }

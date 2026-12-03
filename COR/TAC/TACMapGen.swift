@@ -28,24 +28,25 @@ public extension Map<64, Terrain> {
 		var homes: [XY] = []
 		let targets = SettlementTargets(scenario.cityLevel)
 		let forts = scenario.objective.defender == nil ? scenario.fortLevel : 0
-		if scenario.symmetry || scenario.mapType != .land {
+		if scenario.symmetry || scenario.mapType == .island {
 			var d20 = D20(seed: scenario.seed)
-			let fourIslands = scenario.mapType == .fourIslands
-			let coast = IslandShape.pick(for: scenario.mapType, seed: scenario.seed)?
-				.coastline(size: fourIslands ? 32 : 64, seed: scenario.seed)
+			let joinedEdges: [Edge] = [.right, .top]
+			let coast = scenario.mapType == .island
+				? IslandShape.pick(seed: scenario.seed).coastline(size: size, seed: scenario.seed)
+				: nil
 			for (i, corner) in corners.enumerated() {
 				var quarter = Map<32, Terrain>(zero: .field)
 				let seed = i == 0 ? scenario.seed : Int(truncatingIfNeeded: d20.next())
-				let land = fourIslands ? coast : coast.map { island in
+				let land = coast.map { island in
 					SetXY(quarter.indices.filter { island[Scenario.inCorner(corner, tile: $0)] })
 				}
 				let sites = quarter.generate(
 					seed: seed, targets: targets.quarter,
 					starts: [Scenario.quarterCity],
-					islandLand: land, reserving: scenario.mapType.joinedEdges
+					islandLand: land, reserving: joinedEdges
 				)
 				if scenario.symmetry {
-					for edge in scenario.mapType.joinedEdges { quarter.extendRoads(to: edge) }
+					for edge in joinedEdges { quarter.extendRoads(to: edge) }
 					quarter.placeForts(around: quarter.cityFootprints.flatMap { $0 }, budget: 12 * forts)
 				}
 				for destination in scenario.symmetry ? corners : [corner] {
@@ -54,7 +55,7 @@ public extension Map<64, Terrain> {
 				}
 				if scenario.symmetry { break }
 			}
-			if !scenario.symmetry && !scenario.mapType.joinedEdges.isEmpty {
+			if !scenario.symmetry {
 				connectCities(cities: homes)
 			}
 		} else {
@@ -76,16 +77,6 @@ public extension Map<64, Terrain> {
 		}
 		for site in portGround {
 			self[Scenario.inCorner(corner, tile: site.port)] = site.ground
-		}
-	}
-}
-
-private extension MapType {
-	var joinedEdges: [Edge] {
-		switch self {
-		case .land, .island: [.right, .top]
-		case .twoIslands: [.right]
-		case .fourIslands: []
 		}
 	}
 }
@@ -395,7 +386,7 @@ extension Map where Element == Terrain {
 		across source: XY
 	) -> XY? {
 		var best = nil as XY?
-		for p in indices {
+		for p in indices where edge(at: p) == nil {
 			guard
 				!self[p].isSea, !self[p].isSettlement,
 				touchesSea(at: p),

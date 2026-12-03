@@ -128,7 +128,7 @@ public struct Scenario {
 }
 
 public enum MapType: UInt8, CaseIterable, Sendable {
-	case land, island, twoIslands, fourIslands
+	case land, island
 }
 
 extension XY {
