@@ -839,7 +839,7 @@ extension Map where Element == Terrain {
 					cursors[k] += 1
 					switch self[xy] {
 					case .field, .forest, .rough:
-						self[xy] = .fort
+						self[xy] = .trenches
 						budget -= 1
 						placed = true
 						break scan

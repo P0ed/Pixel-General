@@ -154,7 +154,10 @@ extension TACState {
 		}
 		if endOfTurn, !unit.isAir {
 			let base = map[xy].baseEntrenchment * 4
-			unit.ent = min(base + 5 * 4, max(base, unit.ent + unit.entRate))
+			let maxEnt = base + 5 * 4
+			if unit.ent != maxEnt {
+				unit.ent = min(maxEnt, max(base, unit.ent + unit.entRate))
+			}
 		}
 		unit.ap = endOfTurn ? unit.maxAP : 0
 		unit.mp = endOfTurn ? unit.maxMP : 0

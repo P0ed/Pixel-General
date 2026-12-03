@@ -82,7 +82,7 @@ extension Terrain {
 		switch self {
 		case .river, .sea, .field, .forest, .rough, .mountain: nil
 		case .city: .city(variant)
-		case .fort: .fort(variant)
+		case .trenches: .fort(variant)
 		case .airfield: .airfield
 		case .port: .port(turn)
 		case .bridgeWE: .bridge(.x)
@@ -221,7 +221,7 @@ extension CGContext {
 extension SKTileSet {
 
 	private static let decorated: [Terrain] = [
-		.city, .airfield, .bridgeWE, .bridgeSN, .fort,
+		.city, .airfield, .bridgeWE, .bridgeSN, .trenches,
 		.roadNW, .roadNE, .roadWE, .roadSN, .roadSW, .roadSE,
 		.roadTE, .roadTN, .roadTW, .roadTS, .roadX,
 	]
@@ -237,7 +237,7 @@ extension SKTileSet {
 
 	static let decorations = SKTileSet(
 		tileGroups: decorated.flatMap { terrain in
-			(terrain == .city || terrain == .fort ? Tiles.Variant.allCases : [.first])
+			(terrain == .city || terrain == .trenches ? Tiles.Variant.allCases : [.first])
 				.compactMap { variant in
 					terrain.decoration(variant: variant)
 						.map { decoration in .decoration(decoration) }

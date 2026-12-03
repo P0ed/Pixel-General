@@ -10,11 +10,6 @@ import COR
 @MainActor let controller = ViewController()
 @MainActor let view = View()
 
-@MainActor
-func saveGame() {
-	UserDefaults.standard.save(game)
-}
-
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
 

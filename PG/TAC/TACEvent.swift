@@ -128,11 +128,10 @@ private extension TacticalNodes {
 			units: state.shopUnits(at: xy),
 			auxiliary: state.shopUnits(at: xy, aux: true),
 			auxiliaryOnly: state.map[xy] == .port,
-			offer: { unit, index, aux in
-				.close(
-					icon: unit.image, status: unit.purchaseStatus(prestige: state.player.prestige),
-					action: .purchase(index, xy, aux: aux)
-				)
+			prestige: state.player.prestige,
+			purchase: { [weak scene] index, aux, stack in
+				scene?.react(.action(.purchase(index, xy, aux: aux)))
+				stack = []
 			}
 		))
 	}

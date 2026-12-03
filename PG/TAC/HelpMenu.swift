@@ -1,8 +1,8 @@
 import SpriteKit
 
-extension MenuItem {
+extension MenuButton {
 
-	static var help: MenuItem {
+	static var help: Self {
 		.push(icon: .help, status: "Help") { Help.menu(0) }
 	}
 }
@@ -15,14 +15,14 @@ private enum Help {
 		let hasPrevious = index > 0
 		let hasNext = index + 1 < pages.count
 
-		func button(_ page: Int, icon: SKTexture, status: String) -> MenuItem {
+		func button(_ page: Int, icon: SKTexture, status: String) -> MenuButton {
 			.init(icon: icon, status: .init(text: status)) { stack, _ in
-				stack[stack.count - 1] = menu(page)
+				stack.top = menu(page)
 			}
 		}
 
 		return Menu(
-			display: .text("\(page.title)\n\n\(page.body)"),
+			text: "\(page.title)\n\n\(page.body)",
 			leftButtons: [
 				.back,
 				.space,
@@ -58,14 +58,12 @@ private enum Help {
 		"""),
 		("Keyboard", """
 		Arrow keys          Move the cursor
-		A / Space / Return  Confirm — select, move, attack
-		S / Delete          Cancel — deselect, go back
-		D                   Disembark
-		F                   Resupply
-		Tab / Shift-Tab     Select next / previous unit
-		Esc                 Open the menu or go back
-		Z / X / C           Zoom  1× / 2× / 4×
+		A / S		    	Confirm / Cancel
+		D / F               Disembark / Resupply
 		Q / W / E / R       Terrain / Country / Team / Supply map
+		Tab / Shift-Tab     Select next / previous unit
+		Z / X / C           Zoom  1× / 2× / 4×
+		Esc / V             Open the menu or go back
 
 
 		Gamepad

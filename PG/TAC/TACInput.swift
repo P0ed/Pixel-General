@@ -6,7 +6,7 @@ extension TACScene {
 
 	@discardableResult
 	func handle(key: UIKey) -> Bool {
-		guard let input = Input(key: key) else { return false }
+		guard let input = keyboardInput(key) else { return false }
 		pressInput(input)
 		return true
 	}
@@ -22,9 +22,14 @@ extension TACScene {
 			releaseInput(.action(nil, modifiers: modifiers))
 			return true
 		}
-		guard let input = Input(key: key) else { return false }
+		guard let input = keyboardInput(key) else { return false }
 		releaseInput(input)
 		return true
+	}
+
+	private func keyboardInput(_ key: UIKey) -> Input? {
+		if menuState != nil, key.keyCode == .keyboardDeleteOrBackspace { return .menu }
+		return Input(key: key)
 	}
 
 	func pressInput(_ input: Input) {
@@ -37,11 +42,11 @@ extension TACScene {
 	func releaseInput(_ input: Input) {
 		guard let slot = pressedSlot, case .action(let button, let modifiers) = input
 		else { return }
-		guard let modifier = slot.modifier else { return }
+		let modifier = slot.modifier
 		if let button {
 			guard button.index == slot.index else { return }
-			release(fire: modifiers.contains(modifier))
-		} else if modifiers.contains(modifier) {
+			release(fire: input.menuSlot == slot)
+		} else if !modifier.isEmpty, modifiers.contains(modifier) {
 			release(fire: false)
 		}
 	}
@@ -55,16 +60,19 @@ extension TACScene {
 		} else {
 			guard self.nodes(at: scenePoint)
 				.contains(where: { n in n == baseNodes.menu.root })
-			else { return apply(.action(.b)) }
+			else { return apply(.menu) }
 
-			guard let slot = baseNodes.menu.menuSlot(at: scenePoint, in: self) else { return }
-			if slot.modifier != nil { press(slot) } else { apply(Input(slot: slot)) }
+			switch baseNodes.menu.menuHit(at: scenePoint, in: self) {
+			case .button(let slot): press(slot)
+			case .item(let index): apply(.tile(XY(index, 0)))
+			case nil: break
+			}
 		}
 	}
 
 	func releaseTouch(at scenePoint: CGPoint) {
 		guard let slot = pressedSlot else { return }
-		release(fire: baseNodes?.menu.menuSlot(at: scenePoint, in: self) == slot)
+		release(fire: baseNodes?.menu.menuHit(at: scenePoint, in: self) == .button(slot))
 	}
 
 	func cancelPress() {
@@ -74,7 +82,7 @@ extension TACScene {
 	private func press(_ slot: MenuSlot) {
 		release(fire: false)
 		pressedSlot = slot
-		chordModifier = slot.modifier.flatMap { $0.isKeyDown ? $0 : nil }
+		chordModifier = !slot.modifier.isEmpty && slot.modifier.isKeyDown ? slot.modifier : nil
 		sounds.play(.click)
 	}
 

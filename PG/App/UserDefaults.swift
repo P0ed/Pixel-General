@@ -40,3 +40,8 @@ struct Game: ~Copyable {
 	var hq: HQState
 	var tac: TACState
 }
+
+@MainActor
+func saveGame() {
+	UserDefaults.standard.save(game)
+}

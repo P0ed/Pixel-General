@@ -12,7 +12,7 @@ final class TACScene: SKScene {
 	private(set) var cameraTracking = false
 	private var panOrigin: CGPoint?
 	private var panTranslation: CGPoint?
-	private var menuStack: [Menu] = [] { didSet { didSetMenu() } }
+	private var menuStack: [Menu] = []
 	var menuState: Menu? { menuStack.last }
 	var pressedSlot: MenuSlot? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
@@ -112,6 +112,7 @@ final class TACScene: SKScene {
 		guard isPresented else { return }
 		if !menuStack.isEmpty {
 			menuStack[menuStack.count - 1].apply(input)
+			didSetMenu()
 		} else if processing, case .pan = input {
 			_ = game.tac.apply(input, ui: &ui)
 		} else if processing {
@@ -121,7 +122,7 @@ final class TACScene: SKScene {
 		}
 	}
 
-	private func react(_ reaction: InputReaction) {
+	func react(_ reaction: InputReaction) {
 		guard let nodes, !processing else { return }
 
 		switch reaction {
@@ -163,9 +164,10 @@ final class TACScene: SKScene {
 	}
 
 	private func setMenu(_ stack: [Menu]) {
-		menuStack = stack.compactMap { m in
+		menuStack = stack.map { m in
 			modifying(m) { m in m.padItems() }
 		}
+		didSetMenu()
 	}
 
 	private func didSetState() {
@@ -187,13 +189,13 @@ final class TACScene: SKScene {
 			hoveredSlot = nil
 		}
 		if let menuState, let slot = menuState.action {
-			let item = menuState[slot]
-			if let action = item.action {
+			let button = menuState[slot]
+			if let action = button.action {
 				react(.action(action))
 			}
 			setMenu(modifying(menuStack) { stk in
 				stk[stk.count - 1].action = nil
-				item.update(&stk, slot)
+				button.update(&stk, slot)
 			})
 			if let next = self.menuState {
 				baseNodes?.menu.redrawMenu(next)
@@ -225,8 +227,11 @@ final class TACScene: SKScene {
 		switch gesture.state {
 		case .began, .changed:
 			let point = convertPoint(fromView: gesture.location(in: view))
-			let slot = baseNodes.menu.menuSlot(at: point, in: self)
-			hoveredSlot = slot?.modifier == nil ? nil : slot
+			if case .button(let slot) = baseNodes.menu.menuHit(at: point, in: self) {
+				hoveredSlot = slot
+			} else {
+				hoveredSlot = nil
+			}
 		default:
 			hoveredSlot = nil
 		}

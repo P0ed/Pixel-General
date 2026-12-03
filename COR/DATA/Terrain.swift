@@ -6,7 +6,7 @@
 	case city, airfield
 	case roadTE, roadTN, roadTW, roadTS
 	case roadNW, roadNE, roadWE, roadSN, roadSW, roadSE, roadX
-	case fort
+	case trenches
 	case sea
 	case port
 }
@@ -62,7 +62,7 @@ public extension Terrain {
 		case .leg:
 			switch self {
 			case _ where hasRoad: 1
-			case .field, .fort, .airfield, .port: 1
+			case .field, .trenches, .airfield, .port: 1
 			case .forest, .rough: min(stats.mov, 2)
 			case .mountain: min(stats.mov, 3)
 			case _ where isRiver: min(stats.mov, 3)
@@ -73,7 +73,7 @@ public extension Terrain {
 			case _ where hasRoad: 1
 			case .airfield, .port: 1
 			case .field: 2
-			case .forest, .rough, .fort: 3
+			case .forest, .rough, .trenches: 3
 			case _ where isRiver: min(stats.mov, 6)
 			default: 0x10
 			}
@@ -81,7 +81,7 @@ public extension Terrain {
 			switch self {
 			case _ where hasRoad: 1
 			case .field, .airfield, .port: 1
-			case .forest, .rough, .fort: 2
+			case .forest, .rough, .trenches: 2
 			case _ where isRiver: min(stats.mov, 5)
 			default: 0x10
 			}
@@ -95,7 +95,7 @@ public extension Terrain {
 		case .field: 0
 		case .rough, .airfield: 1
 		case .forest, .mountain: 2
-		case .city, .fort: 3
+		case .city, .trenches: 3
 		default: 0
 		}
 	}
@@ -106,7 +106,7 @@ public extension Terrain {
 		return switch self {
 		case .rough, .airfield: penalty * 1
 		case .forest: penalty * 2
-		case .city, .mountain, .fort: penalty * 3
+		case .city, .mountain, .trenches: penalty * 3
 		default: 0
 		}
 	}
@@ -137,7 +137,7 @@ public extension Terrain {
 			case .trackAA, .trackArt: 1
 			default: 0
 			}
-		case .city, .mountain, .fort:
+		case .city, .mountain, .trenches:
 			switch type {
 			case .inf, .art, .aa: 3
 			case .supply, .wheelArt, .wheelAA: 2
@@ -163,7 +163,7 @@ extension Terrain: CustomStringConvertible {
 		case .city: "city"
 		case .airfield: "airfield"
 		case .port: "port"
-		case .fort: "trenches"
+		case .trenches: "trenches"
 		case _ where isRoad: "road"
 		default: ""
 		}

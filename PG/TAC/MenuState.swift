@@ -4,9 +4,10 @@ import Foundation
 
 @MainActor
 struct Menu {
-	var display: MenuDisplay = .items([])
-	var leftButtons: [4 of MenuItem] = .init(repeating: .space)
-	var rightButtons: [4 of MenuItem] = .init(repeating: .space)
+	var items: [MenuItem] = []
+	var text: String = ""
+	var leftButtons: [4 of MenuButton] = [.back, .space, .space, .space]
+	var rightButtons: [4 of MenuButton] = [.space, .space, .space, .space]
 	var cursor: Int = 0
 	var action: MenuSlot?
 }
@@ -19,16 +20,7 @@ extension [Menu] {
 	}
 }
 
-enum MenuSlot: Equatable { case item(Int), left(Int), right(Int) }
-
-enum MenuDisplay {
-	case items([MenuItem])
-	case text(String)
-
-	var items: [MenuItem] {
-		if case let .items(items) = self { items } else { [] }
-	}
-}
+enum MenuSlot: Equatable { case left(Int), right(Int) }
 
 extension MenuSlot {
 
@@ -36,33 +28,60 @@ extension MenuSlot {
 
 	var index: Int {
 		switch self {
-		case .item(let index), .left(let index), .right(let index): index
+		case .left(let index), .right(let index): index
 		}
 	}
 
-	var modifier: InputModifiers? {
+	var modifier: InputModifiers {
 		switch self {
-		case .left: .left
-		case .right: .right
-		case .item: nil
+		case .left: .right
+		case .right: []
 		}
 	}
 }
 
 @MainActor
+extension Input {
+
+	var menuSlot: MenuSlot? {
+		guard case .action(let button?, let modifiers) = self else { return nil }
+		if modifiers == .right { return .left(button.index) }
+		if modifiers.isEmpty { return .right(button.index) }
+		return nil
+	}
+
+	init(slot: MenuSlot) {
+		self = .action(InputAction.all[slot.index], modifiers: slot.modifier)
+	}
+}
+
+@MainActor
 struct MenuItem {
+	var icon: SKTexture = .clear
+	var status: Status = .init()
+}
+
+@MainActor
+struct MenuButton {
 	var highlighted: Bool = false
-	var icon: SKTexture
-	var status: Status
+	var icon: SKTexture = .clear
+	var status: Status = .init()
 	var action: Action?
-	var update: (inout [Menu], MenuSlot) -> Void
+	var update: (inout [Menu], MenuSlot) -> Void = ø
 }
 
 extension MenuItem {
+	static var space: Self { .init() }
 
-	static var space: Self {
-		.init(icon: .clear, status: .init(), update: ø)
+	init(icon: SKTexture = .clear, status: String) {
+		self.icon = icon
+		self.status = .init(text: status)
 	}
+}
+
+extension MenuButton {
+
+	static var space: Self { .init() }
 
 	static var back: Self {
 		.pop(icon: .arrowLeft, status: "Back")
@@ -73,7 +92,7 @@ extension MenuItem {
 	}
 
 	static func close(icon: SKTexture, status: Status, action: Action? = nil, update: @MainActor @escaping () -> Void = ø) -> Self {
-		MenuItem(
+		.init(
 			icon: icon,
 			status: status,
 			action: action,
@@ -157,22 +176,15 @@ extension MenuItem {
 
 extension Menu {
 
-	subscript(slot: MenuSlot) -> MenuItem {
+	subscript(slot: MenuSlot) -> MenuButton {
 		get {
 			switch slot {
-			case .item(let index):
-				guard case .items(let items) = display else { preconditionFailure("Menu has no item grid") }
-				return items[index]
 			case .left(let index): return leftButtons[index]
 			case .right(let index): return rightButtons[index]
 			}
 		}
 		set {
 			switch slot {
-			case .item(let index):
-				guard case .items(var items) = display else { preconditionFailure("Menu has no item grid") }
-				items[index] = newValue
-				display = .items(items)
 			case .left(let index): leftButtons[index] = newValue
 			case .right(let index): rightButtons[index] = newValue
 			}
@@ -182,14 +194,12 @@ extension Menu {
 	mutating func apply(_ input: Input) {
 		if let slot = input.menuSlot { return action = slot }
 
-		switch (display, input) {
-		case (.items(let items), .direction(let direction?, modifiers: _)):
+		switch input {
+		case .direction(let direction?, modifiers: _):
 			moveCursor(direction, count: items.count)
-		case (.items(let items), .tile(let xy)) where items.indices.contains(xy.x):
-			if xy.x == cursor { action = .item(cursor) } else { cursor = xy.x }
-		case (.items(let items), .action(.a, modifiers: _)) where items.indices.contains(cursor):
-			action = .item(cursor)
-		case (_, .menu): action = .back
+		case .tile(let xy) where items.indices.contains(xy.x):
+			if xy.x == cursor { action = .right(0) } else { cursor = xy.x }
+		case .menu: action = .back
 		default: break
 		}
 	}
@@ -205,7 +215,7 @@ extension Menu {
 	}
 
 	var status: Status {
-		guard case .items(let items) = display, items.indices.contains(cursor) else { return Status() }
+		guard items.indices.contains(cursor) else { return Status() }
 		return items[cursor].status
 	}
 
@@ -216,26 +226,25 @@ extension Menu {
 	}
 
 	mutating func padItems() {
-		guard case .items(var items) = display else { return }
 		let remainder = items.count % 4
 		guard remainder != 0 else { return }
 		items.append(contentsOf: repeatElement(.space, count: 4 - remainder))
-		display = .items(items)
 	}
 }
 
-extension MenuItem {
+extension MenuButton {
 
 	static func confirm(
 		icon: SKTexture,
 		status: String,
 		action: Action? = nil,
 		update: @MainActor @escaping (inout [Menu]) -> Void
-	) -> MenuItem {
+	) -> Self {
 		.push(icon: icon, status: status, menu: Menu(
 			leftButtons: [.back, .space, .space, .space],
 			rightButtons: [
-				MenuItem(icon: .plus, status: .init(text: "Confirm"), action: action) { stk, _ in
+				MenuButton(icon: .plus, status: .init(text: "Confirm"), action: action) { stk, _ in
+					stk.removeLast()
 					update(&stk)
 				},
 				.space,
@@ -250,34 +259,28 @@ extension MenuItem {
 		status: String,
 		action: Action? = nil,
 		menu: @MainActor @escaping () -> Menu
-	) -> MenuItem {
+	) -> Self {
 		.confirm(icon: icon, status: status, action: action, update: { stk in
-			stk.top = menu()
+			stk.append(menu())
 		})
 	}
 
-	static func confirm(
-		icon: SKTexture,
-		status: String,
-		action: Action? = nil,
-		effect: @MainActor @escaping () -> Void
-	) -> MenuItem {
-		.confirm(icon: icon, status: status, action: action, update: { stk in
-			if !stk.isEmpty { stk.removeLast() }
-			effect()
-		})
-	}
-
-	static var load: MenuItem {
+	static var load: Self {
 		.push(icon: .arrowUp, status: "Load \(UserDefaults.standard.slot + 1)", menu: Menu(
-			display: .items((0...3).map { slot in
-				.confirm(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)", effect: {
+			items: (0 ..< 4).map { slot in
+				.init(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)")
+			},
+			rightButtons: [
+				.confirm(icon: .plus, status: "Load", update: { stk in
 					saveGame()
-					game = UserDefaults.standard.loadGame(slot: slot)
+					game = UserDefaults.standard.loadGame(slot: stk.top.cursor)
 					view.present(TACScene())
-				})
-			}),
-			leftButtons: [.back, .space, .space, .space]
+				}),
+				.space,
+				.space,
+				.space,
+			],
+			cursor: UserDefaults.standard.slot
 		))
 	}
 }

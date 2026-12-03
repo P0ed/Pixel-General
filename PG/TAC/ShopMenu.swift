@@ -7,37 +7,34 @@ extension Menu {
 		units: [Unit],
 		auxiliary: [Unit]? = nil,
 		auxiliaryOnly: Bool = false,
-		offer: (Unit, Int, Bool) -> MenuItem
+		prestige: UInt16,
+		purchase: @escaping (Int, Bool, inout [Menu]) -> Void
 	) -> Self? {
 		guard !units.isEmpty || auxiliary?.isEmpty == false else { return nil }
 
-		func entries(_ units: [Unit], aux: Bool) -> [(moveType: MoveType, item: MenuItem)] {
-			units.enumerated().map { index, unit in
-				(unit.type.moveType, offer(unit, index, aux))
-			}
-		}
-
-		let core = entries(units, aux: false)
-		let aux = auxiliary.map { entries($0, aux: true) }
-		if auxiliaryOnly {
-			guard let aux, !aux.isEmpty else { return nil }
-			return Menu(display: .items(aux.map(\.item)), leftButtons: [.back, .space, .space, .space])
-		}
-		let categories: [4 of (title: String, icon: SKTexture, moveType: MoveType)] = [
-			("Infantry", .shopInfantry, .leg),
-			("Trucks", .shopWheels, .wheel),
-			("Armor", .shopTracked, .track),
-			("Air", .shopAir, .air),
+		let categories: [3 of (title: String, icon: SKTexture, moveType: [MoveType])] = [
+			("Trucks", .shopWheels, [.leg, .wheel]),
+			("Armor", .shopTracked, [.track]),
+			("Air", .shopAir, [.air]),
 		]
 
 		func menu(showAux: Bool, filter: Int?) -> Self {
-			let offers = showAux ? (aux ?? []) : core
-			let moveType = filter.map { categories[$0].moveType }
-			let items = moveType.map { moveType in
-				offers.compactMap { $0.moveType == moveType ? $0.item : nil }
-			} ?? offers.map { $0.item }
+			let offers = showAux ? (auxiliary ?? []) : units
+			let indices = offers.indices.filter { index in
+				filter.map { categories[$0].moveType.contains(offers[index].type.moveType) } ?? true
+			}
+			let items = indices.map { index in
+				let unit = offers[index]
+				return MenuItem(icon: unit.image, status: unit.purchaseStatus(prestige: prestige))
+			}
+			let buy = MenuButton(icon: .plus, status: .init(text: "Purchase")) { stack, _ in
+				let cursor = stack.top.cursor
+				guard indices.indices.contains(cursor) else { return }
+				purchase(indices[cursor], showAux, &stack)
+			}
+			if auxiliaryOnly { return Menu(items: items, rightButtons: [buy, .space, .space, .space]) }
 
-			let toggle: MenuItem = if aux != nil {
+			let toggle: MenuButton = if auxiliary != nil {
 				.init(highlighted: !showAux, icon: .HQ, status: .init(
 					text: showAux ? "Auxiliary" : "Core"
 				)) { stack, _ in
@@ -47,19 +44,21 @@ extension Menu {
 				.space
 			}
 
-			return Menu(
-				display: .items(items),
-				leftButtons: [.back, toggle, .space, .space],
-				rightButtons: .init { (index: Int) in
-					let category = categories[index]
-					return MenuItem(highlighted: filter == index, icon: category.icon, status: .init(text: category.title)) { stack, _ in
-						stack.top = menu(showAux: showAux, filter: filter == index ? nil : index)
-					}
+			func categoryButton(_ index: Int) -> MenuButton {
+				let category = categories[index]
+				return MenuButton(highlighted: filter == index, icon: category.icon, status: .init(text: category.title)) { stack, _ in
+					stack.top = menu(showAux: showAux, filter: filter == index ? nil : index)
 				}
+			}
+			return Menu(
+				items: items,
+				leftButtons: [.back, .space, .space, toggle],
+				rightButtons: [buy, categoryButton(0), categoryButton(1), categoryButton(2)]
 			)
 		}
 
-		return menu(showAux: core.isEmpty, filter: nil)
+		if auxiliaryOnly, auxiliary?.isEmpty != false { return nil }
+		return menu(showAux: auxiliaryOnly || units.isEmpty, filter: nil)
 	}
 }
 

@@ -29,7 +29,7 @@ extension MenuNodes {
 		let items = [16 of MenuSlotNode] { index in
 			let frame = MenuSlotNode(texture: .clear)
 			frame.size = itemSize
-			frame.slot = .item(index)
+			frame.hit = .item(index)
 			frame.zPosition = 1.0
 
 			let x = CGFloat(index % 4) * itemSize.width
@@ -64,7 +64,7 @@ extension MenuNodes {
 			[4 of MenuSlotNode] { index in
 				let frame = MenuSlotNode(texture: .BTN_0)
 				frame.size = buttonSize
-				frame.slot = slot(index)
+				frame.hit = .button(slot(index))
 				frame.zPosition = 1.0
 				frame.position = CGPoint(
 					x: sign * (gridSize.width + side) / 2.0,
@@ -162,24 +162,22 @@ extension MenuNodes {
 		case .left(let index) where (0 ..< 4).contains(index): left[index]
 		case .right(let index) where (0 ..< 4).contains(index): right[index]
 		case .left, .right: nil
-		case .item: nil
 		}
 	}
 
 	func updateMenu(_ menuState: Menu) {
-		switch menuState.display {
-		case .items(let content):
-			text.isHidden = true
-			updateItems(content, cursor: menuState.cursor)
-		case .text(let body):
+		if menuState.items.isEmpty {
 			for frame in items { frame.isHidden = true }
-			if text.text != body { text.text = body }
+			if text.text != menuState.text { text.text = menuState.text }
 			text.isHidden = false
+		} else {
+			text.isHidden = true
+			updateItems(menuState.items, cursor: menuState.cursor)
 		}
 		for index in 0 ..< 4 {
-			for frame in [left[index], right[index]] {
-				frame.icon?.texture = menuState[frame.slot].icon
-				frame.isSelected = menuState[frame.slot].highlighted
+			for (frame, button) in [(left[index], menuState.leftButtons[index]), (right[index], menuState.rightButtons[index])] {
+				frame.icon?.texture = button.icon
+				frame.isSelected = button.highlighted
 				updateButtonAppearance(frame)
 			}
 		}
@@ -190,7 +188,7 @@ extension MenuNodes {
 		for offset in 0 ..< 16 {
 			let frame = items[offset]
 			let index = pageStart + offset
-			frame.slot = .item(index)
+			frame.hit = .item(index)
 			frame.isHidden = !content.indices.contains(index)
 			guard !frame.isHidden else { continue }
 			frame.texture = cursor == index ? .highlighted : .clear
@@ -204,12 +202,12 @@ extension MenuNodes {
 		}
 	}
 
-	func menuSlot(at scenePoint: CGPoint, in scene: SKScene) -> MenuSlot? {
+	func menuHit(at scenePoint: CGPoint, in scene: SKScene) -> MenuHit? {
 		let point = root.convert(scenePoint, from: scene)
 		for node in root.nodes(at: point) {
 			var current: SKNode? = node
 			while let hit = current {
-				if let frame = hit as? MenuSlotNode, !frame.isHidden { return frame.slot }
+				if let frame = hit as? MenuSlotNode, !frame.isHidden { return frame.hit }
 				current = hit.parent
 			}
 		}
@@ -217,28 +215,11 @@ extension MenuNodes {
 	}
 }
 
+enum MenuHit: Equatable { case item(Int), button(MenuSlot) }
+
 final class MenuSlotNode: SKSpriteNode {
-	var slot: MenuSlot = .item(0)
+	var hit: MenuHit = .item(0)
 	var icon: SKSpriteNode?
 	var isPressed = false
 	var isSelected = false
-}
-
-@MainActor
-extension Input {
-
-	var menuSlot: MenuSlot? {
-		guard case .action(let button?, let modifiers) = self else { return nil }
-		if modifiers == .left { return .left(button.index) }
-		if modifiers == .right { return .right(button.index) }
-		return nil
-	}
-
-	init(slot: MenuSlot) {
-		guard let modifier = slot.modifier else {
-			self = .tile(XY(slot.index, 0))
-			return
-		}
-		self = .action(InputAction.all[slot.index], modifiers: modifier)
-	}
 }

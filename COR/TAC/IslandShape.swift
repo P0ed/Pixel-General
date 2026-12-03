@@ -21,14 +21,13 @@ struct IslandShape {
 	}
 
 	static func pick(for type: MapType, seed: Int) -> Self? {
-		let shapes: [String]
 		switch type {
 		case .land: return nil
-		case .island, .fourIslands: shapes = single
-		case .twoIslands: shapes = double
+		case .island, .twoIslands, .fourIslands:
+			var d20 = D20(seed: seed)
+			let shapes = type == .twoIslands ? double : single
+			return Self(shapes[Int.random(in: shapes.indices, using: &d20)])
 		}
-		var d20 = D20(seed: seed)
-		return Self(shapes[Int.random(in: shapes.indices, using: &d20)])
 	}
 
 	func coastline(size: Int, seed: Int) -> SetXY {

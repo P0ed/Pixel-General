@@ -5,20 +5,17 @@ import COR
 extension HQState {
 
 	func scenarioMenu() -> Menu {
-		let primary = player
-		let opponents: [Country] = [.isr, .usa, .irn, .rus]
 		var setup = Scenario(
 			players: [
-				modifying(primary) { $0.prestige = .rich }
-			] + opponents.filter { $0 != primary.country }.prefix(3).map {
-				Player(country: $0, type: .ai)
+				modifying(player) { $0.prestige = .rich }
+			] + ([player.country == .usa ? .rus : .usa] + [.none, .none]).map {
+				Player(country: $0, type: .ai, alive: $0 != .none)
 			},
 			units: []
 		)
-		var forts: UInt8 = 0
-		var density: UInt8 = 0
-
-		var seats: [Int] { setup.players.indices.filter { setup.players[$0].alive } }
+		var seats: [Int] {
+			setup.players.indices.filter { setup.players[$0].alive }
+		}
 
 		let corners = Array(Scenario.spawnOptions)
 		let cornerNames = ["Northwest", "Northeast", "Southwest", "Southeast"]
@@ -35,121 +32,122 @@ extension HQState {
 			return corner.flatMap { .number(UInt8($0)) } ?? .rnd
 		}
 
-		func updateControls(_ menu: inout Menu) {
-			for seat in setup.players.indices {
-				menu[.item(20 + seat)].icon = spawnIcon(seat)
-				menu[.item(20 + seat)].status.text = spawnStatus(seat)
+		enum Field: CaseIterable {
+			case country, type, prestige, income, experience, spawn
+		}
+
+		func item(_ field: Field, seat: Int) -> MenuItem {
+			let player = setup.players[seat]
+			switch field {
+			case .country: return .init(icon: player.alive ? player.country.flag : .neutral, status: "Player \(seat + 1)")
+			case .type: return .init(icon: player.type.icon, status: "Player \(seat + 1)")
+			case .prestige: return .init(icon: .toggle4(prestigeLevel(seat)), status: "Prestige")
+			case .income: return .init(icon: .toggle4(incomeLevel(seat)), status: "Income")
+			case .experience: return .init(icon: .toggle4(player.baseLevel), status: "Experience")
+			case .spawn: return .init(icon: spawnIcon(seat), status: spawnStatus(seat))
 			}
 		}
 
-		let countries = setup.players.indices.map { idx in
-			MenuItem.push(icon: setup.players[idx].country.flag, status: "Player \(idx + 1)") {
-				guard idx > 0 else { return nil }
-				let countriesLeft = Country.playable.filter { country in
+		func prestigeLevel(_ seat: Int) -> UInt8 {
+			min(3, UInt8(clamping: setup.players[seat].prestige / 910))
+		}
+
+		func incomeLevel(_ seat: Int) -> UInt8 {
+			min(3, max(8, setup.players[seat].incomeMultiplier) / 2 - 4)
+		}
+
+		func choose(_ items: [MenuItem], change: @escaping (Int) -> Void) -> Menu {
+			Menu(items: items, rightButtons: [
+				MenuButton(icon: .plus, status: .init(text: "Select")) { stack, _ in
+					let index = stack.top.cursor
+					guard items.indices.contains(index) else { return }
+					change(index)
+					stack.removeLast()
+					stack.top = menu(cursor: stack.top.cursor)
+				},
+				.space,
+				.space,
+				.space,
+			])
+		}
+
+		func edit(_ stack: inout [Menu]) {
+			let cursor = stack.top.cursor
+			let seat = cursor % setup.players.count
+			switch Field.allCases[cursor / setup.players.count] {
+			case .country:
+				guard seat > 0 else { return }
+				let choices = Country.playable.filter { country in
 					!seats.contains { setup.players[$0].country == country }
-				}
-				return Menu(
-					display: .items(countriesLeft.map { country in
-						.pop(icon: country.flag, status: "\(country)") { menu in
-							setup.players[idx].country = country
-							setup.players[idx].alive = true
-							menu[.item(idx)].icon = country.flag
-							menu.cursor = idx
-							updateControls(&menu)
-						}
-					} + [
-						.pop(icon: .neutral, status: "Open") { menu in
-							setup.players[idx].alive = false
-							menu[.item(idx)].icon = .neutral
-							menu.cursor = idx
-							updateControls(&menu)
-						}
-					]),
-					leftButtons: [.back, .space, .space, .space]
-				)
-			}
-		}
-		let types = setup.players.indices.map { idx in
-			MenuItem.toggle(icon: setup.players[idx].type.icon, status: "Player \(idx + 1)") {
-				guard idx > 0 else { return }
-				setup.players[idx].type.toggle()
-			}
-		}
-		let prestige = setup.players.indices.map { idx in
-			MenuItem.toggle4(
-				initial: min(3, UInt8(clamping: setup.players[idx].prestige / 910)),
-				status: "Prestige",
-				change: { setup.players[idx].prestige = UInt16($0) * 910 }
-			)
-		}
-		let income = setup.players.indices.map { idx in
-			MenuItem.toggle4(
-				initial: min(3, max(8, setup.players[idx].incomeMultiplier) / 2 - 4),
-				status: "Income",
-				change: { setup.players[idx].incomeMultiplier = 8 + $0 * 2 }
-			)
-		}
-		let exp = setup.players.indices.map { idx in
-			MenuItem.toggle4(initial: setup.players[idx].baseLevel, status: "Experience") {
-				setup.players[idx].baseLevel = $0
-			}
-		}
-		let spawn = setup.players.indices.map { seat in
-			MenuItem.push(icon: spawnIcon(seat), status: spawnStatus(seat)) {
-				guard setup.players[seat].alive else { return nil }
+				} + [.none]
+				stack.append(choose(choices.map { country in
+					country == .none ? .init(icon: .neutral, status: "Open") : .init(icon: country.flag, status: "\(country)")
+				}) { index in
+					let country = choices[index]
+					if country != .none { setup.players[seat].country = country }
+					setup.players[seat].alive = country != .none
+				})
+				return
+			case .spawn:
+				guard setup.players[seat].alive else { return }
 				let available = setup.availableSpawns(for: seat)
-				let choices = corners.enumerated().compactMap { index, corner -> MenuItem? in
-					guard available.contains(corner), let icon = SKTexture.number(UInt8(index)) else { return nil }
-					return .pop(icon: icon, status: cornerNames[index]) { menu in
-						setup.spawns[seat] = corner
-						updateControls(&menu)
-					}
-				}
-				return Menu(
-					display: .items(choices + [
-						.pop(icon: .rnd, status: "Random") { menu in
-							setup.spawns[seat] = nil
-							updateControls(&menu)
-						}
-					]),
-					leftButtons: [.back, .space, .space, .space]
-				)
+				let choices = corners.indices.filter { available.contains(corners[$0]) }
+				let items = choices.map { MenuItem(icon: .number(UInt8($0)) ?? .clear, status: cornerNames[$0]) }
+				stack.append(choose(items + [.init(icon: .rnd, status: "Random")]) { index in
+					setup.spawns[seat] = index == choices.count ? nil : corners[choices[index]]
+				})
+				return
+			case .type:
+				guard seat > 0 else { return }
+				setup.players[seat].type.toggle()
+			case .prestige:
+				setup.players[seat].prestige = UInt16((prestigeLevel(seat) + 1) % 4) * 910
+			case .income:
+				setup.players[seat].incomeMultiplier = 8 + ((incomeLevel(seat) + 1) % 4) * 2
+			case .experience:
+				setup.players[seat].baseLevel.toggle4()
 			}
+			stack.top = menu(cursor: cursor)
 		}
-		let start = MenuItem.close(icon: .arrowRight, status: "Start", update: {
+
+		let start = MenuButton.close(icon: .arrowRight, status: "Start", update: {
 			let active = seats.map { setup.players[$0] }
 			setup.units = game.hq.units.compactMap { $0.alive ? $0 : nil }
 				+ active.dropFirst().flatMap { [Unit].base($0.country, lvl: $0.baseLevel) }
 				+ active.flatMap { [Unit].aux($0.country, lvl: $0.baseLevel) }
-			setup.cityLevel = Int(density)
-			setup.fortLevel = Int(forts)
 			setup.seed = Int.random(in: 0 ..< 1024)
 			game.tac = setup.makeSim()
 			saveGame()
 			view.present(TACScene())
 		})
 
-		return Menu(
-			display: .items(countries + types + prestige + income + exp + spawn),
-			leftButtons: [
-				.back,
-				.space,
-				.space,
-				.toggle2(initial: setup.symmetry, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
-					setup.symmetry = $0
+		func menu(cursor: Int) -> Menu {
+			return Menu(
+				items: Field.allCases.flatMap { field in
+					setup.players.indices.map { item(field, seat: $0) }
 				},
-			],
-			rightButtons: [
-				start,
-				.toggle4(
-					initial: setup.mapType.rawValue,
-					status: "\(setup.mapType.name)",
-					change: { setup.mapType = MapType(rawValue: $0)! }
-				),
-				.toggle4(initial: density, status: "Density: \(density)") { density = $0 },
-				.toggle4(initial: forts, status: "Forts: \(forts)") { forts = $0 },
-			]
-		)
+				leftButtons: [
+					.back,
+					start,
+					.space,
+					.toggle2(initial: setup.symmetry, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
+						setup.symmetry = $0
+					},
+				],
+				rightButtons: [
+					MenuButton(icon: .plus, status: .init(text: "Change")) { stack, _ in edit(&stack) },
+					.toggle4(
+						initial: setup.mapType.rawValue,
+						status: "\(setup.mapType.name)",
+						change: { setup.mapType = MapType(rawValue: $0)! }
+					),
+					.toggle4(initial: UInt8(setup.cityLevel), status: "Density: \(setup.cityLevel)") { setup.cityLevel = Int($0) },
+					.toggle4(initial: UInt8(setup.fortLevel), status: "Forts: \(setup.fortLevel)") { setup.fortLevel = Int($0) },
+				],
+				cursor: cursor
+			)
+		}
+		return menu(cursor: 0)
 	}
 }
 

@@ -424,7 +424,7 @@ struct MapGenerationTests {
 	@Test func defaultGenerationPlacesNoForts() {
 		for seed in [0, 7, 42, 100] {
 			let map = Map<64, Terrain>(seed: seed)
-			for xy in map.indices where map[xy] == .fort {
+			for xy in map.indices where map[xy] == .trenches {
 				Issue.record("Fort at \(xy) for seed \(seed) before placeForts")
 				break
 			}
@@ -441,7 +441,7 @@ struct MapGenerationTests {
 			map.placeForts(around: cities(of: base), level: 3)
 			var forts = 0
 			for xy in map.indices {
-				if map[xy] == .fort {
+				if map[xy] == .trenches {
 					forts += 1
 					switch base[xy] {
 					case .field, .forest, .rough: break
@@ -462,7 +462,7 @@ struct MapGenerationTests {
 			var map = Map<64, Terrain>(seed: seed)
 			let centers = cities(of: map)
 			map.placeForts(around: centers, level: 3)
-			for xy in map.indices where map[xy] == .fort {
+			for xy in map.indices where map[xy] == .trenches {
 				let onRing = centers.contains { c in
 					let dx = abs(xy.x - c.x), dy = abs(xy.y - c.y)
 					return max(dx, dy) == 2 && dx + dy < 4
@@ -479,7 +479,7 @@ struct MapGenerationTests {
 				let centers = cities(of: map)
 				map.placeForts(around: centers, level: level)
 				var count = 0
-				for xy in map.indices where map[xy] == .fort { count += 1 }
+				for xy in map.indices where map[xy] == .trenches { count += 1 }
 				return count
 			}
 			#expect(forts(3) >= forts(1), "Level 3 placed fewer forts than level 1 for seed \(seed)")
@@ -504,7 +504,7 @@ struct MapGenerationTests {
 					case .field, .forest, .rough: open = true
 					default: break
 					}
-					if map[ring[i]] == .fort { fort = true }
+					if map[ring[i]] == .trenches { fort = true }
 				}
 				if open, !fort {
 					Issue.record("City at \(c) got no fort for seed \(seed)")

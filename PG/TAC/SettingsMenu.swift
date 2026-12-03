@@ -1,12 +1,11 @@
 import SpriteKit
 import COR
 
-extension MenuItem {
+extension MenuButton {
 
-	static var prefs: MenuItem {
+	static var prefs: Self {
 		.push(icon: .settings, status: "Settings", menu: {
 			Menu(
-				display: .items([]),
 				leftButtons: [
 					.back,
 					.space,

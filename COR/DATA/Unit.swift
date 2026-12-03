@@ -121,7 +121,7 @@ public extension Unit {
 		case .heavyTrack, .trackAA, .trackArt: 2 + lvl
 		case .heli, .fighter, .cas, .cargo, .destroyer, .cruiser: 0
 		}
-		return rate * (self[.engineer] ? 2 : 1)
+		return rate + (self[.engineer] ? 2 : 0)
 	}
 
 	var entDamage: UInt8 {
