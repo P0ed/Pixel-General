@@ -13,10 +13,6 @@ public extension Map<64, Terrain> {
 		shapeRoads()
 	}
 
-	mutating func placeForts(around centers: [XY], level: Int) {
-		placeForts(around: centers, budget: 48 * level)
-	}
-
 	internal init(scenario: Scenario) {
 		self = Map(zero: .field)
 		_ = generate(scenario: scenario)
@@ -27,7 +23,6 @@ public extension Map<64, Terrain> {
 		let occupied = scenario.resolvedSpawnPoints
 		var homes: [XY] = []
 		let targets = SettlementTargets(scenario.cityLevel)
-		let forts = scenario.objective.defender == nil ? scenario.fortLevel : 0
 		if scenario.symmetry || scenario.mapType == .island {
 			var d20 = D20(seed: scenario.seed)
 			let joinedEdges: [Edge] = [.right, .top]
@@ -47,7 +42,6 @@ public extension Map<64, Terrain> {
 				)
 				if scenario.symmetry {
 					for edge in joinedEdges { quarter.extendRoads(to: edge) }
-					quarter.placeForts(around: quarter.cityFootprints.flatMap { $0 }, budget: 12 * forts)
 				}
 				for destination in scenario.symmetry ? corners : [corner] {
 					copyQuarter(quarter, to: destination, restoring: occupied.contains(destination) ? [] : sites.ports)
@@ -61,9 +55,6 @@ public extension Map<64, Terrain> {
 		} else {
 			let starts = corners.map { Scenario.inCorner($0, tile: Scenario.quarterCity) }
 			homes = generate(seed: scenario.seed, targets: targets, starts: starts).homes
-		}
-		if !scenario.symmetry {
-			placeForts(around: cityFootprints.flatMap { $0 }, level: forts)
 		}
 		shapeRoads()
 		return occupied.map { homes[corners.firstIndex(of: $0)!] }
@@ -804,38 +795,6 @@ extension Map where Element == Terrain {
 					self[xy] = .bridgeSN
 				} else if southNorth, !westEast {
 					self[xy] = .bridgeWE
-				}
-			}
-		}
-	}
-
-	/// Forts land last, after generation, as defensive rings `.r12` around
-	/// `centers` — the defending side's cities.
-	/// Only open ground (field/forest/hill) turns into fort, so roads keep
-	/// their gaps through the ring and rivers/settlements stay untouched.
-	/// At most `48 * level` tiles land across the full map, one per center
-	/// per round-robin pass so the budget spreads evenly across cities.
-	/// No RNG — placement is a pure function of the map and inputs.
-	fileprivate mutating func placeForts(around centers: [XY], budget: Int) {
-		var budget = budget
-		var cursors = [Int](repeating: 0, count: centers.count)
-		var placed = true
-		while budget > 0, placed {
-			placed = false
-			for k in centers.indices {
-				guard budget > 0 else { return }
-				let ring = centers[k].r12
-				scan: while cursors[k] < ring.count {
-					let xy = ring[cursors[k]]
-					cursors[k] += 1
-					switch self[xy] {
-					case .field, .forest, .rough:
-						self[xy] = .trenches
-						budget -= 1
-						placed = true
-						break scan
-					default: break
-					}
 				}
 			}
 		}

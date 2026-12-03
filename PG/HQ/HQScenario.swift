@@ -139,8 +139,8 @@ extension HQState {
 				rightButtons: [
 					MenuButton(icon: .plus, status: .init(text: "Change")) { stack, _ in edit(&stack) },
 					.space,
+					.space,
 					.toggle4(initial: UInt8(setup.cityLevel), status: "Density: \(setup.cityLevel)") { setup.cityLevel = Int($0) },
-					.toggle4(initial: UInt8(setup.fortLevel), status: "Forts: \(setup.fortLevel)") { setup.fortLevel = Int($0) },
 				],
 				cursor: cursor
 			)

@@ -336,109 +336,13 @@ struct MapGenerationTests {
 		}
 	}
 
-	@Test func defaultGenerationPlacesNoForts() {
-		for seed in [0, 7, 42, 100] {
-			let map = Map<64, Terrain>(seed: seed)
-			for xy in map.indices where map[xy] == .trenches {
-				Issue.record("Fort at \(xy) for seed \(seed) before placeForts")
-				break
-			}
-		}
-	}
-
-	@Test func fortsReplaceOnlyOpenTerrain() {
-		// Rings only overwrite field/forest/hill, so every fort must sit
-		// where open ground used to be, and every other tile must be
-		// untouched — roads, rivers and settlements survive.
-		for seed in [0, 7, 5] {
-			let base = Map<64, Terrain>(seed: seed)
-			var map = clone(base)
-			map.placeForts(around: cities(of: base), level: 3)
-			var forts = 0
-			for xy in map.indices {
-				if map[xy] == .trenches {
-					forts += 1
-					switch base[xy] {
-					case .field, .forest, .rough: break
-					default: Issue.record("Fort replaced \(base[xy]) at \(xy) for seed \(seed)")
-					}
-				} else if map[xy] != base[xy] {
-					Issue.record("Fort placement disturbed \(base[xy]) at \(xy) for seed \(seed)")
-				}
-			}
-			#expect(forts > 0, "No forts for seed \(seed)")
-		}
-	}
-
-	@Test func fortsRingCitiesAtChebyshevTwo() {
-		// Every fort must lie on some city's ring: Chebyshev distance
-		// exactly 2 with the four corners cut.
-		for seed in [0, 7, 42] {
-			var map = Map<64, Terrain>(seed: seed)
-			let centers = cities(of: map)
-			map.placeForts(around: centers, level: 3)
-			for xy in map.indices where map[xy] == .trenches {
-				let onRing = centers.contains { c in
-					let dx = abs(xy.x - c.x), dy = abs(xy.y - c.y)
-					return max(dx, dy) == 2 && dx + dy < 4
-				}
-				#expect(onRing, "Fort at \(xy) off every city ring for seed \(seed)")
-			}
-		}
-	}
-
-	@Test func fortCountScalesWithLevelAndCaps() {
-		for seed in [0, 7, 42] {
-			func forts(_ level: Int) -> Int {
-				var map = Map<64, Terrain>(seed: seed)
-				let centers = cities(of: map)
-				map.placeForts(around: centers, level: level)
-				var count = 0
-				for xy in map.indices where map[xy] == .trenches { count += 1 }
-				return count
-			}
-			#expect(forts(3) >= forts(1), "Level 3 placed fewer forts than level 1 for seed \(seed)")
-			#expect(forts(3) <= 3 * 3 * 64 / 4, "Level 3 exceeded the fort cap for seed \(seed)")
-		}
-	}
-
-	@Test func fortsSpreadAcrossAllCities() {
-		// Round-robin placement: every city whose ring has open ground
-		// must get at least one fort, even at the lowest level.
-		for seed in [0, 7, 42] {
-			let base = Map<64, Terrain>(seed: seed)
-			var map = clone(base)
-			let centers = cities(of: base)
-			map.placeForts(around: centers, level: 1)
-			for c in centers {
-				let ring = c.r12
-				var open = false
-				var fort = false
-				for i in ring.indices {
-					switch base[ring[i]] {
-					case .field, .forest, .rough: open = true
-					default: break
-					}
-					if map[ring[i]] == .trenches { fort = true }
-				}
-				if open, !fort {
-					Issue.record("City at \(c) got no fort for seed \(seed)")
-				}
-			}
-		}
-	}
-
-	@Test func fortPlacementIsDeterministic() {
-		for seed in [0, 7, 999] {
-			var a = Map<64, Terrain>(seed: seed)
-			var b = Map<64, Terrain>(seed: seed)
-			let centers = cities(of: a)
-			a.placeForts(around: centers, level: 3)
-			b.placeForts(around: centers, level: 3)
-			for xy in a.indices where a[xy] != b[xy] {
-				Issue.record("Map differs at \(xy) for seed \(seed): \(a[xy]) vs \(b[xy])")
-				break
-			}
+	@Test(arguments: MapType.allCases, [false, true])
+	func scenariosStartWithoutTrenches(mapType: MapType, symmetry: Bool) {
+		let players = [Country.ger, .usa].map { Player(country: $0) }
+		for objective in [Objective.none, .survive(.axis, day: 12)] {
+			let scenario = Scenario(players: players, units: [], seed: 7, objective: objective, symmetry: symmetry, mapType: mapType)
+			let sim = scenario.makeSim()
+			#expect(!sim.map.indices.contains { sim.map[$0] == .trenches })
 		}
 	}
 

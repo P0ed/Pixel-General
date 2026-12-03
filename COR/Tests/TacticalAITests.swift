@@ -371,7 +371,6 @@ struct TacticalAITests {
 					Player(country: .isr, type: .ai, prestige: .poor),
 				],
 				units: .base(.nor),
-				fortLevel: 1,
 				seed: 1,
 				objective: .survive(.axis, day: 40),
 				mapType: .land

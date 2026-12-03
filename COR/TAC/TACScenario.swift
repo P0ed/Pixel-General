@@ -16,7 +16,6 @@ public struct Scenario {
 	public var mapType: MapType
 	public var spawns: [4 of XY?]
 	public var cityLevel: Int
-	public var fortLevel: Int
 	public var seed: Int
 	public var objective: Objective
 
@@ -25,7 +24,6 @@ public struct Scenario {
 		units: [Unit],
 		spawns: [4 of XY?] = .init(repeating: nil),
 		cityLevel: Int = 0,
-		fortLevel: Int = 0,
 		seed: Int = 0,
 		objective: Objective = .none,
 		symmetry: Bool = false,
@@ -37,7 +35,6 @@ public struct Scenario {
 		self.mapType = mapType
 		self.spawns = .init { players.indices.contains($0) && players[$0].alive ? spawns[$0] : nil }
 		self.cityLevel = cityLevel
-		self.fortLevel = fortLevel
 		self.seed = seed
 		self.objective = objective
 	}

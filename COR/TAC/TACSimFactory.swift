@@ -5,14 +5,9 @@ public extension TACState {
 		let countries = players.map(\.country)
 		var map = Map<64, Terrain>(zero: .field)
 		let homes = map.generate(scenario: scenario)
-		let defending = scenario.objective.defender
-		let cities = Self.cities(countries: countries, defending: defending, centers: homes, reserveStarts: true, map: map)
-		if let defending {
-			map.placeForts(
-				around: cities.compactMap { xy, country in country.team == defending ? xy : nil },
-				level: scenario.fortLevel
-			)
-		}
+		let cities = Self.cities(
+			countries: countries, defending: scenario.objective.defender, centers: homes, reserveStarts: true, map: map
+		)
 		let units = scenario.startingUnits.mapInPlace { $0.reset() }
 
 		self.init(
