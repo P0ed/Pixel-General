@@ -58,7 +58,7 @@ private enum Help {
 		"""),
 		("Keyboard", """
 		Arrow keys          Move the cursor
-		A / S		    	Confirm / Cancel
+		A / S               Confirm / Cancel
 		D / F               Disembark / Resupply
 		Q / W / E / R       Terrain / Country / Team / Supply map
 		Tab / Shift-Tab     Select next / previous unit
