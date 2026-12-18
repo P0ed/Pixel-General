@@ -2,41 +2,52 @@ import SpriteKit
 import COR
 
 @MainActor
-extension HQState {
+extension Game {
 
-	func menu(cursor: Int = 0) -> Menu {
+	var menu: Menu {
 		Menu(
-			items: units.indices.map { slot in
-				let unit = units[slot]
-				let text = unit.alive ? unit.status() : "Purchase unit"
-				let status = Status(text: "Prestige: \(player.prestige)\n" + text)
-				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status)
-			},
+			text: """
+			                            Pixel General                        
+						                        			     
+			<-- Units                                                     Map -->
+			
+			
+			
+			
+
+			
+			<-- Start scenario                                                -->
+			
+
+			
+			
+			
+			
+			<-- Help                                                 New Game -->
+			
+			
+			
+			
+			
+			
+			<-- Settings                                                 Load -->
+			""",
 			leftButtons: [
-				.back,
+				.push(icon: .shopWheels, status: "Units", menu: { game.hq.menu() }),
 				.push(icon: .arrowRight, status: "New scenario", menu: { game.hq.scenarioMenu() }),
 				.help,
 				.prefs,
 			],
 			rightButtons: [
-				MenuButton(icon: .plus) { stack, _ in
-					let slot = stack.top.cursor
-					let unit = game.hq.units[slot]
-					if unit.alive {
-						game.hq.unitMenu(slot, &stack)
-					} else if let shop = game.hq.shopMenu(slot) {
-						stack.append(shop)
-					}
-				},
+				.pop(icon: .remote, status: "Map"),
 				.space,
-				.confirm(icon: .plus, status: "New game", menu: { game.hq.newGameMenu() }),
+				.confirm(icon: .plus, status: "New game", menu: { game.newGameMenu }),
 				.load,
-			],
-			cursor: cursor
+			]
 		)
 	}
 
-	private func newGameMenu() -> Menu {
+	private var newGameMenu: Menu {
 		let countries = Country.playable
 		return Menu(
 			items: countries.map { country in .init(icon: country.flag, status: "\(country)") },
@@ -56,26 +67,43 @@ extension HQState {
 			]
 		)
 	}
+}
 
-	private func unitMenu(_ slot: Int, _ stack: inout [Menu]) {
-		let unit = units[slot]
-		let upgrades = Shop(country: country).upgrades(for: unit)
-		stack.append(Menu(
-			items: game.hq.units.indices.map { dest in
-				let other = game.hq.units[dest]
-				return MenuItem(
-					icon: other.alive ? other.image : .plus,
-					status: "Slot \(dest + 1) " + (other.alive ? other.typeDescription : "Empty")
-				)
+@MainActor
+extension HQState {
+
+	func menu(cursor: Int = 0) -> Menu {
+		Menu(
+			items: units.indices.map { slot in
+				let unit = units[slot]
+				let text = unit.alive ? unit.status() : "Purchase unit"
+				let status = Status(text: "Prestige: \(player.prestige)\n" + text)
+				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status)
 			},
-			leftButtons: [.back, .space, .space, .space],
+			leftButtons: [
+				.back,
+				.space,
+				.space,
+				.space,
+			],
 			rightButtons: [
 				MenuButton(icon: .arrowRight, status: .init(text: "Move")) { stack, _ in
-					let dest = stack.top.cursor
-					order(.swap(slot, dest), cursor: dest, stack: &stack)
+					let slot = stack.top.cursor
+					let unit = game.hq.units[slot]
+					if unit.alive {
+						stack.append(game.hq.unitMenu(slot))
+					} else if let shop = game.hq.shopMenu(slot) {
+						stack.append(shop)
+					}
 				},
-				upgrades.isEmpty ? .space : .push(icon: .arrowUp, status: "Upgrade \(unit.typeDescription)") {
-					Menu(
+				.space,
+				MenuButton(icon: .arrowUp, status: .init(text: "Upgrade")) { stack, _ in
+					let slot = stack.top.cursor
+					let unit = game.hq.units[slot]
+					let upgrades = Shop(country: game.hq.country).upgrades(for: unit)
+					if upgrades.isEmpty { return }
+
+					stack.append(Menu(
 						items: upgrades.map { option in
 							let result = unit.upgraded(to: option.model)
 							let cost = unit.upgradeCost(to: option.model)
@@ -94,15 +122,37 @@ extension HQState {
 							.space,
 							.space,
 						]
-					)
+					))
 				},
-				.space,
-				MenuButton(icon: .prestige1, status: .init(text: "Sell \(unit.typeDescription) for \(unit.stats.cost / 2)")) { stack, _ in
-					order(.sell(slot), cursor: slot, stack: &stack)
+				MenuButton(icon: .prestige1, status: .init(text: "Sell")) { stack, _ in
+					order(.sell(stack.top.cursor), cursor: stack.top.cursor, stack: &stack)
 				},
 			],
+			cursor: cursor
+		)
+	}
+
+	private func unitMenu(_ slot: Int) -> Menu {
+		Menu(
+			items: game.hq.units.indices.map { dest in
+				let other = game.hq.units[dest]
+				return MenuItem(
+					icon: other.alive ? other.image : .plus,
+					status: "Slot \(dest + 1) " + (other.alive ? other.typeDescription : "Empty")
+				)
+			},
+			leftButtons: [.back, .space, .space, .space],
+			rightButtons: [
+				MenuButton(icon: .arrowRight, status: .init(text: "Move")) { stack, _ in
+					let dest = stack.top.cursor
+					order(.swap(slot, dest), cursor: dest, stack: &stack)
+				},
+				.space,
+				.space,
+				.space,
+			],
 			cursor: slot
-		))
+		)
 	}
 
 	private func shopMenu(_ slot: Int) -> Menu? {

@@ -48,7 +48,7 @@ extension MenuNodes {
 		}
 
 		let text = SKLabelNode(fontNamed: "Menlo")
-		text.fontSize = 16.0
+		text.fontSize = 17
 		text.fontColor = .white
 		text.numberOfLines = 0
 		text.lineBreakMode = .byWordWrapping
@@ -60,7 +60,7 @@ extension MenuNodes {
 		text.zPosition = 1.0
 		root.addChild(text)
 
-		func makeSide(slot: (Int) -> MenuSlot, sign: CGFloat) -> [4 of MenuSlotNode] {
+		func makeSide(slot: (Int) -> MenuAction, sign: CGFloat) -> [4 of MenuSlotNode] {
 			[4 of MenuSlotNode] { index in
 				let frame = MenuSlotNode(texture: .BTN_0)
 				frame.size = buttonSize
@@ -89,8 +89,8 @@ extension MenuNodes {
 			root: root,
 			items: items,
 			text: text,
-			left: makeSide(slot: MenuSlot.left, sign: -1.0),
-			right: makeSide(slot: MenuSlot.right, sign: 1.0)
+			left: makeSide(slot: MenuAction.left, sign: -1.0),
+			right: makeSide(slot: MenuAction.right, sign: 1.0)
 		)
 	}
 }
@@ -146,7 +146,7 @@ extension MenuNodes {
 			- CGFloat(index) * itemSize.height
 	}
 
-	func setMenuButton(_ slot: MenuSlot, pressed: Bool) {
+	func setMenuButton(_ slot: MenuAction, pressed: Bool) {
 		guard let frame = sideButton(slot) else { return }
 		frame.isPressed = pressed
 		updateButtonAppearance(frame)
@@ -157,7 +157,7 @@ extension MenuNodes {
 		frame.icon?.position.y = Self.buttonTravel / 2.0 * (frame.isPressed ? -1.0 : 1.0)
 	}
 
-	private func sideButton(_ slot: MenuSlot) -> MenuSlotNode? {
+	private func sideButton(_ slot: MenuAction) -> MenuSlotNode? {
 		switch slot {
 		case .left(let index) where (0 ..< 4).contains(index): left[index]
 		case .right(let index) where (0 ..< 4).contains(index): right[index]
@@ -215,7 +215,7 @@ extension MenuNodes {
 	}
 }
 
-enum MenuHit: Equatable { case item(Int), button(MenuSlot) }
+enum MenuHit: Equatable { case item(Int), button(MenuAction) }
 
 final class MenuSlotNode: SKSpriteNode {
 	var hit: MenuHit = .item(0)

@@ -9,7 +9,7 @@ struct Menu {
 	var leftButtons: [4 of MenuButton] = [.back, .space, .space, .space]
 	var rightButtons: [4 of MenuButton] = [.space, .space, .space, .space]
 	var cursor: Int = 0
-	var action: MenuSlot?
+	var action: MenuAction?
 }
 
 @MainActor
@@ -20,11 +20,9 @@ extension [Menu] {
 	}
 }
 
-enum MenuSlot: Equatable { case left(Int), right(Int) }
+enum MenuAction: Equatable { case left(Int), right(Int) }
 
-extension MenuSlot {
-
-	static let back = MenuSlot.left(0)
+extension MenuAction {
 
 	var index: Int {
 		switch self {
@@ -43,14 +41,14 @@ extension MenuSlot {
 @MainActor
 extension Input {
 
-	var menuSlot: MenuSlot? {
+	var menuSlot: MenuAction? {
 		guard case .action(let button?, let modifiers) = self else { return nil }
 		if modifiers == .right { return .left(button.index) }
 		if modifiers.isEmpty { return .right(button.index) }
 		return nil
 	}
 
-	init(slot: MenuSlot) {
+	init(slot: MenuAction) {
 		self = .action(InputAction.all[slot.index], modifiers: slot.modifier)
 	}
 }
@@ -67,7 +65,7 @@ struct MenuButton {
 	var icon: SKTexture = .clear
 	var status: Status = .init()
 	var action: Action?
-	var update: (inout [Menu], MenuSlot) -> Void = ø
+	var update: (inout [Menu], MenuAction) -> Void = ø
 }
 
 extension MenuItem {
@@ -176,7 +174,7 @@ extension MenuButton {
 
 extension Menu {
 
-	subscript(slot: MenuSlot) -> MenuButton {
+	subscript(slot: MenuAction) -> MenuButton {
 		get {
 			switch slot {
 			case .left(let index): return leftButtons[index]
@@ -199,7 +197,7 @@ extension Menu {
 			moveCursor(direction, count: items.count)
 		case .tile(let xy) where items.indices.contains(xy.x):
 			if xy.x == cursor { action = .right(0) } else { cursor = xy.x }
-		case .menu: action = .back
+		case .menu: action = .left(0)
 		default: break
 		}
 	}
@@ -219,7 +217,7 @@ extension Menu {
 		return items[cursor].status
 	}
 
-	func status(hovering slot: MenuSlot?) -> Status {
+	func status(hovering slot: MenuAction?) -> Status {
 		guard let slot else { return status }
 		let hovered = self[slot].status
 		return hovered.text.isEmpty ? status : hovered

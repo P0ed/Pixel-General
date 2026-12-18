@@ -14,9 +14,9 @@ final class TACScene: SKScene {
 	private var panTranslation: CGPoint?
 	private var menuStack: [Menu] = []
 	var menuState: Menu? { menuStack.last }
-	var pressedSlot: MenuSlot? { didSet { didSetPressedSlot(oldValue) } }
+	var pressedSlot: MenuAction? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
-	private var hoveredSlot: MenuSlot? { didSet { if hoveredSlot != oldValue { updateStatus() } } }
+	private var hoveredSlot: MenuAction? { didSet { if hoveredSlot != oldValue { updateStatus() } } }
 	private(set) var ui: UIState { didSet { didSetState() } }
 	private let ai = AI.heuristic
 	private(set) var baseNodes: BaseNodes?
@@ -51,7 +51,7 @@ final class TACScene: SKScene {
 		hid.up = { [weak self] input in self?.releaseInput(input) }
 
 		didSetState()
-		showMenu(game.tac.isFinished ? game.hq.menu() : nil)
+		showMenu(game.tac.isFinished ? game.menu : nil)
 	}
 
 	isolated deinit {
@@ -176,7 +176,7 @@ final class TACScene: SKScene {
 		nodes.update(game.tac, ui)
 	}
 
-	private func didSetPressedSlot(_ oldValue: MenuSlot?) {
+	private func didSetPressedSlot(_ oldValue: MenuAction?) {
 		guard pressedSlot != oldValue else { return }
 		oldValue.map { slot in baseNodes?.menu.setMenuButton(slot, pressed: false) }
 		pressedSlot.map { slot in baseNodes?.menu.setMenuButton(slot, pressed: true) }
@@ -188,23 +188,27 @@ final class TACScene: SKScene {
 			chordModifier = nil
 			hoveredSlot = nil
 		}
-		if let menuState, let slot = menuState.action {
-			let button = menuState[slot]
-			if let action = button.action {
-				react(.action(action))
-			}
-			setMenu(modifying(menuStack) { stk in
-				stk[stk.count - 1].action = nil
-				button.update(&stk, slot)
-			})
-			if let next = self.menuState {
-				baseNodes?.menu.redrawMenu(next)
-			}
-		} else if let menuState {
-			if baseNodes?.menu.root.isHidden == true || baseNodes?.menu.isHiding == true {
-				baseNodes?.menu.showMenu(menuState)
+		if let menuState {
+			if let slot = menuState.action {
+				let button = menuState[slot]
+				if let action = button.action {
+					react(.action(action))
+				}
+				setMenu(modifying(menuStack) { stk in
+					stk[stk.count - 1].action = nil
+					button.update(&stk, slot)
+				})
+				if let next = self.menuState {
+					baseNodes?.menu.redrawMenu(next)
+				} else {
+					baseNodes?.menu.hideMenu()
+				}
 			} else {
-				baseNodes?.menu.updateMenu(menuState)
+				if baseNodes?.menu.root.isHidden == true || baseNodes?.menu.isHiding == true {
+					baseNodes?.menu.showMenu(menuState)
+				} else {
+					baseNodes?.menu.updateMenu(menuState)
+				}
 			}
 		} else if baseNodes?.menu.root.isHidden == false {
 			baseNodes?.menu.hideMenu()

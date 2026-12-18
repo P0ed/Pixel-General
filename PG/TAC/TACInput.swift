@@ -79,7 +79,7 @@ extension TACScene {
 		release(fire: false)
 	}
 
-	private func press(_ slot: MenuSlot) {
+	private func press(_ slot: MenuAction) {
 		release(fire: false)
 		pressedSlot = slot
 		chordModifier = !slot.modifier.isEmpty && slot.modifier.isKeyDown ? slot.modifier : nil
