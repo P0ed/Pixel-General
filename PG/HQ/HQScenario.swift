@@ -58,7 +58,7 @@ extension HQState {
 
 		func choose(_ items: [MenuItem], change: @escaping (Int) -> Void) -> Menu {
 			Menu(items: items, rightButtons: [
-				MenuButton(icon: .plus, status: .init(text: "Select")) { stack, _ in
+				MenuButton(icon: .confirm, status: .init(text: "Select")) { stack, _ in
 					let index = stack.top.cursor
 					guard items.indices.contains(index) else { return }
 					change(index)
@@ -129,15 +129,15 @@ extension HQState {
 				leftButtons: [
 					.back,
 					start,
-					.toggle2(initial: setup.mapType == .island, status: setup.mapType == .island ? "Island" : "Land") {
+					.toggle2(initial: setup.mapType == .island, icon: .island, status: setup.mapType == .island ? "Island" : "Land") {
 						setup.mapType = $0 ? .island : .land
 					},
-					.toggle2(initial: setup.symmetry, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
+					.toggle2(initial: setup.symmetry, icon: .symmetry, status: "Symmetry: \(setup.symmetry ? "On" : "Off")") {
 						setup.symmetry = $0
 					},
 				],
 				rightButtons: [
-					MenuButton(icon: .plus, status: .init(text: "Change")) { stack, _ in edit(&stack) },
+					MenuButton(icon: .edit, status: .init(text: "Change")) { stack, _ in edit(&stack) },
 					.space,
 					.space,
 					.toggle4(initial: UInt8(setup.cityLevel), status: "Density: \(setup.cityLevel)") { setup.cityLevel = Int($0) },

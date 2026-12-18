@@ -30,16 +30,16 @@ extension Game {
 			← Settings                                       Exit Game →
 			""",
 			leftButtons: [
-				.push(icon: .shopWheels, status: "Units", menu: { game.hq.menu() }),
-				.push(icon: .arrowRight, status: "New scenario", menu: { game.hq.scenarioMenu() }),
+				.push(icon: .unitRoster, status: "Units", menu: { game.hq.menu() }),
+				.push(icon: .battleFlag, status: "New scenario", menu: { game.hq.scenarioMenu() }),
 				.help,
 				.prefs,
 			],
 			rightButtons: [
-				.pop(icon: .remote, status: "Map"),
+				.pop(icon: .foldedMap, status: "Map"),
 				.confirm(icon: .plus, status: "New game", menu: { game.newGameMenu }),
 				.load,
-				.confirm(icon: .minus, status: "Exit game", update: { _ in
+				.confirm(icon: .exitGame, status: "Exit game", update: { _ in
 					saveGame()
 					exit(EXIT_SUCCESS)
 				}),
@@ -52,7 +52,7 @@ extension Game {
 		return Menu(
 			items: countries.map { country in .init(icon: country.flag, status: "\(country)") },
 			rightButtons: [
-				MenuButton(icon: .arrowRight, status: .init(text: "Select")) { stack, _ in
+				MenuButton(icon: .confirm, status: .init(text: "Select")) { stack, _ in
 					let index = stack.top.cursor
 					guard countries.indices.contains(index) else { return }
 					game.hq = .new(country: countries[index])
@@ -87,7 +87,7 @@ extension HQState {
 				.space,
 			],
 			rightButtons: [
-				MenuButton(icon: .arrowRight, status: .init(text: "Move")) { stack, _ in
+				MenuButton(icon: .swapUnits, status: .init(text: "Move")) { stack, _ in
 					let slot = stack.top.cursor
 					let unit = game.hq.units[slot]
 					if unit.alive {
@@ -97,7 +97,7 @@ extension HQState {
 					}
 				},
 				.space,
-				MenuButton(icon: .arrowUp, status: .init(text: "Upgrade")) { stack, _ in
+				MenuButton(icon: .upgrade, status: .init(text: "Upgrade")) { stack, _ in
 					let slot = stack.top.cursor
 					let unit = game.hq.units[slot]
 					let upgrades = Shop(country: game.hq.country).upgrades(for: unit)
@@ -113,7 +113,7 @@ extension HQState {
 							)
 						},
 						rightButtons: [
-							MenuButton(icon: .arrowUp, status: .init(text: "Upgrade")) { stack, _ in
+							MenuButton(icon: .upgrade, status: .init(text: "Upgrade")) { stack, _ in
 								let index = stack.top.cursor
 								guard upgrades.indices.contains(index) else { return }
 								order(.upgrade(slot, upgrades[index].model), cursor: slot, stack: &stack)
@@ -143,7 +143,7 @@ extension HQState {
 			},
 			leftButtons: [.back, .space, .space, .space],
 			rightButtons: [
-				MenuButton(icon: .arrowRight, status: .init(text: "Move")) { stack, _ in
+				MenuButton(icon: .swapUnits, status: .init(text: "Move")) { stack, _ in
 					let dest = stack.top.cursor
 					order(.swap(slot, dest), cursor: dest, stack: &stack)
 				},

@@ -104,7 +104,7 @@ extension MenuButton {
 
 	static func toggle(
 		highlighted: @autoclosure @MainActor @escaping () -> Bool = false,
-		icon: @autoclosure @MainActor @escaping () -> SKTexture = .plus,
+		icon: @autoclosure @MainActor @escaping () -> SKTexture,
 		status: @autoclosure @MainActor @escaping () -> String,
 		change: @MainActor @escaping () -> Void
 	) -> Self {
@@ -118,11 +118,12 @@ extension MenuButton {
 
 	static func toggle2(
 		initial: Bool = false,
+		icon: SKTexture,
 		status: @autoclosure @MainActor @escaping () -> String,
 		change: @MainActor @escaping (Bool) -> Void
 	) -> Self {
 		var value = initial
-		return .toggle(highlighted: value, status: status()) {
+		return .toggle(highlighted: value, icon: icon, status: status()) {
 			value.toggle()
 			change(value)
 		}
@@ -241,7 +242,7 @@ extension MenuButton {
 		.push(icon: icon, status: status, menu: Menu(
 			leftButtons: [.back, .space, .space, .space],
 			rightButtons: [
-				MenuButton(icon: .plus, status: .init(text: "Confirm"), action: action) { stk, _ in
+				MenuButton(icon: .confirm, status: .init(text: "Confirm"), action: action) { stk, _ in
 					stk.removeLast()
 					update(&stk)
 				},
@@ -264,12 +265,12 @@ extension MenuButton {
 	}
 
 	static var load: Self {
-		.push(icon: .arrowUp, status: "Load \(UserDefaults.standard.slot + 1)", menu: Menu(
+		.push(icon: .loadGame, status: "Load \(UserDefaults.standard.slot + 1)", menu: Menu(
 			items: (0 ..< 4).map { slot in
 				.init(icon: .number(UInt8(slot)) ?? .clear, status: "Slot \(slot + 1)")
 			},
 			rightButtons: [
-				.confirm(icon: .plus, status: "Load", update: { stk in
+				.confirm(icon: .loadGame, status: "Load", update: { stk in
 					saveGame()
 					game = UserDefaults.standard.loadGame(slot: stk.top.cursor)
 					view.present(TACScene())
