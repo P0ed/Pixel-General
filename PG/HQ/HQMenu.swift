@@ -15,19 +15,19 @@ extension Game {
 
 
 
-			← Start scenario                                           →
+			← Start scenario                                  New Game →
 
 
 
 
 
-			← Help                                            New Game →
+			← Help                                                Load →
 
 
 
 
 
-			← Settings                                            Load →
+			← Settings                                       Exit Game →
 			""",
 			leftButtons: [
 				.push(icon: .shopWheels, status: "Units", menu: { game.hq.menu() }),
@@ -37,9 +37,12 @@ extension Game {
 			],
 			rightButtons: [
 				.pop(icon: .remote, status: "Map"),
-				.space,
 				.confirm(icon: .plus, status: "New game", menu: { game.newGameMenu }),
 				.load,
+				.confirm(icon: .minus, status: "Exit game", update: { _ in
+					saveGame()
+					exit(EXIT_SUCCESS)
+				}),
 			]
 		)
 	}
