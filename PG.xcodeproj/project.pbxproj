@@ -13,6 +13,8 @@
 		4CBA4EDA30029DF600B7D4BF /* COR in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0A000000000000000000011 /* COR */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C0A000000000000000000001 /* COR in Frameworks */ = {isa = PBXBuildFile; productRef = C0A000000000000000000011 /* COR */; };
 		C0B000000000000000000001 /* COR in Frameworks */ = {isa = PBXBuildFile; productRef = C0B000000000000000000008 /* COR */; };
+		C0C000000000000000000001 /* SFX in Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; };
+		C0C000000000000000000002 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -24,6 +26,7 @@
 			files = (
 				4C2F9F1E302CB57500C2CF62 /* GFX in Embed Frameworks */,
 				4CBA4EDA30029DF600B7D4BF /* COR in Embed Frameworks */,
+				C0C000000000000000000002 /* SFX in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -81,6 +84,7 @@
 				4C2F9F21302CB5A900C2CF62 /* GFX in Frameworks */,
 				4C2F9F14302B6DE200C2CF62 /* GFX in Frameworks */,
 				C0A000000000000000000001 /* COR in Frameworks */,
+				C0C000000000000000000001 /* SFX in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -149,6 +153,7 @@
 				C0A000000000000000000011 /* COR */,
 				4C2F9F13302B6DE200C2CF62 /* GFX */,
 				4C2F9F20302CB5A900C2CF62 /* GFX */,
+				C0C000000000000000000011 /* SFX */,
 			);
 			productName = Hex;
 			productReference = 5F919D2C2EA9564A0037A208 /* PG.app */;
@@ -207,6 +212,7 @@
 			packageReferences = (
 				C0A000000000000000000010 /* XCLocalSwiftPackageReference "COR" */,
 				4C2F9F1F302CB5A900C2CF62 /* XCLocalSwiftPackageReference "GFX" */,
+				C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5FCB86362E77041800C2C69E /* Products */;
@@ -546,6 +552,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = COR;
 		};
+		C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = SFX;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -576,6 +586,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0A000000000000000000010 /* XCLocalSwiftPackageReference "COR" */;
 			productName = COR;
+		};
+		C0C000000000000000000011 /* SFX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */;
+			productName = SFX;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

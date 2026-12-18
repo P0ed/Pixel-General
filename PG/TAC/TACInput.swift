@@ -1,6 +1,7 @@
 import SpriteKit
 import UIKit
 import COR
+import SFX
 
 extension TACScene {
 

@@ -1,22 +1,21 @@
 import AVFAudio
+import COR
+import SFX
 
-enum Sound: Int, CaseIterable {
-	case click
-	case boomS
-	case boomM
-	case boomL
-	case mov
-	case ruggedDefence
+extension MoveType {
 
-	var file: String {
+	var sound: Sound {
 		switch self {
-		case .click, .boomS: "boom-s"
-		case .boomM: "boom-m"
-		case .boomL: "boom-l"
-		case .mov: "mov"
-		case .ruggedDefence: "getcrew"
+		case .leg: .footsteps
+		case .wheel: .wheels
+		case .track: .tracks
+		case .air: .flyby
+		case .naval: .wake
 		}
 	}
+}
+
+private extension Sound {
 
 	var variesPitch: Bool {
 		switch self {
@@ -29,7 +28,7 @@ enum Sound: Int, CaseIterable {
 @MainActor
 final class Sounds {
 
-	private struct Bank: ~Copyable {
+	private struct Bank {
 		let buffer: AVAudioPCMBuffer
 		let player = AVAudioPlayerNode()
 		let varispeed = AVAudioUnitVarispeed()
@@ -43,18 +42,21 @@ final class Sounds {
 	}
 
 	private let engine: AVAudioEngine
-	private let banks: InlineArray<6, Bank?>
+	private let banks: [Bank?]
 
 	init() {
 		try? AVAudioSession.sharedInstance().setCategory(.ambient)
 
 		let engine = AVAudioEngine()
-		banks = InlineArray { index in
-			guard let url = Bundle.main.url(forResource: Sound.allCases[index].file, withExtension: "wav"),
-				let file = try? AVAudioFile(forReading: url),
-				let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
-				(try? file.read(into: buffer)) != nil
+		let format = AVAudioFormat(standardFormatWithSampleRate: Sound.sampleRate, channels: 1)!
+		banks = Sound.allCases.map { sound in
+			let samples = sound.samples()
+			let count = AVAudioFrameCount(samples.count)
+			guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count),
+				let channel = unsafe buffer.floatChannelData?[0]
 			else { return nil }
+			buffer.frameLength = count
+			unsafe channel.update(from: samples, count: samples.count)
 
 			let bank = Bank(buffer: buffer)
 			engine.attach(bank.player)
@@ -69,9 +71,9 @@ final class Sounds {
 	}
 
 	func play(_ sound: Sound) {
-		guard settings.soundLevel != 0, banks[sound.rawValue] != nil else { return }
+		guard settings.soundLevel != 0, let bank = banks[sound.rawValue] else { return }
 		engine.mainMixerNode.outputVolume = settings.outputVolume
-		banks[sound.rawValue]?.play(rate: sound.variesPitch ? .random(in: 0.9 ... 1.1) : 1.0)
+		bank.play(rate: sound.variesPitch ? .random(in: 0.9 ... 1.1) : 1.0)
 	}
 }
 

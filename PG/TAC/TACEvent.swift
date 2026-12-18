@@ -1,5 +1,6 @@
 import SpriteKit
 import COR
+import SFX
 
 extension TacticalNodes {
 
@@ -50,7 +51,7 @@ private extension TacticalNodes {
 			return
 		}
 
-		sounds.play(.mov)
+		sounds.play(state.units[uid].type.moveType.sound)
 		node.isHidden = !state.isVisibleToHuman(path[0])
 
 		let scale = settings.animationScale
