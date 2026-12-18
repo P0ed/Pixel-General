@@ -7,30 +7,27 @@ extension Game {
 	var menu: Menu {
 		Menu(
 			text: """
-			                            Pixel General                        
-						                        			     
-			<-- Units                                                     Map -->
-			
-			
-			
-			
+			                       Pixel General
 
-			
-			<-- Start scenario                                                -->
-			
+			← Units                                                Map →
 
-			
-			
-			
-			
-			<-- Help                                                 New Game -->
-			
-			
-			
-			
-			
-			
-			<-- Settings                                                 Load -->
+
+
+
+
+			← Start scenario                                           →
+
+
+
+
+
+			← Help                                            New Game →
+
+
+
+
+
+			← Settings                                            Load →
 			""",
 			leftButtons: [
 				.push(icon: .shopWheels, status: "Units", menu: { game.hq.menu() }),

@@ -83,41 +83,49 @@ private enum Help {
 		standing wins. Scenarios can also end when their objective is met.
 
 		• Players act in turn. A day passes once everyone has moved.
-		• Each day you earn 24 prestige per city tile and 4 per airfield
-		  you control.
-		• Spend prestige at an owned, enemy-free settlement to buy units.
-		  Cities sell ground units, airfields sell aircraft, and ports sell
-		  auxiliary ships.
-		• Use the shop's left-side Core/Aux button to choose what to buy.
-		  Each player can field up to 16 core units and 48 units total.
+		• Each day you earn 24 prestige per city tile and 4 per
+		  airfield you control.
+		• Spend prestige at an owned, enemy-free settlement to buy
+		  units. Cities sell ground units, airfields sell aircraft,
+		  and ports sell auxiliary ships.
+		• Use the shop's left-side Core/Aux button to choose what to
+		  buy. Each player can field up to 16 core units and 48
+		  units total.
 		"""),
 		("Movement and combat", """
-		• Each unit has a limited move each turn. Roads and open ground are
-		  fast; forests and hills are slow; mountains and rivers cost almost
-		  everything — and mountains block wheeled units.
-		• Terrain also shields defenders. Sitting still lets ground units
-		  entrench for an ever-growing defensive bonus.
+		• Each unit has a limited move each turn. Roads and open
+		  ground are fast; forests and hills are slow; mountains and
+		  rivers cost almost everything — and mountains block
+		  wheeled units.
+		• Terrain also shields defenders. Sitting still lets ground
+		  units entrench for an ever-growing defensive bonus.
 
-		• Attack an enemy within range. Nearby friendly artillery and anti-air
-		  add supporting fire, and a well-entrenched, experienced defender can
-		  fire first (rugged defence) or even force the attacker to retreat.
-		• Aircraft flying into enemy anti-air range are interrupted and
-		  fired upon — one shot per anti-air per turn, none after it moves.
-		• Damaging and killing enemies earns experience; on a kill a unit may
-		  roll a new skill. Higher-level units hit harder and defend better.
+		• Attack an enemy within range. Nearby friendly artillery
+		  and anti-air add supporting fire, and a well-entrenched,
+		  experienced defender can fire first (rugged defence) or
+		  even force the attacker to retreat.
+		• Aircraft flying into enemy anti-air range are interrupted
+		  and fired upon — one shot per anti-air per turn, none
+		  after it moves.
+		• Damaging and killing enemies earns experience; on a kill a
+		  unit may roll a new skill. Higher-level units hit harder
+		  and defend better.
 		"""),
 		("Supply and capture", """
-		• Keep units near supply trucks and your own settlements to rearm,
-		  repair, and recover. Rough or enemy-held ground throttles resupply.
-		• Repairs cost prestige and experience as green replacements dilute
-		  veterans.
-		• Ships rearm and repair only while docked at a port they own.
+		• Keep units near supply trucks and your own settlements to
+		  rearm, repair, and recover. Rough or enemy-held ground
+		  throttles resupply.
+		• Repairs cost prestige and experience as green replacements
+		  dilute veterans.
+		• Ships rearm and repair only while docked at a port they
+		  own.
 
-		• Hold an enemy city tile with a ground unit at the end of a turn
-		  to capture it. A city can have up to three districts, and each
-		  district is captured independently.
-		• Ports, airfields, and surrounding tiles follow the nearest city tile.
-		  Ties go to the first city tile in row-major map order.
+		• Hold an enemy city tile with a ground unit at the end of a
+		  turn to capture it. A city can have up to three districts,
+		  and each district is captured independently.
+		• Ports, airfields, and surrounding tiles follow the nearest
+		  city tile. Ties go to the first city tile in row-major map
+		  order.
 		"""),
 	]
 }

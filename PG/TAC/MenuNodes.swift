@@ -5,7 +5,7 @@ import COR
 struct MenuNodes {
 	var root: SKNode
 	var items: [16 of MenuSlotNode]
-	var text: SKLabelNode
+	var text: PixelTextNode
 	var left: [4 of MenuSlotNode]
 	var right: [4 of MenuSlotNode]
 }
@@ -47,16 +47,9 @@ extension MenuNodes {
 			return frame
 		}
 
-		let text = SKLabelNode(fontNamed: "Menlo")
-		text.fontSize = 17
-		text.fontColor = .white
-		text.numberOfLines = 0
-		text.lineBreakMode = .byWordWrapping
-		text.horizontalAlignmentMode = .left
-		text.verticalAlignmentMode = .top
-		text.setScale(0.5)
-		text.preferredMaxLayoutWidth = (gridSize.width - 24.0) / text.xScale
-		text.position = CGPoint(x: 12.0 - gridSize.width / 2.0, y: (gridSize.height + depth) / 2.0 - 12.0)
+		let text = PixelTextNode(maxWidth: gridSize.width - 24)
+		text.anchorPoint = CGPoint(x: 0, y: 1)
+		text.position = CGPoint(x: 12 - gridSize.width / 2, y: (gridSize.height + depth - text.tileSize.height) / 2)
 		text.zPosition = 1.0
 		root.addChild(text)
 
@@ -168,7 +161,7 @@ extension MenuNodes {
 	func updateMenu(_ menuState: Menu) {
 		if menuState.items.isEmpty {
 			for frame in items { frame.isHidden = true }
-			if text.text != menuState.text { text.text = menuState.text }
+			text.text = menuState.text
 			text.isHidden = false
 		} else {
 			text.isHidden = true

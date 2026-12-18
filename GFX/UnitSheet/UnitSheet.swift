@@ -1,5 +1,4 @@
 import CoreGraphics
-import CoreText
 import Foundation
 import GFX
 import ImageIO
@@ -9,7 +8,9 @@ enum UnitSheet {
 
 	static func png(scale: Int, columns: Int, shapes: [Units.Shape] = Units.Shape.allCases, title: String = "Unit sprites") throws -> Data {
 		let rows = (shapes.count + columns - 1) / columns
-		let faceWidth = max(128, Canvas.unit.width * scale)
+		let longestName = shapes.map { $0.name.count }.max() ?? 0
+		let labelWidth = (longestName + 2) * PixelFont.width + 24
+		let faceWidth = max(128, labelWidth, Canvas.unit.width * scale)
 		let cardWidth = faceWidth * 2
 		let cardHeight = Canvas.unit.height * scale + 32
 		let width = columns * cardWidth
@@ -23,8 +24,9 @@ enum UnitSheet {
 		context.setFillColor(CGColor(gray: 0.86, alpha: 1))
 		context.fill(CGRect(x: 0, y: 0, width: width, height: height))
 		context.interpolationQuality = .none
-		text(title, at: CGPoint(x: 16, y: height - 30), size: 22, in: context)
-		text("\(shapes.count) shapes · both facings · \(scale)×", at: CGPoint(x: 16, y: height - 50), size: 12, in: context)
+		let titleScale = title.count * PixelFont.width * 2 <= width - 32 ? 2 : 1
+		text(title, x: 16, top: height - 12, scale: titleScale, in: context)
+		text("\(shapes.count) shapes · both facings · \(scale)×", x: 16, top: height - 40, in: context)
 
 		for (index, shape) in shapes.enumerated() {
 			let column = index % columns
@@ -38,7 +40,7 @@ enum UnitSheet {
 			for facing in 0 ..< 2 {
 				let faceX = x + facing * faceWidth
 				let label = "\(shape.name) \(facing == 0 ? "→" : "←")"
-				text(label, at: CGPoint(x: faceX + 12, y: y + cardHeight - 23), size: 14, in: context)
+				text(label, x: faceX + 12, top: y + cardHeight - 10, in: context)
 				guard let image = Renderer.unit.image(facing == 0 ? model : model.mirrored()) else {
 					throw UnitSheetError.rendering
 				}
@@ -59,14 +61,19 @@ enum UnitSheet {
 		return data as Data
 	}
 
-	private static func text(_ string: String, at point: CGPoint, size: CGFloat, in context: CGContext) {
-		let attributes: [NSAttributedString.Key: Any] = [
-			NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Menlo" as CFString, size, nil),
-			NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0.2, alpha: 1),
-		]
-		let line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: attributes))
-		context.textPosition = point
-		CTLineDraw(line, context)
+	private static func text(_ string: String, x: Int, top: Int, scale: Int = 1, in context: CGContext) {
+		context.setFillColor(CGColor(gray: 0.2, alpha: 1))
+		for (column, character) in string.enumerated() {
+			let glyph = PixelFont.glyphs[character] ?? PixelFont.glyphs["?"]!
+			for row in 0 ..< glyph.height {
+				for pixel in 0 ..< glyph.width where glyph[pixel, row].alpha != 0 {
+					context.fill(CGRect(
+						x: x + (column * glyph.width + pixel) * scale,
+						y: top - (row + 1) * scale,
+						width: scale, height: scale
+					))
+				}
+			}
+		}
 	}
-
 }

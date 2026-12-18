@@ -1,10 +1,9 @@
 import SpriteKit
-import UIKit
 
 @MainActor
 struct BaseNodes {
 	var menu: MenuNodes
-	var status: SKLabelNode
+	var status: PixelTextNode
 	var icon: SKSpriteNode
 }
 
@@ -37,18 +36,11 @@ extension TACScene {
 		return menu
 	}
 
-	func addStatus() -> SKLabelNode {
-		let label = SKLabelNode()
-		label.fontName = "Menlo"
-		label.fontSize = 14.0
-		label.fontColor = .white
-		label.setScale(0.5)
-		label.numberOfLines = 0
-		camera?.addChild(label)
-		label.zPosition = OverlayZ.status
-		label.horizontalAlignmentMode = .left
-		label.verticalAlignmentMode = .bottom
-		return label
+	func addStatus() -> PixelTextNode {
+		let status = PixelTextNode()
+		status.zPosition = OverlayZ.status
+		camera?.addChild(status)
+		return status
 	}
 
 	func addIcon() -> SKSpriteNode {
@@ -75,17 +67,7 @@ extension BaseNodes {
 	}
 
 	func updateStatus(_ data: Status) {
-		status.attributedText = text(data.text)
+		status.text = data.text
 		icon.texture = data.flag
 	}
-}
-
-private func text(_ string: String) -> NSAttributedString {
-	let s = NSMutableParagraphStyle()
-	s.lineSpacing = 4.0
-	return NSAttributedString(string: string, attributes: [
-		.paragraphStyle: s,
-		.font: UIFont(name: "Menlo", size: 14.0)!,
-		.foregroundColor: UIColor.white
-	])
 }
