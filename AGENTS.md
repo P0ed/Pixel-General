@@ -4,6 +4,12 @@
 xcodebuild build -scheme PG -configuration Release -destination 'platform=macOS'
 ```
 
+### Build and install
+
+```sh
+xcodebuild -project PG.xcodeproj -scheme PG -configuration Release -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath /tmp/PGRelease -archivePath /tmp/PGRelease.xcarchive CODE_SIGNING_ALLOWED=NO archive && ditto /tmp/PGRelease.xcarchive/Products/Applications/PG.app /Applications/PG.app
+```
+
 ### Test
 
 ```
