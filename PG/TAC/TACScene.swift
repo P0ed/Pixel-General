@@ -16,6 +16,7 @@ final class TACScene: SKScene {
 	var menuState: Menu? { menuStack.last }
 	var pressedSlot: MenuAction? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
+	private var menuButtonRects: [(slot: MenuAction, rect: CGRect)] = []
 	private var hoveredSlot: MenuAction? { didSet { if hoveredSlot != oldValue { updateStatus() } } }
 	private(set) var ui: UIState { didSet { didSetState() } }
 	private let ai = AI.heuristic
@@ -60,6 +61,7 @@ final class TACScene: SKScene {
 
 	override func didMove(to view: SKView) {
 		isPresented = true
+		updateMenuButtonRects()
 		controller.keyHandler = { [weak self] key in self?.handle(key: key) ?? false }
 		controller.keyUpHandler = { [weak self] key, cancelled in
 			self?.handle(keyUp: key, cancelled: cancelled) ?? false
@@ -88,6 +90,7 @@ final class TACScene: SKScene {
 
 	override func didChangeSize(_ oldSize: CGSize) {
 		baseNodes?.layout(size: size)
+		updateMenuButtonRects()
 	}
 
 	override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -186,6 +189,7 @@ final class TACScene: SKScene {
 		if menuState == nil {
 			pressedSlot = nil
 			chordModifier = nil
+			menuButtonRects = []
 			hoveredSlot = nil
 		}
 		if let menuState {
@@ -206,6 +210,7 @@ final class TACScene: SKScene {
 			} else {
 				if baseNodes?.menu.root.isHidden == true || baseNodes?.menu.isHiding == true {
 					baseNodes?.menu.showMenu(menuState)
+					updateMenuButtonRects()
 				} else {
 					baseNodes?.menu.updateMenu(menuState)
 				}
@@ -223,19 +228,20 @@ final class TACScene: SKScene {
 		)
 	}
 
+	private func updateMenuButtonRects() {
+		guard isPresented, !menuStack.isEmpty, let baseNodes else { return }
+		menuButtonRects = baseNodes.menu.buttonRectsInView(of: self)
+	}
+
 	@objc func handleHover(_ gesture: UIHoverGestureRecognizer) {
-		guard let view = gesture.view, menuState != nil, let baseNodes else {
+		guard let view = gesture.view, !menuButtonRects.isEmpty else {
 			hoveredSlot = nil
 			return
 		}
 		switch gesture.state {
 		case .began, .changed:
-			let point = convertPoint(fromView: gesture.location(in: view))
-			if case .button(let slot) = baseNodes.menu.menuHit(at: point, in: self) {
-				hoveredSlot = slot
-			} else {
-				hoveredSlot = nil
-			}
+			let point = gesture.location(in: view)
+			hoveredSlot = menuButtonRects.first { $0.rect.contains(point) }?.slot
 		default:
 			hoveredSlot = nil
 		}

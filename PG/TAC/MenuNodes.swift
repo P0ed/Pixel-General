@@ -202,6 +202,23 @@ extension MenuNodes {
 		}
 	}
 
+	func buttonRectsInView(of scene: SKScene) -> [(slot: MenuAction, rect: CGRect)] {
+		func viewRect(_ frame: CGRect) -> CGRect {
+			let topLeft = root.convert(CGPoint(x: frame.minX, y: frame.maxY), to: scene)
+			let bottomRight = root.convert(CGPoint(x: frame.maxX, y: frame.minY), to: scene)
+			let origin = scene.convertPoint(toView: topLeft)
+			let extent = scene.convertPoint(toView: bottomRight) - origin
+			return CGRect(origin: origin, size: CGSize(width: extent.x, height: extent.y))
+		}
+
+		var rects: [(MenuAction, CGRect)] = []
+		for index in 0 ..< 4 {
+			rects.append((.left(index), viewRect(left[index].frame)))
+			rects.append((.right(index), viewRect(right[index].frame)))
+		}
+		return rects
+	}
+
 	func menuHit(at scenePoint: CGPoint, in scene: SKScene) -> MenuHit? {
 		let point = root.convert(scenePoint, from: scene)
 		for node in root.nodes(at: point) {
