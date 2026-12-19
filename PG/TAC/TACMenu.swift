@@ -22,7 +22,7 @@ extension TacticalNodes {
 				.apply(icon: .prestige1, status: "Prestige: \(state.player.prestige)"),
 				.load,
 				.confirm(icon: .HQ, status: "Abandon", action: .abandon, update: { stk in
-					stk = [game.menu]
+					stk = game.resultsMenus(abandoned: true)
 				}),
 			]
 		))

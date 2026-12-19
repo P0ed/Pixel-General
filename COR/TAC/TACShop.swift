@@ -59,7 +59,8 @@ extension TACState {
 			u.lvl += player.baseLevel
 		}
 		let id = spawn(unit, at: pos)
-		player.prestige.decrement(by: unit.stats.cost)
+		spendPrestige(unit.stats.cost)
+		statistics[playerIndex].unitsBuilt += 1
 		events.append(.spawn(id))
 	}
 }

@@ -2,7 +2,6 @@ public struct Player {
 	public var country: Country
 	public var type: PlayerType
 	public var prestige: UInt16
-	public var kills: UInt16
 	public var baseLevel: UInt8
 	public var incomeMultiplier: UInt8
 	public var alive: Bool
@@ -11,7 +10,6 @@ public struct Player {
 		country: Country = .default,
 		type: PlayerType = .human,
 		prestige: UInt16 = .rich,
-		kills: UInt16 = 0,
 		baseLevel: UInt8 = 0,
 		incomeMultiplier: UInt8 = 8,
 		alive: Bool = true
@@ -19,7 +17,6 @@ public struct Player {
 		self.country = country
 		self.type = type
 		self.prestige = prestige
-		self.kills = kills
 		self.baseLevel = baseLevel
 		self.incomeMultiplier = incomeMultiplier
 		self.alive = alive

@@ -77,6 +77,7 @@ extension TACState {
 				units[cargoId].hp = 0x0
 			}
 			if !units[cargoId].alive {
+				recordKill(by: source.country, against: units[cargoId].country)
 				cargo[dst] = .none
 				cargo[cargoId] = .none
 				events.append(.update(cargoId))
@@ -87,12 +88,17 @@ extension TACState {
 		if !destination.alive {
 			vacate(dst)
 			source.promote(using: &d20)
-			self[source.country].prestige.increment(by: destination.stats.cost / 16)
-			self[source.country].kills.increment()
+			recordKill(by: source.country, against: destination.country)
+			earnPrestige(destination.stats.cost / 16, for: playerIndex(for: source.country))
 		}
 		units[src] = source
 		units[dst] = destination
 		events.append(.fire(src, dst, dmg, destination.hp))
+	}
+
+	private mutating func recordKill(by attacker: Country, against defender: Country) {
+		statistics[playerIndex(for: attacker)].unitsKilled += 1
+		statistics[playerIndex(for: defender)].unitsLost += 1
 	}
 
 	func combatStats(src: UID, dst: UID, defMod: Int8, visibleOnly: Bool = false) -> (atk: Int8, def: Int8) {

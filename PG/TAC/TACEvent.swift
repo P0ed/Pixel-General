@@ -11,7 +11,7 @@ extension TacticalNodes {
 		case let .fire(src, dst, dmg, hp): await processFire(src: src, dst: dst, dmg: dmg, hp: hp, state: state)
 		case let .update(id): update(id, state)
 		case .ruggedDefence: sounds.play(.ruggedDefence)
-		case .end: view.present(TACScene())
+		case .end: view.present(TACScene(menus: game.resultsMenus(abandoned: false)))
 		}
 	}
 

@@ -20,7 +20,7 @@ extension TACState {
 		updateSurvivingTeams()
 		refreshVision()
 
-		player.prestige.increment(by: income)
+		earnPrestige(income, for: playerIndex)
 
 		let sources = supplySources(for: player.country)
 		for i in units.indices where units[i].alive && units[i].country == player.country {
@@ -75,6 +75,7 @@ extension TACState {
 			let xy = position[i]
 			if map[xy] == .city, control[xy].team != u.country.team {
 				control[xy] = u.country
+				statistics[playerIndex(for: u.country)].cityTilesTaken += 1
 			}
 		}
 	}

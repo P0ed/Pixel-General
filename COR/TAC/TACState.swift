@@ -5,6 +5,7 @@ public struct TACState: ~Copyable {
 	public var settlements: SetXY = .empty
 
 	public var players: CArray<4, Player>
+	public internal(set) var statistics: [4 of Statistics] = .init(repeating: .init())
 	public var vision: [4 of SetXY]
 
 	public var units: Speicher<192, Unit>
@@ -16,6 +17,32 @@ public struct TACState: ~Copyable {
 
 	public var objective: Objective = .none
 	public var isFinished = false
+}
+
+public struct Statistics: Equatable, BitwiseCopyable {
+	public internal(set) var unitsBuilt: UInt32 = 0
+	public internal(set) var unitsKilled: UInt32 = 0
+	public internal(set) var unitsLost: UInt32 = 0
+	public internal(set) var cityTilesTaken: UInt32 = 0
+	public internal(set) var prestigeEarned: UInt32 = 0
+	public internal(set) var prestigeSpent: UInt32 = 0
+}
+
+extension TACState {
+
+	func playerIndex(for country: Country) -> Int {
+		players.firstMap { i, p in p.country == country ? i : nil }!
+	}
+
+	mutating func earnPrestige(_ amount: UInt16, for index: Int) {
+		let earned = players[index].prestige.increment(by: amount)
+		statistics[index].prestigeEarned += UInt32(earned)
+	}
+
+	mutating func spendPrestige(_ amount: UInt16) {
+		let spent = player.prestige.decrement(by: amount)
+		statistics[playerIndex].prestigeSpent += UInt32(spent)
+	}
 }
 
 @frozen public enum Objective: Equatable, BitwiseCopyable {
@@ -173,20 +200,8 @@ public extension TACState {
 	}
 
 	subscript(_ country: Country) -> Player {
-		_read {
-			if let idx = players.firstMap({ i, p in p.country == country ? i : nil }) {
-				yield players[idx]
-			} else {
-				fatalError()
-			}
-		}
-		_modify {
-			if let idx = players.firstMap({ i, p in p.country == country ? i : nil }) {
-				yield &players[idx]
-			} else {
-				fatalError()
-			}
-		}
+		_read { yield players[playerIndex(for: country)] }
+		_modify { yield &players[playerIndex(for: country)] }
 	}
 
 	mutating func indexSettlements() {

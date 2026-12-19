@@ -26,8 +26,9 @@ final class TACScene: SKScene {
 	private var panRecognizer: UIPanGestureRecognizer?
 	private var hoverRecognizer: UIHoverGestureRecognizer?
 
-	init(ui: consuming UIState = .init(), size: CGSize = .scene) {
+	init(ui: consuming UIState = .init(), size: CGSize = .scene, menus: [Menu]? = nil) {
 		self.ui = ui
+		menuStack = menus ?? (game.tac.isFinished ? [game.menu] : [])
 		super.init(size: size)
 	}
 
@@ -52,7 +53,7 @@ final class TACScene: SKScene {
 		hid.up = { [weak self] input in self?.releaseInput(input) }
 
 		didSetState()
-		showMenu(game.tac.isFinished ? game.menu : nil)
+		setMenu(menuStack)
 	}
 
 	isolated deinit {
