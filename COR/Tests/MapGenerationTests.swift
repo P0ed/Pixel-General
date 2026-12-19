@@ -76,19 +76,25 @@ struct MapGenerationTests {
 				spawns: spawns, seed: seed, symmetry: symmetry, mapType: mapType
 			)
 			let sim = scenario.makeSim()
-			func inland(_ xy: XY) -> Bool {
-				Array(xy.s9).allSatisfy { sim.map.contains($0) && !sim.map[$0].isWater && !sim.map[$0].isBridge }
-			}
+			let side = symmetry || mapType == .island ? sim.map.size / 2 : sim.map.size
+			let regionSize = XY(side, side)
 			for i in players.indices {
 				let preferred = Scenario.inCorner(spawns[i]!, tile: Scenario.quarterCity)
+				let region = preferred / regionSize
+				func inland(_ xy: XY) -> Bool {
+					Array(xy.s9).allSatisfy { tile in
+						sim.map.contains(tile) && tile / regionSize == region
+							&& !sim.map[tile].isWater && !sim.map[tile].isBridge
+					}
+				}
 				let home = sim.position[i]
 				#expect(sim.map[home] == .city)
 				#expect(sim.control[home] == players[i].country)
 				#expect(home.n4.contains { sim.map[$0] == .airfield })
 				#expect(inland(home))
 				let distance = home.manhattanDistance(to: preferred)
-				let closer = sim.map.indices.contains { $0.manhattanDistance(to: preferred) < distance && inland($0) }
-				#expect(!closer)
+				let closer = sim.map.indices.first { $0.manhattanDistance(to: preferred) < distance && inland($0) }
+				#expect(closer == nil, "Seed \(seed), preferred \(preferred), home \(home)")
 				if symmetry {
 					let localHome = Scenario.inCorner(spawns[i]!, tile: home)
 					#expect(localHome == Scenario.inCorner(spawns[0]!, tile: sim.position[0]))
