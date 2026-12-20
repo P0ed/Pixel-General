@@ -22,20 +22,7 @@ public extension HQState {
 		)
 	}
 
-	mutating func complete(_ state: inout TACState) {
-		guard !state.isFinished else { return }
-		let country = player.country
-		player.prestige.increment(by: state.winner == player.country.team ? 600 : 0)
-		units = state.survivingRoster(for: country)
-		state.isFinished = true
-	}
-
 	var country: Country { player.country }
 
 	var shop: [Unit] { Shop(country: country).units }
-
-	func upgrades(at xy: XY) -> [Unit] {
-		guard let (_, unit) = units[xy] else { return [] }
-		return Shop(country: country).upgrades(for: unit)
-	}
 }

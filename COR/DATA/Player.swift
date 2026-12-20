@@ -1,4 +1,4 @@
-public struct Player {
+public struct Player: Codable {
 	public var country: Country
 	public var type: PlayerType
 	public var prestige: UInt16
@@ -23,20 +23,20 @@ public struct Player {
 	}
 }
 
-@frozen public enum PlayerType: UInt8, Sendable {
+@frozen public enum PlayerType: UInt8, Codable, Sendable {
 	case human = 0
 	case ai = 2
 }
 
-@frozen public enum Country: UInt8, Hashable, CaseIterable, Sendable {
-	case none
-	case ned, nor, ger, ukr
-	case rus, irn, bel, hun, ind
-	case usa, isr, pak
+@frozen public enum Country: UInt8, Codable, Hashable, CaseIterable, Sendable {
+	case none = 0
+	case ned = 1, nor = 2, ger = 3, ukr = 4
+	case rus = 5, irn = 6, bel = 7, hun = 8, ind = 9
+	case usa = 10, isr = 11, pak = 12
 }
 
-@frozen public enum Team: UInt8, Hashable, CaseIterable, Sendable {
-	case none, axis, allies, soviet
+@frozen public enum Team: UInt8, Codable, Hashable, CaseIterable, Sendable {
+	case none = 0, axis = 1, allies = 2, soviet = 3
 }
 
 public extension Country {

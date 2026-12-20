@@ -8,17 +8,16 @@ final class TACScene: SKScene {
 	private var isPresented = false
 	private var processing = false
 	private var pending: Input?
-	private(set) var pan: CGPoint = .zero
-	private(set) var cameraTracking = false
-	private var panOrigin: CGPoint?
-	private var panTranslation: CGPoint?
-	private var menuStack: [Menu] = []
-	var menuState: Menu? { menuStack.last }
+	private let cameraController = CameraController()
+	var cameraTracking: Bool { cameraController.tracking }
+	private var menus: MenuController
+	private(set) var menuState: Menu?
+	var itemTouch: (index: Int, origin: CGPoint)?
 	var pressedSlot: MenuAction? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
 	private var menuButtonRects: [(slot: MenuAction, rect: CGRect)] = []
 	private var hoveredSlot: MenuAction? { didSet { if hoveredSlot != oldValue { updateStatus() } } }
-	private(set) var ui: UIState { didSet { didSetState() } }
+	private(set) var ui: UIState
 	private let ai = AI.heuristic
 	private(set) var baseNodes: BaseNodes?
 	private(set) var nodes: TacticalNodes?
@@ -26,9 +25,9 @@ final class TACScene: SKScene {
 	private var panRecognizer: UIPanGestureRecognizer?
 	private var hoverRecognizer: UIHoverGestureRecognizer?
 
-	init(ui: consuming UIState = .init(), size: CGSize = .scene, menus: [Menu]? = nil) {
+	init(ui: consuming UIState = .init(), size: CGSize = .scene, results: Bool = false) {
 		self.ui = ui
-		menuStack = menus ?? (game.tac.isFinished ? [game.menu] : [])
+		menus = MenuController(finished: game.tac.isFinished, results: results)
 		super.init(size: size)
 	}
 
@@ -52,8 +51,8 @@ final class TACScene: SKScene {
 		hid.send = { [weak self] input in self?.pressInput(input) }
 		hid.up = { [weak self] input in self?.releaseInput(input) }
 
-		didSetState()
-		setMenu(menuStack)
+		updateState()
+		updateMenu()
 	}
 
 	isolated deinit {
@@ -114,24 +113,42 @@ final class TACScene: SKScene {
 
 	func apply(_ input: Input) {
 		guard isPresented else { return }
-		if !menuStack.isEmpty {
-			menuStack[menuStack.count - 1].apply(input)
-			didSetMenu()
+		if let menuState {
+			let slot = menus.navigate(input, count: menuState.items.count)
+			let effect = slot.map { menus.perform(menuState[$0].command) } ?? .none
+			updateMenu()
+			switch effect {
+			case .none: advance()
+			case .save: saveGame()
+			case .tactical(let action): react(.action(action))
+			case .exit:
+				saveGame()
+				exit(EXIT_SUCCESS)
+			case .load(let slot):
+				saveGame()
+				game = UserDefaults.standard.loadGame(slot: slot)
+				PG.view.present(TACScene())
+			case .present:
+				saveGame()
+				PG.view.present(TACScene())
+			}
 		} else if processing, case .pan = input {
-			_ = game.tac.apply(input, ui: &ui)
+			_ = cameraController.move(input, ui: &ui, size: game.tac.map.size)
 		} else if processing {
 			pending = input
+		} else if cameraController.move(input, ui: &ui, size: game.tac.map.size) {
+			react(.none)
 		} else {
 			react(game.tac.apply(input, ui: &ui))
 		}
 	}
 
-	func react(_ reaction: InputReaction) {
+	private func react(_ reaction: InputReaction) {
 		guard let nodes, !processing else { return }
 
 		switch reaction {
 		case .none:
-			didSetState()
+			updateState()
 			advance()
 		case .action(let action):
 			processing = true
@@ -144,11 +161,17 @@ final class TACScene: SKScene {
 				}
 				processing = false
 				guard isPresented else { return }
-				didSetState()
+				updateState()
 				advance()
 			}
 		case .presentation(let intent):
-			nodes.present(intent, game.tac, ui)
+			nodes.update(game.tac, ui)
+			let screen: MenuScreen = switch intent {
+			case .menu: game.tac.isFinished ? .hq : .battle
+			case .shop: .shop(.settlement(ui.cursor))
+			}
+			_ = menus.perform(.open(screen))
+			updateMenu()
 			advance()
 		}
 	}
@@ -163,18 +186,7 @@ final class TACScene: SKScene {
 		}
 	}
 
-	func showMenu(_ menu: Menu?) {
-		setMenu(menu.map { m in [m] } ?? [])
-	}
-
-	private func setMenu(_ stack: [Menu]) {
-		menuStack = stack.map { m in
-			modifying(m) { m in m.padItems() }
-		}
-		didSetMenu()
-	}
-
-	private func didSetState() {
+	private func updateState() {
 		guard let nodes, !processing else { return }
 		updateStatus()
 		nodes.update(game.tac, ui)
@@ -186,41 +198,24 @@ final class TACScene: SKScene {
 		pressedSlot.map { slot in baseNodes?.menu.setMenuButton(slot, pressed: true) }
 	}
 
-	private func didSetMenu() {
-		if menuState == nil {
+	private func updateMenu() {
+		menuState = menus.menu
+		if let menuState, let baseNodes {
+			if baseNodes.menu.root.isHidden || baseNodes.menu.isHiding {
+				baseNodes.menu.showMenu(menuState)
+				updateMenuButtonRects()
+			} else {
+				baseNodes.menu.updateMenu(menuState)
+			}
+		} else {
 			pressedSlot = nil
+			itemTouch = nil
 			chordModifier = nil
 			menuButtonRects = []
 			hoveredSlot = nil
-		}
-		if let menuState {
-			if let slot = menuState.action {
-				let button = menuState[slot]
-				if let action = button.action {
-					react(.action(action))
-				}
-				setMenu(modifying(menuStack) { stk in
-					stk[stk.count - 1].action = nil
-					button.update(&stk, slot)
-				})
-				if let next = self.menuState {
-					baseNodes?.menu.redrawMenu(next)
-				} else {
-					baseNodes?.menu.hideMenu()
-				}
-			} else {
-				if baseNodes?.menu.root.isHidden == true || baseNodes?.menu.isHiding == true {
-					baseNodes?.menu.showMenu(menuState)
-					updateMenuButtonRects()
-				} else {
-					baseNodes?.menu.updateMenu(menuState)
-				}
-			}
-		} else if baseNodes?.menu.root.isHidden == false {
-			baseNodes?.menu.hideMenu()
+			if baseNodes?.menu.root.isHidden == false { baseNodes?.menu.hideMenu() }
 		}
 		updateStatus()
-		advance()
 	}
 
 	private func updateStatus() {
@@ -230,7 +225,7 @@ final class TACScene: SKScene {
 	}
 
 	private func updateMenuButtonRects() {
-		guard isPresented, !menuStack.isEmpty, let baseNodes else { return }
+		guard isPresented, menuState != nil, let baseNodes else { return }
 		menuButtonRects = baseNodes.menu.buttonRectsInView(of: self)
 	}
 
@@ -249,67 +244,6 @@ final class TACScene: SKScene {
 	}
 
 	@objc func handlePan(_ gesture: UIPanGestureRecognizer) {
-		guard let view = gesture.view, let camera else { return }
-		switch gesture.state {
-		case .began:
-			camera.removeAction(forKey: SKAction.cameraPositionKey)
-			panOrigin = camera.position
-			pan = .zero
-			panTranslation = .zero
-			cameraTracking = true
-		case .changed:
-			guard let panOrigin, let panTranslation else { return }
-			let translation = gesture.translation(in: view)
-			pan = pan + cameraOffset(for: translation - panTranslation, camera: camera)
-			self.panTranslation = translation
-			camera.position = panOrigin + pan
-		case .ended, .cancelled, .failed:
-			guard panOrigin != nil, let panTranslation else { return }
-			let velocity = gesture.state == .ended ? gesture.velocity(in: view) : .zero
-			let remaining = gesture.translation(in: view) - panTranslation
-			let projectedOffset = pan + cameraOffset(
-				for: remaining + velocity * 0.18,
-				camera: camera
-			)
-			let dxy = gridOffset(for: projectedOffset)
-			let speed = cameraOffset(for: velocity, camera: camera).length
-			apply(.pan(dxy))
-
-			let target = ui.camera.point
-			camera.removeAction(forKey: SKAction.cameraPositionKey)
-			let distance = (target - camera.position).length
-			let duration = min(0.45, max(0.12, distance / max(speed, 200) * 2))
-			let move = SKAction.move(to: target, duration: duration)
-			move.timingMode = .easeOut
-			camera.run(
-				.sequence([move, .run { [weak self] in self?.finishCameraPan() }]),
-				withKey: SKAction.cameraPositionKey
-			)
-		default:
-			break
-		}
-	}
-
-	private func cameraOffset(for translation: CGPoint, camera: SKCameraNode) -> CGPoint {
-		CGPoint(
-			x: -translation.x * camera.xScale,
-			y: translation.y * camera.yScale
-		)
-	}
-
-	private func gridOffset(for point: CGPoint) -> XY {
-		func component(_ value: CGFloat) -> Int {
-			Int(min(CGFloat(Int8.max), max(CGFloat(Int8.min), value.rounded())))
-		}
-		let x = point.x / CGSize.tile.width
-		let y = point.y / CGSize.tile.height
-		return XY(component(x - y), component(x + y))
-	}
-
-	private func finishCameraPan() {
-		pan = .zero
-		panOrigin = nil
-		panTranslation = nil
-		cameraTracking = false
+		cameraController.handlePan(gesture, scene: self)
 	}
 }

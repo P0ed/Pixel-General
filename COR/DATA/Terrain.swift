@@ -1,14 +1,13 @@
-@frozen public enum Terrain: UInt8, Hashable, Codable, Sendable {
-//	case none
-	case river
-	case bridgeWE, bridgeSN
-	case field, forest, rough, mountain
-	case city, airfield
-	case roadTE, roadTN, roadTW, roadTS
-	case roadNW, roadNE, roadWE, roadSN, roadSW, roadSE, roadX
-	case trenches
-	case sea
-	case port
+@frozen public enum Terrain: UInt8, Codable, Hashable, Sendable {
+	case river = 0
+	case bridgeWE = 1, bridgeSN = 2
+	case field = 3, forest = 4, rough = 5, mountain = 6
+	case city = 7, airfield = 8
+	case roadTE = 9, roadTN = 10, roadTW = 11, roadTS = 12
+	case roadNW = 13, roadNE = 14, roadWE = 15, roadSN = 16, roadSW = 17, roadSE = 18, roadX = 19
+	case trenches = 20
+	case sea = 21
+	case port = 22
 }
 
 public extension Terrain {

@@ -1,0 +1,103 @@
+import COR
+import GFX
+
+struct UnitPresentation {
+	let shape: Units.Shape?
+	let name: String
+
+	init(_ shape: Units.Shape?, _ label: String? = nil) {
+		self.shape = shape
+		name = label ?? shape?.name ?? ""
+	}
+}
+
+extension UnitModel {
+	var presentation: UnitPresentation {
+		switch self {
+		case .none: .init(nil)
+		case .manKat1: .init(.manKat1)
+		case .m35: .init(.m35)
+		case .ural4320: .init(.ural4320)
+		case .jaeger: .init(.rifleman, "Jaeger")
+		case .riflemen: .init(.rifleman, "Riflemen")
+		case .motorRifles: .init(.rifleman, "Motor Rifles")
+		case .ranger: .init(.rifleman, "Rangers")
+		case .militia: .init(.rifleman, "Militia")
+		case .pioneers: .init(.engineer, "Pioneers")
+		case .combatEngineers: .init(.engineer, "Combat Engineers")
+		case .sappers: .init(.engineer, "Sappers")
+		case .delta: .init(.special, "Delta Force")
+		case .ksk: .init(.special, "KSK")
+		case .speznas: .init(.special, "Speznas")
+		case .alliedFPV: .init(.fpv, "Allied FPV")
+		case .sovietFPV: .init(.fpv, "Soviet FPV")
+		case .p1sun: .init(.fpv, "P1SUN")
+		case .fh70: .init(.fh70)
+		case .m198: .init(.m198)
+		case .d20: .init(.d20)
+		case .m777: .init(.m777)
+		case .art105: .init(.d30)
+		case .sp105: .init(.akatsiya, "Akatsiya")
+		case .pzh: .init(.pzh2000)
+		case .rch155: .init(.rch155)
+		case .m109: .init(.m109)
+		case .mars: .init(.m270, "MARS")
+		case .m147: .init(.m142)
+		case .patriot: .init(.patriot)
+		case .nasams: .init(.nasams)
+		case .neva: .init(.neva, "Neva")
+		case .s300: .init(.s300, "S300")
+		case .bofors: .init(.boforsL70, "40mm L/70")
+		case .m167: .init(.m167)
+		case .zu23: .init(.zu23)
+		case .lvkv90: .init(.lvkv90)
+		case .tunguska: .init(.tunguska, "Tunguska")
+		case .fennek: .init(.fennek)
+		case .brdm2: .init(.brdm2, "BRDM")
+		case .boxer: .init(.boxer)
+		case .m2A2: .init(.m2A2, "M2A2")
+		case .m113: .init(.m113)
+		case .marder: .init(.marder)
+		case .mtLb: .init(.mtLb, "MTLB")
+		case .bmp: .init(.bmp2, "BMP")
+		case .strf90: .init(.strf90, "Strf 90")
+		case .cv9035: .init(.cv9035)
+		case .kf41: .init(.kf41, "KF41")
+		case .m48: .init(.m48, "M48")
+		case .m1A1: .init(.m1A1)
+		case .m1A2: .init(.m1A2)
+		case .kf51: .init(.kf51, "KF51")
+		case .leo2a4: .init(.leo2a4)
+		case .leo2a7: .init(.leo2a7)
+		case .strv122: .init(.strv122)
+		case .leo1a5: .init(.leo1a5)
+		case .t55: .init(.t55)
+		case .t72: .init(.t72)
+		case .t90m: .init(.t90m)
+		case .skeldar: .init(.skeldar, "Skeldar")
+		case .skeldarm: .init(.skeldarm)
+		case .mh6: .init(.mh6, "MH6")
+		case .nh90: .init(.nh90)
+		case .mi8: .init(.mi8)
+		case .mi24: .init(.mi24)
+		case .mq9: .init(.mq9, "MQ9")
+		case .orlan: .init(.orlan)
+		case .f16: .init(.f16, "F16")
+		case .f35: .init(.f35, "F35")
+		case .gripen: .init(.gripen, "Gripen")
+		case .mig29: .init(.mig29, "Mig-29")
+		case .su57: .init(.su57)
+		case .su25: .init(.su25)
+		case .su27: .init(.su27)
+		case .karelDoorman: .init(.karelDoorman)
+		case .bobHope: .init(.bobHope)
+		case .ropucha: .init(.ropucha)
+		case .type45: .init(.type45)
+		case .arleighBurke: .init(.arleighBurke)
+		case .sovremenny: .init(.sovremenny)
+		case .deZevenProvincien: .init(.deZevenProvincien)
+		case .ticonderoga: .init(.ticonderoga)
+		case .slava: .init(.slava)
+		}
+	}
+}

@@ -1,4 +1,4 @@
-public struct Unit: Equatable, Sendable, Alive {
+public struct Unit: Codable, Equatable, Sendable {
 	public var model: UnitModel = .none
 	public var country: Country = .default
 	public var hp: UInt8 = 0
@@ -11,7 +11,7 @@ public struct Unit: Equatable, Sendable, Alive {
 	public var bits: Bits = []
 }
 
-public struct Bits: OptionSet, Equatable, Sendable {
+public struct Bits: OptionSet, Codable, Equatable, Sendable {
 	public var rawValue: UInt16
 
 	public init(rawValue: UInt16) {
@@ -26,7 +26,7 @@ public extension Bits {
 	static var slow: Self 			{ .init(rawValue: 1 << 3) }
 }
 
-public struct Skills: OptionSet, Equatable, Sendable {
+public struct Skills: OptionSet, Codable, Equatable, Sendable {
 	public var rawValue: UInt16
 
 	public init(rawValue: UInt16) {
@@ -216,10 +216,6 @@ public extension Unit {
 		modifying(self) { u in u.lvl = lvl }
 	}
 
-	func skills(_ skills: Skills) -> Self {
-		modifying(self) { u in u.skills.formUnion(skills) }
-	}
-
 	func upgraded(to model: UnitModel) -> Self {
 		modifying(self) { u in
 			u.model = model
@@ -260,7 +256,7 @@ extension Unit {
 		let cnt = skills.rawValue.nonzeroBitCount
 
 		if Int(lvl) * 2 > cnt, d20(.min, 2) > 9 + cnt * 3 - Int(lvl) * 2,
-		   let rnd = all.compactMap(id).randomElement(using: &d20)
+		   let rnd = all.compactMap({ $0 }).randomElement(using: &d20)
 		{
 			skills.insert(rnd)
 		}
@@ -334,25 +330,22 @@ public extension UnitType {
 	}
 }
 
-@frozen public enum UnitModel: UInt8, Hashable {
-	case none
-	// Allies
-	case m35, riflemen, ranger, combatEngineers, delta, alliedFPV,
-		 m2A2, m113, m48, m1A1, m1A2, m198, m777, m109, m147,
-		 m167, patriot, mh6, f16, f35, mq9,
-		 bobHope, arleighBurke, ticonderoga
-	// Axis
-	case manKat1, jaeger, pioneers, ksk, p1sun,
-		 fennek, boxer, marder, cv9035, strf90, kf41,
-		 fh70, pzh, rch155, mars,
-		 leo1a5, leo2a4, leo2a7, strv122, kf51,
-		 bofors, nasams, lvkv90,
-		 skeldar, skeldarm, nh90, gripen,
-		 karelDoorman, type45, deZevenProvincien
-	// Soviet
-	case ural4320, militia, motorRifles, sappers, speznas, sovietFPV,
-		 brdm2, mtLb, bmp, t55, t72, t90m, art105, d20, sp105,
-		 zu23, neva, s300, tunguska,
-		 mi8, mi24, orlan, mig29, su57, su25, su27,
-		 ropucha, sovremenny, slava
+@frozen public enum UnitModel: UInt8, Codable, Hashable {
+	case none = 0
+	case m35 = 1, riflemen = 2, ranger = 3, combatEngineers = 4, delta = 5, alliedFPV = 6,
+		 m2A2 = 7, m113 = 8, m48 = 9, m1A1 = 10, m1A2 = 11, m198 = 12, m777 = 13, m109 = 14, m147 = 15,
+		 m167 = 16, patriot = 17, mh6 = 18, f16 = 19, f35 = 20, mq9 = 21,
+		 bobHope = 22, arleighBurke = 23, ticonderoga = 24
+	case manKat1 = 25, jaeger = 26, pioneers = 27, ksk = 28, p1sun = 29,
+		 fennek = 30, boxer = 31, marder = 32, cv9035 = 33, strf90 = 34, kf41 = 35,
+		 fh70 = 36, pzh = 37, rch155 = 38, mars = 39,
+		 leo1a5 = 40, leo2a4 = 41, leo2a7 = 42, strv122 = 43, kf51 = 44,
+		 bofors = 45, nasams = 46, lvkv90 = 47,
+		 skeldar = 48, skeldarm = 49, nh90 = 50, gripen = 51,
+		 karelDoorman = 52, type45 = 53, deZevenProvincien = 54
+	case ural4320 = 55, militia = 56, motorRifles = 57, sappers = 58, speznas = 59, sovietFPV = 60,
+		 brdm2 = 61, mtLb = 62, bmp = 63, t55 = 64, t72 = 65, t90m = 66, art105 = 67, d20 = 68, sp105 = 69,
+		 zu23 = 70, neva = 71, s300 = 72, tunguska = 73,
+		 mi8 = 74, mi24 = 75, orlan = 76, mig29 = 77, su57 = 78, su25 = 79, su27 = 80,
+		 ropucha = 81, sovremenny = 82, slava = 83
 }

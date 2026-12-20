@@ -79,3 +79,36 @@ extension XY {
 		}
 	}
 }
+
+enum MenuAction: Equatable { case left(Int), right(Int) }
+
+extension MenuAction {
+
+	var index: Int {
+		switch self {
+		case .left(let index), .right(let index): index
+		}
+	}
+
+	var modifier: InputModifiers {
+		switch self {
+		case .left: .right
+		case .right: []
+		}
+	}
+}
+
+@MainActor
+extension Input {
+
+	var menuSlot: MenuAction? {
+		guard case .action(let button?, let modifiers) = self else { return nil }
+		if modifiers == .right { return .left(button.index) }
+		if modifiers.isEmpty { return .right(button.index) }
+		return nil
+	}
+
+	init(slot: MenuAction) {
+		self = .action(InputAction.all[slot.index], modifiers: slot.modifier)
+	}
+}

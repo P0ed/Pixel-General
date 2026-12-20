@@ -20,16 +20,14 @@ extension Game {
 
 	mutating func reduce(_ action: Action, ui: inout UIState) -> [Event] {
 		guard !tac.isFinished else { return [] }
-		let events = tac.reduce(action)
+		let events = reduce(action)
+		guard !events.isEmpty || action == .end else { return [] }
 
-		switch (action, events.last) {
-		case (.abandon, _), (_, .end):
-			hq.complete(&tac)
+		if tac.isFinished {
 			ui.selectedUnit = .none
 			ui.selectable = nil
 			ui.autoBattle = false
 			return events
-		default: break
 		}
 
 		switch action {
@@ -116,32 +114,19 @@ extension TACState {
 			default: return .none
 			}
 		}
-		defer { refreshSelectable(ui: &ui) }
+		let selected = ui.selectedUnit
+		defer { if selected != ui.selectedUnit { refreshSelectable(ui: &ui) } }
 
 		return switch input {
-		case .direction(let direction?, modifiers: let modifiers):
-			directionalAction(direction, modifiers: modifiers, ui: &ui)
+		case .direction(let direction?, modifiers: []): moveCursor(direction, ui: &ui)
 		case .action(let action?, modifiers: let modifiers):
 			buttonAction(action, modifiers: modifiers, ui: &ui)
 		case .target(.prev): prevUnit(ui: &ui)
 		case .target(.next): nextUnit(ui: &ui)
 		case .tile(let xy): select(xy, ui: &ui)
-		case .scale(let value): { ui.scale = value; return .none }()
-		case .pan(let offset):
-			{ ui.camera = ui.camera.panned(by: offset, size: map.size); return .none }()
 		case .menu: .presentation(.menu)
 		default: .none
 		}
-	}
-
-	private func directionalAction(
-		_ direction: Direction,
-		modifiers: InputModifiers,
-		ui: inout UIState
-	) -> InputReaction {
-		if modifiers.contains(.right) { return zoom(direction, ui: &ui) }
-		if modifiers.contains(.left) { return moveCamera(direction, ui: &ui) }
-		return moveCursor(direction, ui: &ui)
 	}
 
 	private func buttonAction(
@@ -181,20 +166,6 @@ extension TACState {
 		return .none
 	}
 
-	private func zoom(_ direction: Direction, ui: inout UIState) -> InputReaction {
-		switch direction {
-		case .up: ui.scale = min(3, ui.scale + 1)
-		case .down: ui.scale = max(1, ui.scale - 1)
-		case .left, .right: break
-		}
-		return .none
-	}
-
-	private func moveCamera(_ direction: Direction, ui: inout UIState) -> InputReaction {
-		ui.camera = ui.camera.diagonal(direction).clamped(map.size)
-		return .none
-	}
-
 	private func select(_ xy: XY, ui: inout UIState) -> InputReaction {
 		guard map.contains(xy) else { return .none }
 		ui.cursor = xy
@@ -210,7 +181,7 @@ extension TACState {
 
 	private func primaryAction(ui: inout UIState) -> InputReaction {
 		let playerCountry = country
-		let playerType = self[playerCountry].type
+		let playerType = player.type
 
 		if ui.selectedUnit != .none {
 			let unit = units[ui.selectedUnit]
@@ -222,7 +193,7 @@ extension TACState {
 				} else if canEmbark(unit: ui.selectedUnit, transport: unitsMap[ui.cursor]), playerType == .human {
 					return .action(.embark(ui.selectedUnit, unitsMap[ui.cursor]))
 				} else {
-					ui.selectedUnit = dst == unit ? .none : unitsMap[ui.cursor]
+					ui.selectedUnit = unitsMap[ui.cursor] == ui.selectedUnit ? .none : unitsMap[ui.cursor]
 				}
 			} else if unitCountry == playerCountry, unit.canMove, playerType == .human {
 				return .action(.move(ui.selectedUnit, ui.cursor))
@@ -249,7 +220,7 @@ extension TACState {
 	private func squareAction(ui: inout UIState) -> InputReaction {
 		guard ui.selectedUnit != .none,
 			  canDisembark(unit: ui.selectedUnit, to: ui.cursor),
-			  self[country].type == .human
+			  player.type == .human
 		else { return .none }
 		return .action(.disembark(ui.selectedUnit, ui.cursor))
 	}
@@ -257,7 +228,7 @@ extension TACState {
 	private func triangleAction(ui: inout UIState) -> InputReaction {
 		guard ui.selectedUnit != .none,
 			  canResupply(unit: ui.selectedUnit),
-			  self[country].type == .human
+			  player.type == .human
 		else { return .none }
 
 		defer { ui.selectedUnit = .none }

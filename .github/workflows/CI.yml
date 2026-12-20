@@ -5,11 +5,19 @@ on:
 
 jobs:
   test:
-    name: Test COR package
+    name: Test packages and build PG
     runs-on: macos-27
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Test
+      - name: Test COR
         run: swift test --package-path COR
+      - name: Test GFX
+        run: swift test --package-path GFX
+      - name: Test SFX
+        run: swift test --package-path SFX
+      - name: Test PG logic
+        run: xcodebuild -project PG.xcodeproj -scheme PGTests -destination 'platform=macOS' test
+      - name: Build PG
+        run: xcodebuild build -scheme PG -configuration Release -destination 'platform=macOS'

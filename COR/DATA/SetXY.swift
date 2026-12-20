@@ -115,3 +115,11 @@ public extension SetXY {
 		return result
 	}
 }
+
+extension SetXY {
+	var rows: [UInt64] { Array(storage) }
+
+	init(rows: [UInt64]) {
+		storage = .init(head: rows, tail: 0)
+	}
+}
