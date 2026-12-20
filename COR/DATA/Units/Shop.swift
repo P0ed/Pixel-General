@@ -47,6 +47,7 @@ public extension Shop {
 			art1,
 			art2,
 			art3,
+			art4,
 
 			aa1,
 			aa2,
@@ -82,7 +83,7 @@ public extension Shop {
 			[fpv1],
 			[recon1, ifv1, ifv2, ifv3],
 			[tank1, tank2, tank3, tank4],
-			[art1, art2],
+			[art1, art2, art4],
 			[aa1, aa2, aa3, aa4],
 			[air1, air2, air3, air4],
 		]

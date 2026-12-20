@@ -188,6 +188,10 @@ extension Shop {
 		}
 	}
 
+	var art4: Unit? {
+		country.team == .axis ? Unit(model: .rch155, country: country) : nil
+	}
+
 	var air1: Unit? {
 		switch country.team {
 		case .axis: Unit(model: .skeldar, country: country)

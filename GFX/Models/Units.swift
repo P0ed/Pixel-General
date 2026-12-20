@@ -60,7 +60,7 @@ public enum Units {
 			case .ifv: [.strf90, .m2A2, .bmp2, .marder, .cv9035, .kf41]
 			case .supply: [.manKat1, .m35, .ural4320]
 			case .towedArtillery: [.fh70, .m777, .d30, .m198, .d20]
-			case .selfPropelledArtillery: [.pzh2000, .m109, .akatsiya]
+			case .selfPropelledArtillery: [.pzh2000, .m109, .akatsiya, .rch155]
 			case .rocketArtillery: [.m270, .m142, .bm21]
 			case .towedAA: [.boforsL70, .m167, .zu23]
 			case .selfPropelledAA: [.lvkv90, .m163, .tunguska, .gepard]
@@ -95,7 +95,7 @@ public enum Units {
 			 btr80, bmp2, mtLb
 		case manKat1, m35, ural4320
 		case fh70, m777, d30, m198, d20
-		case pzh2000, m109, akatsiya
+		case pzh2000, m109, akatsiya, rch155
 		case m270, m142, bm21
 		case boforsL70, m167, zu23
 		case lvkv90, m163, tunguska, gepard
@@ -147,6 +147,7 @@ public enum Units {
 			case .m198: "M198"
 			case .d20: "D-20"
 			case .pzh2000: "PzH 2000"
+			case .rch155: "RCH 155"
 			case .m109: "M109A7"
 			case .akatsiya: "2S3 Akatsiya"
 			case .m270: "M270 MARS"
@@ -236,6 +237,7 @@ public enum Units {
 			case .m198: Units.m198
 			case .d20: Units.d20
 			case .pzh2000: Units.pzh2000
+			case .rch155: Units.rch155
 			case .m109: Units.m109
 			case .akatsiya: Units.akatsiya
 			case .m270: Units.m270

@@ -177,6 +177,7 @@ public extension UnitStats {
 		case .kf41: .kf41
 		case .cv9035: .cv9035
 		case .pzh: .pzh
+		case .rch155: .rch155
 		case .mars: .mars
 		case .leo1a5: .leo1a5
 		case .leo2a4: .leo2a4

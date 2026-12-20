@@ -145,6 +145,20 @@ extension UnitStats {
 		airDef: 5,
 		cost: 330
 	)
+	static let rch155 = UnitStats(
+		type: .wheelArt,
+		tier: 2,
+		mov: 7,
+		rng: 3,
+		ammo: 5,
+		ini: 5,
+		softAtk: 11,
+		hardAtk: 7,
+		navAtk: 6,
+		groundDef: 6,
+		airDef: 5,
+		cost: 390
+	)
 	static let mars = UnitStats(
 		type: .trackArt,
 		tier: 1,

@@ -54,6 +54,7 @@ extension Unit {
 		case .art105: .d30
 		case .sp105: .akatsiya
 		case .pzh: .pzh2000
+		case .rch155: .rch155
 		case .m109: .m109
 		case .mars: .m270
 		case .m147: .m142

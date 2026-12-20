@@ -101,6 +101,7 @@ extension Unit {
 		case .m147: "M142 HIMARS"
 		case .mars: "MARS"
 		case .pzh: "PzH 2000"
+		case .rch155: "RCH 155"
 
 		// Anti-air
 		case .bofors: equipmentName(european: "40mm L/70", american: "M167 VADS", soviet: "ZU-23-2")

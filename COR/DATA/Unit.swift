@@ -352,4 +352,6 @@ public extension UnitType {
 	// Soviet
 	case militia, speznas, brdm2, mtLb, bmp, t55, t72, t90m, art105, sp105, neva, s300,
 		 tunguska, mi8, mi24, orlan, mig29, su57, su25, su27
+
+	case rch155
 }
