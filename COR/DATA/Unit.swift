@@ -336,21 +336,23 @@ public extension UnitType {
 
 @frozen public enum UnitModel: UInt8, Hashable {
 	case none
-	// Common
-	case truck, regular, engineer, fpv, art155, cargo, destroyer, cruiser
 	// Allies
-	case ranger, delta, m2A2, m113,
-		 m48, m1A1, m1A2, m777, m109, m147,
-		 patriot, mh6, f16, f35, mq9
+	case m35, riflemen, ranger, combatEngineers, delta, alliedFPV,
+		 m2A2, m113, m48, m1A1, m1A2, m198, m777, m109, m147,
+		 m167, patriot, mh6, f16, f35, mq9,
+		 bobHope, arleighBurke, ticonderoga
 	// Axis
-	case ksk, p1sun, fennek, boxer, marder, cv9035, strf90, kf41,
-		 pzh, rch155, mars,
+	case manKat1, jaeger, pioneers, ksk, p1sun,
+		 fennek, boxer, marder, cv9035, strf90, kf41,
+		 fh70, pzh, rch155, mars,
 		 leo1a5, leo2a4, leo2a7, strv122, kf51,
 		 bofors, nasams, lvkv90,
-		 skeldar, skeldarm, nh90, gripen
+		 skeldar, skeldarm, nh90, gripen,
+		 karelDoorman, type45, deZevenProvincien
 	// Soviet
-	case militia, speznas, brdm2, mtLb, bmp,
-		 t55, t72, t90m, art105, sp105,
-		 neva, s300, tunguska,
-		 mi8, mi24, orlan, mig29, su57, su25, su27
+	case ural4320, militia, motorRifles, sappers, speznas, sovietFPV,
+		 brdm2, mtLb, bmp, t55, t72, t90m, art105, d20, sp105,
+		 zu23, neva, s300, tunguska,
+		 mi8, mi24, orlan, mig29, su57, su25, su27,
+		 ropucha, sovremenny, slava
 }

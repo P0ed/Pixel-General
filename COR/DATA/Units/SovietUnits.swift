@@ -30,21 +30,6 @@ extension UnitStats {
 		traits: .elite,
 		cost: 180
 	)
-	static let fpv = UnitStats(
-		type: .inf,
-		tier: 2,
-		mov: 3,
-		rng: 4,
-		ammo: 4,
-		ini: 5,
-		softAtk: 8,
-		hardAtk: 11,
-		navAtk: 5,
-		groundDef: 6,
-		airDef: 5,
-		traits: [.noRetaliation],
-		cost: 249
-	)
 
 	// MARK: IFV
 	static let brdm2 = UnitStats(

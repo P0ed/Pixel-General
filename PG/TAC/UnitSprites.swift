@@ -34,22 +34,21 @@ extension Unit {
 		return .vehicle(vehicle, mirrored: country.team != .axis)
 	}
 
-	/// Named platforms have their own geometry. Common equipment uses the faction's variant.
 	var vehicle: Units.Shape? {
 		switch model {
 		case .none: nil
-		case .truck: Units.Kind.supply.variant(for: artFaction)
+		case .manKat1: .manKat1
+		case .m35: .m35
+		case .ural4320: .ural4320
 
-		case .regular, .ranger, .militia: .rifleman
-		case .engineer: .engineer
+		case .jaeger, .riflemen, .motorRifles, .ranger, .militia: .rifleman
+		case .pioneers, .combatEngineers, .sappers: .engineer
 		case .delta, .ksk, .speznas: .special
-		case .fpv, .p1sun: .fpv
+		case .alliedFPV, .sovietFPV, .p1sun: .fpv
 
-		case .art155: switch country.team {
-		case .soviet: .d20
-		case .allies: .m198
-		default: .fh70
-		}
+		case .fh70: .fh70
+		case .m198: .m198
+		case .d20: .d20
 		case .m777: .m777
 		case .art105: .d30
 		case .sp105: .akatsiya
@@ -63,7 +62,9 @@ extension Unit {
 		case .nasams: .nasams
 		case .neva: .neva
 		case .s300: .s300
-		case .bofors: Units.Kind.towedAA.variant(for: artFaction)
+		case .bofors: .boforsL70
+		case .m167: .m167
+		case .zu23: .zu23
 		case .lvkv90: .lvkv90
 		case .tunguska: .tunguska
 
@@ -107,17 +108,15 @@ extension Unit {
 		case .su25: .su25
 		case .su27: .su27
 
-		case .cargo: Units.Kind.cargo.variant(for: artFaction)
-		case .destroyer: Units.Kind.destroyer.variant(for: artFaction)
-		case .cruiser: Units.Kind.cruiser.variant(for: artFaction)
-		}
-	}
-
-	private var artFaction: Units.Faction {
-		switch country.team {
-		case .allies: .american
-		case .soviet: .soviet
-		case .axis, .none: .european
+		case .karelDoorman: .karelDoorman
+		case .bobHope: .bobHope
+		case .ropucha: .ropucha
+		case .type45: .type45
+		case .arleighBurke: .arleighBurke
+		case .sovremenny: .sovremenny
+		case .deZevenProvincien: .deZevenProvincien
+		case .ticonderoga: .ticonderoga
+		case .slava: .slava
 		}
 	}
 }

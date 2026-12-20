@@ -35,9 +35,8 @@ public extension Traits {
 	static var slow: Self			{ .init(rawValue: 1 << 0x8) }
 }
 
-public extension UnitStats {
+private extension UnitStats {
 
-	// MARK: Common
 	static let truck = UnitStats(
 		type: .supply,
 		mov: 8,
@@ -46,7 +45,7 @@ public extension UnitStats {
 		traits: .transport,
 		cost: 80
 	)
-	static let regular = UnitStats(
+	static let lineInfantry = UnitStats(
 		type: .inf,
 		tier: 1,
 		mov: 3,
@@ -76,7 +75,7 @@ public extension UnitStats {
 		traits: .engineer,
 		cost: 220
 	)
-	static let art155 = UnitStats(
+	static let towedArtillery = UnitStats(
 		type: .art,
 		tier: 1,
 		mov: 2,
@@ -89,6 +88,35 @@ public extension UnitStats {
 		groundDef: 5,
 		airDef: 4,
 		cost: 150
+	)
+	static let fpvOperator = UnitStats(
+		type: .inf,
+		tier: 2,
+		mov: 3,
+		rng: 4,
+		ammo: 4,
+		ini: 5,
+		softAtk: 8,
+		hardAtk: 11,
+		navAtk: 5,
+		groundDef: 6,
+		airDef: 5,
+		traits: [.noRetaliation],
+		cost: 249
+	)
+	static let towedAA = UnitStats(
+		type: .aa,
+		mov: 2,
+		rng: 1,
+		ammo: 6,
+		ini: 6,
+		softAtk: 7,
+		hardAtk: 7,
+		airAtk: 11,
+		navAtk: 3,
+		groundDef: 6,
+		airDef: 7,
+		cost: 193
 	)
 	static let cargo = UnitStats(
 		type: .cargo,
@@ -140,15 +168,15 @@ public extension UnitStats {
 		switch UnitModel(rawValue: UInt8(i)) {
 		case nil, .none?: .init()
 
-		// Common
-		case .truck: .truck
-		case .regular: .regular
-		case .engineer: .engineer
-		case .fpv: .fpv
-		case .art155: .art155
-		case .cargo: .cargo
-		case .destroyer: .destroyer
-		case .cruiser: .cruiser
+		case .manKat1, .m35, .ural4320: .truck
+		case .jaeger, .riflemen, .motorRifles: .lineInfantry
+		case .pioneers, .combatEngineers, .sappers: .engineer
+		case .alliedFPV, .sovietFPV: .fpvOperator
+		case .fh70, .m198, .d20: .towedArtillery
+		case .bofors, .m167, .zu23: .towedAA
+		case .karelDoorman, .bobHope, .ropucha: .cargo
+		case .type45, .arleighBurke, .sovremenny: .destroyer
+		case .deZevenProvincien, .ticonderoga, .slava: .cruiser
 
 		// Allies
 		case .ranger: .ranger
@@ -183,7 +211,6 @@ public extension UnitStats {
 		case .leo2a4: .leo2a4
 		case .leo2a7, .strv122: .leo2a7
 		case .kf51: .kf51
-		case .bofors: .bofors
 		case .nasams: .nasams
 		case .lvkv90: .lvkv90
 		case .skeldar: .skeldar

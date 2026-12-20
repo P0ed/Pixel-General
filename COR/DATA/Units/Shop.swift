@@ -27,11 +27,12 @@ public extension Shop {
 
 	var units: [Unit] {
 		let offers: [Unit?] = [
-			Unit(model: .truck, country: country),
+			supply,
 
 			inf1,
 			inf2,
 			inf3,
+			inf4,
 			fpv1,
 
 			recon1,
@@ -79,7 +80,7 @@ public extension Shop {
 
 	private var families: [[Unit?]] {
 		[
-			[inf1, inf2, inf3],
+			[inf1, inf2, inf3, inf4],
 			[fpv1],
 			[recon1, ifv1, ifv2, ifv3],
 			[tank1, tank2, tank3, tank4],

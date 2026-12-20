@@ -13,7 +13,7 @@ struct TacticalAITests {
 			Player(country: .nor, type: .ai, prestige: .poor),
 			Player(country: .usa, type: .ai, prestige: .poor),
 		]
-		var units = players.map { Unit(model: .regular, country: $0.country) }
+		var units = players.compactMap { Shop(country: $0.country).inf1 }
 		units.modifyEach { u in u.reset() }
 		var sim = TACState(
 			map: consume map,
@@ -90,7 +90,7 @@ struct TacticalAITests {
 			Player(country: .ger, type: .ai, prestige: .poor),
 			Player(country: .usa, type: .ai, prestige: .poor),
 		]
-		var ground = Unit(model: .regular, country: .ger)
+		var ground = Unit(model: .jaeger, country: .ger)
 		var air = Unit(model: .skeldar, country: .ger)
 		ground.reset(); air.reset()
 		ground.hp = 2; air.hp = 2
@@ -117,7 +117,7 @@ struct TacticalAITests {
 	@Test func globalAttackSelectionIsNotBoundToFirstAttacker() {
 		let sim = Self.duelSim(
 			units: [
-				Unit(model: .regular, country: .ger),	// weak
+				Unit(model: .jaeger, country: .ger),	// weak
 				Unit(model: .mars, country: .ger),		// strong
 				Unit(model: .militia, country: .usa),	// target
 			],
@@ -215,7 +215,7 @@ struct TacticalAITests {
 			cities: [(XY(0, 0), .ger), (enemyCity, .usa)],
 			units: []
 		)
-		var ground = Unit(model: .regular, country: .ger)
+		var ground = Unit(model: .jaeger, country: .ger)
 		ground.reset()
 		let uid = sim.spawn(ground, at: airfield)
 
@@ -235,7 +235,7 @@ struct TacticalAITests {
 	func aiProcessesMaximumSettlementTiles(mapType: MapType) {
 		let sim = Scenario(
 			players: [Player(country: .ger, type: .ai)],
-			units: [Unit(model: .regular, country: .ger)],
+			units: [Unit(model: .jaeger, country: .ger)],
 			cityLevel: 3,
 			seed: 7,
 			objective: .survive(.axis, day: 12), mapType: mapType
@@ -325,7 +325,7 @@ struct TacticalAITests {
 		map[goal] = .city
 		var sim = TACState(map: map, players: [Player(country: .ger), Player(country: .usa)],
 						   cities: [(home, .ger), (goal, .usa)], units: [])
-		var ship = Unit(model: .destroyer, country: .ger)
+		var ship = Unit(model: .type45, country: .ger)
 		ship.reset()
 		let id = sim.spawn(ship, at: XY(3, 2))
 		ship.country = .usa

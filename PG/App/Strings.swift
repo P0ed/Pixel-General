@@ -68,33 +68,34 @@ extension String {
 
 extension Unit {
 
-	private func equipmentName(european: String, american: String, soviet: String) -> String {
-		switch country.team {
-		case .allies: american
-		case .soviet: soviet
-		case .axis, .none: european
-		}
-	}
-
 	var typeDescription: String {
 		switch model {
 		case .none: ""
-		case .truck: equipmentName(european: "MAN KAT1", american: "M35", soviet: "Ural-4320")
+		case .manKat1: "MAN KAT1"
+		case .m35: "M35"
+		case .ural4320: "Ural-4320"
 
 		// Infantry
 		case .militia: "Militia"
-		case .regular: "Infantry"
+		case .jaeger: "Jaeger"
+		case .riflemen: "Riflemen"
+		case .motorRifles: "Motor Rifles"
 		case .ranger: "Rangers"
-		case .engineer: "Engineer"
+		case .pioneers: "Pioneers"
+		case .combatEngineers: "Combat Engineers"
+		case .sappers: "Sappers"
 		case .ksk: "KSK"
 		case .delta: "Delta Force"
 		case .speznas: "Speznas"
-		case .fpv: "FPV"
+		case .alliedFPV: "Allied FPV"
+		case .sovietFPV: "Soviet FPV"
 		case .p1sun: "P1SUN"
 
 		// Artillery
 		case .art105: "D-30"
-		case .art155: equipmentName(european: "FH70", american: "M198", soviet: "D-20")
+		case .fh70: "FH70"
+		case .m198: "M198"
+		case .d20: "D-20"
 		case .sp105: "Akatsiya"
 		case .m777: "M777"
 		case .m109: "M109A7"
@@ -104,7 +105,9 @@ extension Unit {
 		case .rch155: "RCH 155"
 
 		// Anti-air
-		case .bofors: equipmentName(european: "40mm L/70", american: "M167 VADS", soviet: "ZU-23-2")
+		case .bofors: "40mm L/70"
+		case .m167: "M167 VADS"
+		case .zu23: "ZU-23-2"
 		case .nasams: "NASAMS"
 		case .patriot: "Patriot"
 		case .neva: "Neva"
@@ -156,9 +159,15 @@ extension Unit {
 		case .su27: "Su-27"
 
 		// Naval
-		case .cargo: equipmentName(european: "Karel Doorman", american: "Bob Hope", soviet: "Ropucha")
-		case .destroyer: equipmentName(european: "Type 45", american: "Arleigh Burke", soviet: "Sovremenny")
-		case .cruiser: equipmentName(european: "De Zeven Provinciën", american: "Ticonderoga", soviet: "Slava")
+		case .karelDoorman: "Karel Doorman"
+		case .bobHope: "Bob Hope"
+		case .ropucha: "Ropucha"
+		case .type45: "Type 45"
+		case .arleighBurke: "Arleigh Burke"
+		case .sovremenny: "Sovremenny"
+		case .deZevenProvincien: "De Zeven Provinciën"
+		case .ticonderoga: "Ticonderoga"
+		case .slava: "Slava"
 		}
 	}
 }

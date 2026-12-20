@@ -76,7 +76,7 @@ struct RNGTests {
 	@Test func damagingLevelZeroUnitCanLevelUpAttacker() {
 		var sim = TACState.xs
 		var attacker = Unit(model: .mars, country: .ned)
-		var defender = Unit(model: .regular, country: .usa)
+		var defender = Unit(model: .riflemen, country: .usa)
 		attacker.reset()
 		defender.reset()
 		attacker.exp = 15
@@ -94,8 +94,8 @@ struct RNGTests {
 		var report = "Damage table:"
 		var sim = TACState.xs
 
-		var u0 = Unit(model: .regular, country: .ned)
-		var u1 = Unit(model: .regular, country: .usa)
+		var u0 = Unit(model: .jaeger, country: .ned)
+		var u1 = Unit(model: .riflemen, country: .usa)
 		u0.reset()
 		u1.reset()
 

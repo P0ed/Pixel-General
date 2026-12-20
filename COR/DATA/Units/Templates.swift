@@ -20,8 +20,8 @@ public extension [Unit] {
 	static func aux(_ country: Country, tier: UInt8 = 3, lvl: UInt8 = 0) -> [Unit] {
 		let shop = Shop(country: country, tier: tier)
 		let units: [Unit?] = [
-			Unit(model: .truck, country: country),
-			Unit(model: .truck, country: country),
+			shop.supply,
+			shop.supply,
 			shop.inf1,
 			shop.inf1,
 
@@ -47,22 +47,25 @@ public extension [Unit] {
 
 extension Shop {
 
-	var inf1: Unit? {
+	private func unit(axis: UnitModel, allies: UnitModel, soviet: UnitModel) -> Unit? {
 		switch country.team {
-		case .axis: Unit(model: .regular, country: country)
-		case .allies: Unit(model: .ranger, country: country)
-		case .soviet: Unit(model: .militia, country: country)
+		case .axis: Unit(model: axis, country: country)
+		case .allies: Unit(model: allies, country: country)
+		case .soviet: Unit(model: soviet, country: country)
 		case .none: nil
 		}
 	}
 
+	var supply: Unit? {
+		unit(axis: .manKat1, allies: .m35, soviet: .ural4320)
+	}
+
+	var inf1: Unit? {
+		unit(axis: .jaeger, allies: .ranger, soviet: .militia)
+	}
+
 	var inf2: Unit? {
-		switch country.team {
-		case .axis: Unit(model: .engineer, country: country)
-		case .allies: Unit(model: .engineer, country: country)
-		case .soviet: Unit(model: .regular, country: country)
-		case .none: nil
-		}
+		unit(axis: .pioneers, allies: .combatEngineers, soviet: .motorRifles)
 	}
 
 	var inf3: Unit? {
@@ -74,12 +77,16 @@ extension Shop {
 		}
 	}
 
-	var fpv1: Unit? {
+	var inf4: Unit? {
 		switch country.team {
-		case .axis: Unit(model: .p1sun, country: country)
-		case .soviet: Unit(model: .fpv, country: country)
+		case .allies: Unit(model: .riflemen, country: country)
+		case .soviet: Unit(model: .sappers, country: country)
 		default: nil
 		}
+	}
+
+	var fpv1: Unit? {
+		unit(axis: .p1sun, allies: .alliedFPV, soviet: .sovietFPV)
 	}
 
 	var recon1: Unit? {
@@ -162,21 +169,11 @@ extension Shop {
 	}
 
 	var art1: Unit? {
-		switch country.team {
-		case .axis: Unit(model: .art155, country: country)
-		case .allies: Unit(model: .m777, country: country)
-		case .soviet: Unit(model: .art105, country: country)
-		case .none: nil
-		}
+		unit(axis: .fh70, allies: .m777, soviet: .art105)
 	}
 
 	var art2: Unit? {
-		switch country.team {
-		case .axis: Unit(model: .pzh, country: country)
-		case .allies: Unit(model: .m109, country: country)
-		case .soviet: Unit(model: .art155, country: country)
-		case .none: nil
-		}
+		unit(axis: .pzh, allies: .m109, soviet: .d20)
 	}
 
 	var art3: Unit? {
@@ -189,7 +186,11 @@ extension Shop {
 	}
 
 	var art4: Unit? {
-		country.team == .axis ? Unit(model: .rch155, country: country) : nil
+		switch country.team {
+		case .axis: Unit(model: .rch155, country: country)
+		case .allies: Unit(model: .m198, country: country)
+		default: nil
+		}
 	}
 
 	var air1: Unit? {
@@ -229,10 +230,7 @@ extension Shop {
 	}
 
 	var aa1: Unit? {
-		switch country.team {
-		case .axis, .allies, .soviet: Unit(model: .bofors, country: country)
-		case .none: nil
-		}
+		unit(axis: .bofors, allies: .m167, soviet: .zu23)
 	}
 
 	var aa2: Unit? {
@@ -263,14 +261,14 @@ extension Shop {
 	}
 
 	var nav1: Unit? {
-		Unit(model: .cargo, country: country)
+		unit(axis: .karelDoorman, allies: .bobHope, soviet: .ropucha)
 	}
 
 	var nav2: Unit? {
-		Unit(model: .destroyer, country: country)
+		unit(axis: .type45, allies: .arleighBurke, soviet: .sovremenny)
 	}
 
 	var nav3: Unit? {
-		Unit(model: .cruiser, country: country)
+		unit(axis: .deZevenProvincien, allies: .ticonderoga, soviet: .slava)
 	}
 }

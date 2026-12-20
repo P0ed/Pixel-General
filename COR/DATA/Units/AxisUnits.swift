@@ -235,20 +235,6 @@ extension UnitStats {
 	)
 
 	// MARK: AA
-	static let bofors = UnitStats(
-		type: .aa,
-		mov: 2,
-		rng: 1,
-		ammo: 6,
-		ini: 6,
-		softAtk: 7,
-		hardAtk: 7,
-		airAtk: 11,
-		navAtk: 3,
-		groundDef: 6,
-		airDef: 7,
-		cost: 193
-	)
 	static let nasams = UnitStats(
 		type: .wheelAA,
 		tier: 2,

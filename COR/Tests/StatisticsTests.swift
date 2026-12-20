@@ -24,7 +24,7 @@ struct StatisticsTests {
 
 	@Test func retaliationCreditsTheDefender() {
 		var sim = TACState.xs
-		let src = sim.spawn(unit(.regular, .ned, hp: 1), at: XY(1, 1))
+		let src = sim.spawn(unit(.jaeger, .ned, hp: 1), at: XY(1, 1))
 		let dst = sim.spawn(unit(.m1A2, .usa), at: XY(2, 1))
 		sim.refreshVision()
 		_ = sim.reduce(.attack(src, dst))
@@ -39,9 +39,9 @@ struct StatisticsTests {
 	@Test(arguments: [false, true])
 	func cargoLossCountsSeparatelyWithoutExtraReward(transportDies: Bool) {
 		var sim = TACState.xs
-		let truck = sim.spawn(unit(.truck, .ned, hp: transportDies ? 1 : 15), at: XY(1, 1))
-		let cargo = sim.spawn(unit(.regular, .ned, hp: transportDies ? 15 : 1), at: XY(1, 2))
-		let enemy = sim.spawn(unit(.regular, .usa), at: XY(2, 1))
+		let truck = sim.spawn(unit(.manKat1, .ned, hp: transportDies ? 1 : 15), at: XY(1, 1))
+		let cargo = sim.spawn(unit(.jaeger, .ned, hp: transportDies ? 15 : 1), at: XY(1, 2))
+		let enemy = sim.spawn(unit(.riflemen, .usa), at: XY(2, 1))
 		_ = sim.reduce(.embark(cargo, truck))
 		var events: [Event] = []
 		sim.fire(src: enemy, dst: truck, defMod: 0, into: &events)
@@ -60,14 +60,14 @@ struct StatisticsTests {
 		sim.map[city] = .city
 		sim.control[city] = .usa
 		sim.indexSettlements()
-		let occupier = sim.spawn(unit(.regular, .ned), at: city)
+		let occupier = sim.spawn(unit(.jaeger, .ned), at: city)
 		_ = sim.reduce(.end)
 		_ = sim.reduce(.end)
 		#expect(sim.statistics[0] == Statistics(cityTilesTaken: 1, prestigeEarned: 48))
 		#expect(sim.statistics[1] == Statistics(prestigeEarned: 24))
 
 		sim.place(occupier, at: XY(5, 6))
-		sim.spawn(unit(.regular, .usa), at: city)
+		sim.spawn(unit(.riflemen, .usa), at: city)
 		_ = sim.reduce(.end)
 		#expect(sim.statistics[0].cityTilesTaken == 1)
 		#expect(sim.statistics[1].cityTilesTaken == 1)
@@ -75,7 +75,7 @@ struct StatisticsTests {
 
 	@Test func prestigeCountsOnlyActualChanges() {
 		var sim = TACState.xs
-		let id = sim.spawn(unit(.regular, .ned, hp: 1), at: XY(0, 0))
+		let id = sim.spawn(unit(.jaeger, .ned, hp: 1), at: XY(0, 0))
 		sim.player.prestige = 1
 		_ = sim.reduce(.resupply(id))
 		#expect(sim.player.prestige == 0)

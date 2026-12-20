@@ -13,9 +13,9 @@ struct MapGenerationTests {
 		let cities = (home + west + [east]).map { ($0, Country.ger) } + [(spawn, .usa)]
 		for (xy, _) in cities { map[xy] = .city }
 		map[sea] = .sea
-		var core = Unit(model: .regular, country: .ger)
+		var core = Unit(model: .jaeger, country: .ger)
 		core.reset()
-		var ship = Unit(model: .destroyer, country: .ger).aux
+		var ship = Unit(model: .type45, country: .ger).aux
 		ship.reset()
 		let sim = TACState(
 			map: map, players: [Player(country: .ger)], cities: cities,
@@ -34,7 +34,7 @@ struct MapGenerationTests {
 		let home = XY(8, 8)
 		var map = Map<64, Terrain>(zero: .field)
 		map[home] = .city
-		var core = Unit(model: .regular, country: .ger)
+		var core = Unit(model: .jaeger, country: .ger)
 		core.reset()
 		let sim = TACState(
 			map: map, players: [Player(country: .ger)], cities: [(home, .ger)],
@@ -72,7 +72,7 @@ struct MapGenerationTests {
 		let spawns: [4 of XY?] = [corners[2], corners[0], corners[3], corners[1]]
 		for seed in [0, 1, 3, 4] {
 			let scenario = Scenario(
-				players: players, units: players.map { Unit(model: .regular, country: $0.country) },
+				players: players, units: players.compactMap { Shop(country: $0.country).inf1 },
 				spawns: spawns, seed: seed, symmetry: symmetry, mapType: mapType
 			)
 			let sim = scenario.makeSim()
