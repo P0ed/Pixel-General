@@ -53,3 +53,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 		_ = sounds
 	}
 }
+
+@MainActor
+func saveGame() {
+	UserDefaults.standard.save(game)
+}

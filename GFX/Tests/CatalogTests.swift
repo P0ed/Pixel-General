@@ -75,8 +75,8 @@ struct CatalogTests {
 		let port = Renderer.building.render(Settlements.port.rotated(turn))
 		let footprint = Renderer.tile.fill(Tiles.footprint)
 		#expect(zip(port.alpha, footprint.alpha).allSatisfy { $0 == 0 || $1 > 0 })
-		for x in 17...31 {
-			let mouth = Volume.center + turn.apply(V3(Float(x) - Volume.center.x, 23, 0))
+		for y in 7...46 {
+			let mouth = Volume.center + turn.apply(V3(-3, Float(y) - Volume.center.y, 0))
 			let pixel = Canvas.tile.project(mouth)
 			#expect(water[Int(pixel.x), Int(pixel.y)].alpha == 255)
 			#expect(port[Int(pixel.x), Int(pixel.y)].alpha == 0)
@@ -97,12 +97,12 @@ struct CatalogTests {
 	}
 
 	@Test(arguments: Tiles.Variant.allCases)
-	func trenchExitsReachTheEdgeMidpoints(variant: Tiles.Variant) {
-		let exits: Set<Direction> = switch variant {
-		case .first: [.yMinus, .yPlus]
-		case .second: [.xMinus, .xPlus]
-		case .third: [.xMinus, .yMinus]
-		case .fourth: [.xPlus, .yPlus]
+	func trenchExitsMatchLayout(variant: Tiles.Variant) {
+		let exits: [Direction: Int] = switch variant {
+		case .first: [.yMinus: 5, .xMinus: 5]
+		case .second: [.xMinus: 6, .xPlus: 6, .yPlus: 5]
+		case .third: [.yMinus: 5, .yPlus: 5]
+		case .fourth: [.xMinus: 5, .xPlus: 5, .yPlus: 5]
 		}
 		let model = Settlements.fort(variant: variant)
 		let bitmap = Renderer.decal.render(model)
@@ -117,10 +117,11 @@ struct CatalogTests {
 					let along = (alongX ? ray.x : ray.y) - ray.z
 					let across = (alongX ? ray.y : ray.x) - ray.z
 					let fromEnd = direction == .xPlus || direction == .yPlus ? side - along : along
-					guard (0 ..< 1).contains(fromEnd), abs(across - side / 2) < 0.5 else { continue }
+					let center = (Float(exits[direction] ?? 5) + 0.5) * side / 11
+					guard (1 ..< 3).contains(fromEnd), abs(across - center) < 0.6 else { continue }
 					let pixel = bitmap[x, y]
-					#expect(pixel.alpha == (exits.contains(direction) ? 255 : 0))
-					if exits.contains(direction) { #expect(pixel.gray == 99) }
+					#expect(pixel.alpha == (exits[direction] != nil ? 255 : 0))
+					if exits[direction] != nil { #expect(pixel.gray == 99) }
 					edgePixels += 1
 				}
 			}

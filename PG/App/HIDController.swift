@@ -17,8 +17,8 @@ extension InputModifiers {
 @MainActor
 final class HIDController {
 	private var lifetime: Any?
-	var send: (Input) -> Void = ø
-	var up: (Input) -> Void = ø
+	var send: (Input) -> Void = { _ in }
+	var up: (Input) -> Void = { _ in }
 	private var modifiers: InputModifiers = []
 	private var usedModifiers: InputModifiers = []
 

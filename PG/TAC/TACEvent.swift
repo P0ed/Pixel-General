@@ -11,14 +11,7 @@ extension TacticalNodes {
 		case let .fire(src, dst, dmg, hp): await processFire(src: src, dst: dst, dmg: dmg, hp: hp, state: state)
 		case let .update(id): update(id, state)
 		case .ruggedDefence: sounds.play(.ruggedDefence)
-		case .end: view.present(TACScene(menus: game.resultsMenus(abandoned: false)))
-		}
-	}
-
-	func present(_ intent: PresentationIntent, _ state: borrowing TACState, _ ui: borrowing UIState) {
-		switch intent {
-		case .shop: processShop(state, ui)
-		case .menu: processMenu(state)
+		case .finished: view.present(TACScene(results: true))
 		}
 	}
 }
@@ -116,24 +109,5 @@ private extension TacticalNodes {
 		} else {
 			removeUnit(id)
 		}
-	}
-
-	func processShop(_ state: borrowing TACState, _ ui: borrowing UIState) {
-		guard state.map[ui.cursor].isSettlement,
-			  state.control[ui.cursor] == state.country,
-			  state.unitAt(ui.cursor) == nil
-		else { return }
-
-		let xy = ui.cursor
-		scene?.showMenu(.shop(
-			units: state.shopUnits(at: xy),
-			auxiliary: state.shopUnits(at: xy, aux: true),
-			auxiliaryOnly: state.map[xy] == .port,
-			prestige: state.player.prestige,
-			purchase: { [weak scene] index, aux, stack in
-				scene?.react(.action(.purchase(index, xy, aux: aux)))
-				stack = []
-			}
-		))
 	}
 }

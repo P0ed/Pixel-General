@@ -1,16 +1,13 @@
 extension TACState {
 
 	public func canEmbark(unit: UID, transport: UID) -> Bool {
+		guard canAct(unit), canAct(transport) else { return false }
 		let u = units[unit]
 		let up = position[unit.index]
 		let t = units[transport]
 		let tp = position[transport.index]
 
-		return u.country == country
-		&& t.country == country
-		&& (u.transportable || t.type == .cargo && u.isLand)
-		&& t[.transport]
-		&& (!t.isAir || u[.elite])
+		return t.canCarry(u)
 		&& u.canMove
 		&& cargo[unit] == .none
 		&& cargo[transport] == .none
@@ -25,14 +22,12 @@ extension TACState {
 		cargo[unit.index] = transport
 		vacate(unit)
 		position[unit.index] = tp
-		var path = CArray<16, XY>(head: p, tail: .zero)
-		path.add(tp)
-		events.append(.move(unit, Path(count: path.count, path: path.mem)))
+		events.append(.move(unit, Path(from: p, to: tp)))
 	}
 
 	public func canDisembark(unit: UID, to xy: XY) -> Bool {
 		map.contains(xy)
-		&& units[unit].country == country
+		&& canAct(unit)
 		&& units[unit][.transport] && cargo[unit.index] != .none
 		&& position[unit.index].manhattanDistance(to: xy) == 1
 		&& unitsMap[xy] == .none
@@ -50,8 +45,13 @@ extension TACState {
 		units[idx].ent = 0
 		if !units[idx].canAttackAfterMove { units[idx].ap = 0 }
 		vision[playerIndex].formUnion(vision(for: idx.uid))
-		var path = CArray<16, XY>(head: from, tail: .zero)
-		path.add(xy)
-		events.append(.move(idx.uid, Path(count: path.count, path: path.mem)))
+		events.append(.move(idx.uid, Path(from: from, to: xy)))
+	}
+}
+
+extension Unit {
+	func canCarry(_ unit: Unit) -> Bool {
+		self[.transport] && country == unit.country && (!isAir || unit[.elite])
+			&& (unit.transportable || type == .cargo && unit.isLand)
 	}
 }

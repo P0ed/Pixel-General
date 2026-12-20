@@ -28,7 +28,7 @@ extension TACState {
 			resupply(unit: i.uid, sources: sources, endOfTurn: true, into: &events)
 		}
 
-		guard nextTurn() else { return events.append(.end) }
+		if !nextTurn() { result = winningTeam.map(BattleResult.victory) ?? .draw }
 	}
 
 	private mutating func nextTurn() -> Bool {
@@ -45,6 +45,11 @@ extension TACState {
 	}
 
 	public var winner: Team? {
+		if case .victory(let team) = result { return team }
+		return nil
+	}
+
+	var winningTeam: Team? {
 		let teams = aliveTeams
 		return switch objective {
 		case .none:

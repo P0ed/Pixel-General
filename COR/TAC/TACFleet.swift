@@ -1,12 +1,15 @@
 extension AI {
+	final class CoastCache {
+		var coast: Coast?
+	}
 
 	final class Coast {
-		let land: Map<64, Int>
-		let sea: Map<64, Int>
+		let land: BattleMap<Int>
+		let sea: BattleMap<Int>
 		private let islandsBySea: [Int: Set<Int>]
 		let shores: [(water: XY, beach: XY)]
 
-		init(_ map: borrowing Map<64, Terrain>) {
+		init(_ map: borrowing BattleMap<Terrain>) {
 			land = Self.regions(map) { !$0.isSea }
 			sea = Self.regions(map) { $0.isSea || $0 == .port }
 			var shores = [(XY, XY)]()
@@ -21,8 +24,8 @@ extension AI {
 			islandsBySea = islands
 		}
 
-		private static func regions(_ map: borrowing Map<64, Terrain>, includes: (Terrain) -> Bool) -> Map<64, Int> {
-			var result = Map<64, Int>(zero: 0)
+		private static func regions(_ map: borrowing BattleMap<Terrain>, includes: (Terrain) -> Bool) -> BattleMap<Int> {
+			var result = BattleMap<Int>(zero: 0)
 			var region = 0
 			var queue = [XY]()
 			for start in map.indices where result[start] == 0 && includes(map[start]) {
@@ -170,5 +173,60 @@ extension TACState {
 			ai.passenger[ship.index] = passenger
 			ai.rendezvous[passenger] = true
 		}
+	}
+}
+
+extension TACState {
+	func disembark(_ ai: borrowing AI.Plan) -> Action? {
+		var bestTransport: UID = .none
+		var bestTile = XY.zero
+		var bestScore = Int.min
+
+		ai.roster.forEach { _, transport in
+			let cargoID = cargo[transport.index]
+			guard cargoID != .none, !offMap(unit: transport), units[transport][.transport] else { return }
+			let goal = ai.target[cargoID.index]
+			let close = position[transport].stepDistance(to: goal) <= 7
+			let n4 = position[transport].n4
+			for i in n4.indices where canDisembark(unit: transport, to: n4[i]) {
+				let xy = n4[i]
+				let capture = map[xy] == .city && control[xy].team != country.team
+				if units[transport].type == .cargo, let coast = ai.coast {
+					guard coast.land[xy] == coast.land[goal], map[xy].moveCost(units[cargoID]) <= units[cargoID].mov else { continue }
+				} else if !close && !capture { continue }
+				var score = -xy.stepDistance(to: goal) * 20
+				if capture { score += 5_000 }
+				score += movementTileScore(xy, for: cargoID, toward: goal, ai: ai)
+				if score > bestScore {
+					bestScore = score
+					bestTransport = transport
+					bestTile = xy
+				}
+			}
+		}
+		return bestTransport == .none ? nil : .disembark(bestTransport, bestTile)
+	}
+
+	func embark(_ ai: borrowing AI.Plan) -> Action? {
+		for i in ai.order.indices {
+			let uid = ai.order[i]
+			let u = units[uid]
+			let passenger = ai.passenger[uid.index]
+			if passenger != .none, canEmbark(unit: passenger, transport: uid) {
+				return .embark(passenger, uid)
+			}
+			guard !ai.rendezvous[uid], !offMap(unit: uid), u.transportable, u.canMove, cargo[uid] == .none else { continue }
+			let goal = ai.target[uid.index]
+			guard position[uid].stepDistance(to: goal) >= Int(u.mov) * 6 + 5 else { continue }
+			let n4 = position[uid].n4
+			for k in n4.indices {
+				let transport = unitsMap[n4[k]]
+				guard transport != .none, units[transport].type != .cargo,
+					  canEmbark(unit: uid, transport: transport) else { continue }
+				if units[transport].isLand, let coast = ai.coast, coast.land[position[uid]] != coast.land[goal] { continue }
+				return .embark(uid, transport)
+			}
+		}
+		return nil
 	}
 }

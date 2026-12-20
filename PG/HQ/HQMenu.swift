@@ -30,40 +30,16 @@ extension Game {
 			← Settings                                       Exit Game →
 			""",
 			leftButtons: [
-				.push(icon: .unitRoster, status: "Units", menu: { game.hq.menu() }),
-				.push(icon: .battleFlag, status: "New scenario", menu: { game.hq.scenarioMenu() }),
+				.init(.unitRoster, "Units", .open(.roster)),
+				.init(.battleFlag, "New scenario", .open(.scenario)),
 				.help,
 				.prefs,
 			],
 			rightButtons: [
-				.pop(icon: .foldedMap, status: "Map"),
-				.confirm(icon: .plus, status: "New game", menu: { game.newGameMenu }),
+				.init(.foldedMap, "Map", .close),
+				.init(.plus, "New game", .open(.confirmation(.open(.newGame)))),
 				.load,
-				.confirm(icon: .exitGame, status: "Exit game", update: { _ in
-					saveGame()
-					exit(EXIT_SUCCESS)
-				}),
-			]
-		)
-	}
-
-	private var newGameMenu: Menu {
-		let countries = Country.playable
-		return Menu(
-			items: countries.map { country in .init(icon: country.flag, status: "\(country)") },
-			rightButtons: [
-				MenuButton(icon: .confirm, status: .init(text: "Select")) { stack, _ in
-					let index = stack.top.cursor
-					guard countries.indices.contains(index) else { return }
-					game.hq = .new(country: countries[index])
-					game.tac = .empty
-					saveGame()
-					stack = []
-					view.present(TACScene())
-				},
-				.space,
-				.space,
-				.space,
+				.init(.exitGame, "Exit game", .open(.confirmation(.exit))),
 			]
 		)
 	}
@@ -71,100 +47,50 @@ extension Game {
 
 @MainActor
 extension HQState {
-
-	func menu(cursor: Int = 0) -> Menu {
-		Menu(
-			items: units.indices.map { slot in
-				let unit = units[slot]
-				let text = unit.alive ? unit.status() : "Purchase unit"
-				let status = Status(text: "Prestige: \(player.prestige)\n" + text)
-				return MenuItem(icon: unit.alive ? unit.image : .plus, status: status)
+	func rosterMenu(_ slot: Int) -> Menu {
+		let unit = units[slot]
+		let move: MenuScreen = unit.alive ? .swap(slot) : .shop(.roster(slot))
+		let upgrade: MenuCommand = Shop(country: country).upgrades(for: unit).isEmpty ? .none : .open(.upgrade(slot))
+		return Menu(
+			items: units.indices.map { index in
+				let u = units[index]
+				let text = u.alive ? u.status() : "Purchase unit"
+				return MenuItem(icon: u.alive ? u.image : .plus, status: "Prestige: \(player.prestige)\n" + text)
 			},
-			leftButtons: [
-				.back,
-				.space,
-				.space,
-				.space,
-			],
 			rightButtons: [
-				MenuButton(icon: .swapUnits, status: .init(text: "Move")) { stack, _ in
-					let slot = stack.top.cursor
-					let unit = game.hq.units[slot]
-					if unit.alive {
-						stack.append(game.hq.unitMenu(slot))
-					} else if let shop = game.hq.shopMenu(slot) {
-						stack.append(shop)
-					}
-				},
+				.init(.swapUnits, "Move", .open(move)),
 				.space,
-				MenuButton(icon: .upgrade, status: .init(text: "Upgrade")) { stack, _ in
-					let slot = stack.top.cursor
-					let unit = game.hq.units[slot]
-					let upgrades = Shop(country: game.hq.country).upgrades(for: unit)
-					if upgrades.isEmpty { return }
-
-					stack.append(Menu(
-						items: upgrades.map { option in
-							let result = unit.upgraded(to: option.model)
-							let cost = unit.upgradeCost(to: option.model)
-							return MenuItem(
-								icon: result.image,
-								status: "\(cost) / \(game.hq.player.prestige)\n" + result.status()
-							)
-						},
-						rightButtons: [
-							MenuButton(icon: .upgrade, status: .init(text: "Upgrade")) { stack, _ in
-								let index = stack.top.cursor
-								guard upgrades.indices.contains(index) else { return }
-								order(.upgrade(slot, upgrades[index].model), cursor: slot, stack: &stack)
-							},
-							.space,
-							.space,
-							.space,
-						]
-					))
-				},
-				MenuButton(icon: .prestige1, status: .init(text: "Sell")) { stack, _ in
-					order(.sell(stack.top.cursor), cursor: stack.top.cursor, stack: &stack)
-				},
-			],
-			cursor: cursor
+				.init(.upgrade, "Upgrade", upgrade),
+				.init(.prestige1, "Sell", .headquarters(.sell(slot))),
+			]
 		)
 	}
 
-	private func unitMenu(_ slot: Int) -> Menu {
+	func swapMenu(_ slot: Int, _ cursor: Int) -> Menu {
 		Menu(
-			items: game.hq.units.indices.map { dest in
-				let other = game.hq.units[dest]
+			items: units.indices.map { dest in
+				let other = units[dest]
 				return MenuItem(
 					icon: other.alive ? other.image : .plus,
 					status: "Slot \(dest + 1) " + (other.alive ? other.typeDescription : "Empty")
 				)
 			},
-			leftButtons: [.back, .space, .space, .space],
-			rightButtons: [
-				MenuButton(icon: .swapUnits, status: .init(text: "Move")) { stack, _ in
-					let dest = stack.top.cursor
-					order(.swap(slot, dest), cursor: dest, stack: &stack)
-				},
-				.space,
-				.space,
-				.space,
-			],
-			cursor: slot
+			rightButtons: [.init(.swapUnits, "Move", .headquarters(.swap(slot, cursor))), .space, .space, .space]
 		)
 	}
 
-	private func shopMenu(_ slot: Int) -> Menu? {
-		.shop(units: shop, prestige: player.prestige) { index, _, stack in
-			order(.purchase(index, slot), cursor: slot, stack: &stack)
-		}
+	func upgradeMenu(_ slot: Int, _ cursor: Int) -> Menu {
+		let unit = units[slot]
+		let upgrades = Shop(country: country).upgrades(for: unit)
+		let command: MenuCommand = upgrades.indices.contains(cursor)
+			? .headquarters(.upgrade(slot, upgrades[cursor].model)) : .none
+		return Menu(
+			items: upgrades.map { option in
+				let result = unit.upgraded(to: option.model)
+				let cost = unit.upgradeCost(to: option.model)
+				return MenuItem(icon: result.image, status: "\(cost) / \(player.prestige)\n" + result.status())
+			},
+			rightButtons: [.init(.upgrade, "Upgrade", command), .space, .space, .space]
+		)
 	}
-}
-
-@MainActor
-private func order(_ action: HQAction, cursor: Int, stack: inout [Menu]) {
-	game.hq.reduce(action)
-	saveGame()
-	stack = [game.hq.menu(cursor: cursor)]
 }

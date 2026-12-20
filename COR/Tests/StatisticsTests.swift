@@ -15,8 +15,8 @@ struct StatisticsTests {
 		var sim = TACState.xs
 		let city = XY(0, 0)
 		let cost = sim.shopUnits(at: city, aux: aux)[0].stats.cost
-		_ = sim.reduce(.purchase(0, city, aux: aux))
-		_ = sim.reduce(.purchase(0, city, aux: aux))
+		_ = sim.reduce(.purchase(.manKat1, at: city, aux: aux))
+		_ = sim.reduce(.purchase(.manKat1, at: city, aux: aux))
 
 		#expect(sim.statistics[0] == Statistics(unitsBuilt: 1, prestigeSpent: UInt32(cost)))
 		#expect(sim.statistics[1] == Statistics())
@@ -84,21 +84,19 @@ struct StatisticsTests {
 		#expect(sim.statistics[0] == Statistics(prestigeEarned: 3, prestigeSpent: 1))
 	}
 
-	@Test func statisticsSurviveSaveAndResetForNewBattle() {
+	@Test func statisticsSurviveSaveAndResetForNewBattle() throws {
 		var sim = TACState.xs
-		_ = sim.reduce(.purchase(0, XY(0, 0)))
+		_ = sim.reduce(.purchase(.manKat1, at: XY(0, 0)))
 		_ = sim.reduce(.end)
 		_ = sim.reduce(.end)
-		guard let saved: TACState = decode(encode(sim)) else {
-			Issue.record("Could not reload battle")
-			return
-		}
+		let game = Game(hq: .new(country: .ned), tac: sim)
+		let saved = try Game(snapshot: game.snapshot())
 		let next = TACState(new: Scenario(
-			players: sim.players.map { _, player in player },
+			players: game.tac.players.map { _, player in player },
 			units: .base(.ned) + .base(.usa)
 		))
-		for i in sim.players.indices {
-			#expect(saved.statistics[i] == sim.statistics[i])
+		for i in game.tac.players.indices {
+			#expect(saved.tac.statistics[i] == game.tac.statistics[i])
 			#expect(next.statistics[i] == Statistics())
 		}
 	}

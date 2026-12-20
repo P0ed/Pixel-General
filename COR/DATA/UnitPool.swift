@@ -1,10 +1,6 @@
-public protocol Alive {
-	var alive: Bool { get }
-}
+public typealias UnitPool = CArray<192, Unit>
 
-public typealias Speicher<let capacity: Int, Element: Alive> = CArray<capacity, Element>
-
-public extension Speicher {
+public extension CArray where capacity == 192, Element == Unit {
 
 	@discardableResult
 	mutating func insert(_ element: Element) -> Int {
@@ -18,22 +14,6 @@ public extension Speicher {
 
 	func forEachAlive(_ body: (Int, Element) -> Void) {
 		for i in indices where self[i].alive { body(i, self[i]) }
-	}
-
-	func mapAlive<A>(_ transform: (Int, Element) -> A) -> [A] {
-		var result = [] as [A]
-		for i in indices where self[i].alive {
-			result.append(transform(i, self[i]))
-		}
-		return result
-	}
-
-	func flatMapAlive<A>(_ transform: (Int, Element) -> [A]) -> [A] {
-		var arr = [] as [A]
-		for i in indices where self[i].alive {
-			arr.append(contentsOf: transform(i, self[i]))
-		}
-		return arr
 	}
 
 	func compactMapAlive<A>(_ transform: (Int, Element) -> A?) -> [A] {

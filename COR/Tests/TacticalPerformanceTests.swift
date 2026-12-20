@@ -51,7 +51,7 @@ struct TacticalPerformanceTests {
 
 			let elapsed = clock.measure {
 				while actions < Self.maxActionsPerBattle {
-					if sim.winner != nil { break }	// resolved
+					if sim.isFinished { break }	// resolved
 					if sim.day > Self.maxDaysPerBattle { break }		// stalemate guard
 					let action = sim.run(ai: &ai)
 					_ = sim.reduce(action)
@@ -59,7 +59,7 @@ struct TacticalPerformanceTests {
 				}
 			}
 
-			let resolved = sim.winner != nil
+			let resolved = sim.isFinished
 			if resolved { resolvedCount += 1 }
 			totalActions += actions
 			totalDuration += elapsed

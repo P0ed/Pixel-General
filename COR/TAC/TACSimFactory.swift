@@ -3,10 +3,10 @@ public extension TACState {
 	init(new scenario: Scenario) {
 		let players = scenario.players.filter { $0.alive }
 		let countries = players.map(\.country)
-		var map = Map<64, Terrain>(zero: .field)
+		var map = BattleMap<Terrain>(zero: .field)
 		let homes = map.generate(scenario: scenario)
 		let cities = Self.cities(
-			countries: countries, defending: scenario.objective.defender, centers: homes, reserveStarts: true, map: map
+			countries: countries, defending: scenario.objective.defender, centers: homes, map: map
 		)
 		let units = scenario.startingUnits.mapInPlace { $0.reset() }
 
@@ -26,8 +26,7 @@ public extension TACState {
 		countries: [Country],
 		defending: Team?,
 		centers: [XY],
-		reserveStarts: Bool,
-		map: borrowing Map<64, Terrain>
+		map: borrowing BattleMap<Terrain>
 	) -> [(XY, Country)] {
 		guard !countries.isEmpty else { return [] }
 		let footprints = map.cityFootprints
@@ -55,16 +54,14 @@ public extension TACState {
 		pairs.sort { a, b in (a.d, a.p, a.c) < (b.d, b.p, b.c) }
 
 		var owners = [Int?](repeating: nil, count: footprints.count)
-		if reserveStarts {
-			let half = map.size / 2
-			for (p, home) in centers.enumerated() {
-				for c in footprints.indices where footprints[c].contains(where: { xy in
-					xy == home || (xy.x / half == home.x / half && xy.y / half == home.y / half
-						&& xy.n4.contains { map[$0] == .port })
-				}) {
-					owners[c] = p
-					quotas[p] -= footprints[c].count
-				}
+		let half = map.size / 2
+		for (p, home) in centers.enumerated() {
+			for c in footprints.indices where footprints[c].contains(where: { xy in
+				xy == home || (xy.x / half == home.x / half && xy.y / half == home.y / half
+					&& xy.n4.contains { map[$0] == .port })
+			}) {
+				owners[c] = p
+				quotas[p] -= footprints[c].count
 			}
 		}
 		for (_, p, c) in pairs where owners[c] == nil && quotas[p] >= footprints[c].count {

@@ -4,17 +4,16 @@ import SpriteKit
 @MainActor
 extension Game {
 
-	func resultsMenus(abandoned: Bool) -> [Menu] {
-		let results = Menu(
-			text: tac.statisticsText(for: hq.country, abandoned: abandoned),
+	var resultsMenu: Menu {
+		Menu(
+			text: tac.statisticsText(for: hq.country, abandoned: tac.result == .abandoned),
 			leftButtons: [
-				.pop(icon: .HQ, status: "Continue to HQ"),
+				.init(.HQ, "Continue to HQ", .back),
 				.space,
 				.space,
 				.space,
 			]
 		)
-		return [menu, results]
 	}
 }
 

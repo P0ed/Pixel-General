@@ -1,13 +1,6 @@
 import SpriteKit
 
-extension MenuButton {
-
-	static var help: Self {
-		.push(icon: .help, status: "Help") { Help.menu(0) }
-	}
-}
-
-private enum Help {
+enum Help {
 
 	@MainActor
 	static func menu(_ index: Int) -> Menu {
@@ -16,9 +9,7 @@ private enum Help {
 		let hasNext = index + 1 < pages.count
 
 		func button(_ page: Int, icon: SKTexture, status: String) -> MenuButton {
-			.init(icon: icon, status: .init(text: status)) { stack, _ in
-				stack.top = menu(page)
-			}
+			.init(icon, status, .page(page))
 		}
 
 		return Menu(

@@ -4,7 +4,7 @@ extension TACState {
 	static let totalUnitLimit = 48
 
 	public func shopUnits(at xy: XY, aux: Bool = false) -> [Unit] {
-		guard aux || map[xy] != .port else { return [] }
+		guard !isFinished, map.contains(xy), aux || map[xy] != .port else { return [] }
 		let country = country
 		let counts = units.reduceAlive(into: (core: 0, total: 0)) { counts, _, unit in
 			guard unit.country == country else { return }
@@ -34,24 +34,10 @@ extension TACState {
 		).units
 	}
 
-	func canBuy(slot idx: Int, at pos: XY, aux: Bool = false) -> Bool {
-		purchasableUnit(slot: idx, at: pos, aux: aux) != nil
-	}
-
-	func canBuy(at xy: XY) -> Bool {
-		unitsMap[xy] == .none
-		&& shopUnits(at: xy, aux: true).contains { u in player.prestige >= u.stats.cost }
-	}
-
-	private func purchasableUnit(slot idx: Int, at pos: XY, aux: Bool) -> Unit? {
-		guard unitsMap[pos] == .none else { return nil }
-		let shop = shopUnits(at: pos, aux: aux)
-		guard shop.indices.contains(idx), player.prestige >= shop[idx].stats.cost else { return nil }
-		return shop[idx]
-	}
-
-	mutating func buy(_ idx: Int, at pos: XY, aux: Bool, into events: inout [Event]) {
-		guard let template = purchasableUnit(slot: idx, at: pos, aux: aux) else { return }
+	mutating func buy(_ model: UnitModel, at pos: XY, aux: Bool, into events: inout [Event]) {
+		guard unitsMap[pos] == .none, !units.isFull || units.contains({ !$0.alive }),
+		      let template = shopUnits(at: pos, aux: aux).first(where: { $0.model == model }),
+		      player.prestige >= template.stats.cost else { return }
 		let unit = modifying(template) { u in
 			u.reset()
 			u.mp = 0

@@ -129,10 +129,6 @@ extension MenuNodes {
 
 	var isHiding: Bool { root.action(forKey: Self.hideMenuActionKey) != nil }
 
-	func redrawMenu(_ menuState: Menu) {
-		updateMenu(menuState)
-	}
-
 	fileprivate static func buttonY(_ index: Int) -> CGFloat {
 		gridSize.height / 2.0
 			- itemSize.height / 2.0

@@ -4,7 +4,7 @@
 	case disembark(UID, XY)
 	case attack(UID, UID)
 	case resupply(UID)
-	case purchase(Int, XY, aux: Bool = false)
+	case purchase(UnitModel, at: XY, aux: Bool = false)
 	case end
 	case abandon
 }
@@ -15,7 +15,7 @@
 	case fire(UID, UID, UInt8, UInt8)
 	case update(UID)
 	case ruggedDefence(XY)
-	case end
+	case finished(BattleResult)
 }
 
 extension TACState {
@@ -25,6 +25,7 @@ extension TACState {
 	/// An illegal action leaves the sim bitwise-unchanged and emits no events.
 	/// The tactical AI checks the same legality predicates as the reducers.
 	public mutating func reduce(_ action: Action) -> [Event] {
+		guard !isFinished else { return [] }
 		var events: [Event] = []
 		switch action {
 		case .attack(let src, let dst): attack(src: src, dst: dst, into: &events)
@@ -32,10 +33,11 @@ extension TACState {
 		case .embark(let u, let t): embark(unit: u, transport: t, into: &events)
 		case .disembark(let t, let xy): disembark(unit: t, to: xy, into: &events)
 		case .resupply(let u): resupply(unit: u, into: &events)
-		case .purchase(let idx, let xy, let aux): buy(idx, at: xy, aux: aux, into: &events)
+		case .purchase(let model, let xy, let aux): buy(model, at: xy, aux: aux, into: &events)
 		case .end: endTurn(into: &events)
-		case .abandon: break
+		case .abandon: result = .abandoned
 		}
+		if let result { events.append(.finished(result)) }
 		return events
 	}
 }

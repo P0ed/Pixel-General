@@ -72,7 +72,7 @@ struct MapGenerationTests {
 		let spawns: [4 of XY?] = [corners[2], corners[0], corners[3], corners[1]]
 		for seed in [0, 1, 3, 4] {
 			let scenario = Scenario(
-				players: players, units: players.compactMap { Shop(country: $0.country).inf1 },
+				players: players, units: players.compactMap { Shop(country: $0.country).template(.inf1) },
 				spawns: spawns, seed: seed, symmetry: symmetry, mapType: mapType
 			)
 			let sim = scenario.makeSim()

@@ -1,13 +1,7 @@
 public extension TACState {
 
-	func uidAt(_ xy: XY) -> UID { unitsMap[xy] }
-
-	func unitAt(_ xy: XY) -> Unit? {
-		let uid = uidAt(xy)
-		return uid == .none ? nil : units[uid]
-	}
-
 	func moves(for uid: UID, target: XY? = nil) -> Moves {
+		guard !offMap(unit: uid) else { return Moves(start: .zero) }
 		var mov = Moves(start: position[uid])
 		let unit = units[uid]
 
@@ -56,20 +50,34 @@ public extension TACState {
 	}
 
 	func canMove(unit uid: UID) -> Bool {
-		units[uid].country == country && units[uid].canMove && !offMap(unit: uid)
+		canAct(uid) && units[uid].canMove
 	}
 
-	mutating func move(unit uid: UID, to target: XY, into events: inout [Event]) {
-		guard canMove(unit: uid) else { return }
+	@inline(never)
+	private func route(for uid: UID, to target: XY) -> Route {
+		moves(for: uid, target: target).route(to: target)
+	}
 
-		let moves = moves(for: uid, target: target)
-		let route = moves.route(to: target)
-		guard !route.isEmpty else { return }
+	internal mutating func move(unit uid: UID, to target: XY, into events: inout [Event]) {
+		let interruptor = advanceUnit(uid, to: target, into: &events)
+		if interruptor != .none {
+			attack(src: uid, dst: interruptor, surprise: true, into: &events)
+		}
+	}
+
+	// Surprise combat can trigger retreat pathfinding. Release the movement stack frame first.
+	@inline(never)
+	private mutating func advanceUnit(_ uid: UID, to target: XY, into events: inout [Event]) -> UID {
+		guard canMove(unit: uid) else { return .none }
+
+		let start = position[uid]
+		let route = route(for: uid, to: target)
+		guard !route.isEmpty else { return .none }
 
 		let team = units[uid].country.team
 		let overwatch = units[uid].isAir ? aaOverwatch(along: route, team: team) : nil
 
-		var pos = moves.start
+		var pos = start
 		var interruptor: UID = .none
 		var overwatcher: UID = .none
 		for k in route.indices.reversed() {
@@ -89,7 +97,9 @@ public extension TACState {
 				break
 			}
 		}
+		var path = Path(from: start)
 		for k in route.indices.reversed() {
+			path.append(route[k])
 			vision[playerIndex].formUnion(vision(at: route[k], spot: units[uid].spot))
 			if route[k] == pos { break }
 		}
@@ -101,26 +111,14 @@ public extension TACState {
 			units[uid].ap = 0
 		}
 
-		if pos != moves.start {
-			var path = CArray<16, XY>(head: moves.start, tail: .zero)
-			for k in route.indices.reversed() {
-				path.add(route[k])
-				if route[k] == pos { break }
-			}
-			events.append(.move(uid, Path(count: path.count, path: path.mem)))
-			if cargo[uid.index] != .none {
-				events.append(.move(cargo[uid.index], Path(count: path.count, path: path.mem)))
-			}
-		}
+		if pos != start { emitMove(uid, path: path, into: &events) }
 
-		if interruptor != .none, units[interruptor].country.team != team {
-			attack(src: uid, dst: interruptor, surprise: true, into: &events)
-		}
 		if overwatcher != .none {
 			units[overwatcher][.overwatch] = false
 			vision[playerIndex][position[overwatcher]] = true
 			fire(src: overwatcher, dst: uid, defMod: 0, into: &events)
 		}
+		return interruptor
 	}
 }
 
@@ -133,15 +131,15 @@ public extension TACState {
 /// non-deterministic across launches.
 public struct Moves: ~Copyable {
 	public var start: XY
-	public var moves: Map<64, UInt8>
-	fileprivate var previous = Map<64, XY>(zero: .zero)
+	public var moves: BattleMap<UInt8>
+	fileprivate var previous = BattleMap<XY>(zero: .zero)
 
 	public subscript(_ xy: XY) -> Bool { moves[xy] != 0 }
 
 	/// The path to `target`, ordered target → start (exclusive). Empty when
 	/// `target` is unreachable.
-	public func route(to target: XY) -> CArray<16, XY> {
-		var route = CArray<16, XY>(tail: .zero)
+	func route(to target: XY) -> Route {
+		var route = Route(tail: .zero)
 		guard moves[target] != 0 else { return route }
 
 		var pos = target
@@ -170,43 +168,5 @@ public extension Moves {
 				set[xy] = true
 			}
 		}
-	}
-}
-
-public struct Path {
-	public var count: Int
-	public var path: [16 of XY]
-
-	public init(count: Int, path: [16 of XY]) {
-		self.count = count
-		self.path = path
-	}
-
-	public subscript(i: Int) -> XY {
-		path[i]
-	}
-
-	public func contains(_ xy: XY) -> Bool {
-		contains { $0 == xy }
-	}
-
-	public func contains(_ predicate: (XY) -> Bool) -> Bool {
-		for i in 0..<count {
-			if predicate(path[i]) {
-				return true
-			}
-		}
-		return false
-	}
-
-	public func reduce<Result>(
-		into result: Result,
-		_ fold: (inout Result, XY) -> Void
-	) -> Result {
-		var result = result
-		for i in 0..<count {
-			fold(&result, path[i])
-		}
-		return result
 	}
 }

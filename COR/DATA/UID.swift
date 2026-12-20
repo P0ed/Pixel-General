@@ -1,4 +1,4 @@
-public struct UID: Equatable, BitwiseCopyable, Sendable {
+public struct UID: Codable, Equatable, BitwiseCopyable, Sendable {
 	public var rawValue: UInt8
 
 	public init(_ value: UInt8) { rawValue = value }
@@ -11,14 +11,6 @@ public extension UID {
 
 public extension Int {
 	var uid: UID { UID(UInt8(self)) }
-}
-
-public extension InlineArray where Element == Unit, count == 16 {
-	subscript(_ xy: XY) -> (UID, Unit)? {
-		let i = xy.x + xy.y * 4
-		let u = self[i]
-		return u.alive ? (i.uid, u) : nil
-	}
 }
 
 public extension CArray where capacity == 192 {
