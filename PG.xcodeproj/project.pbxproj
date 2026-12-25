@@ -53,6 +53,9 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				App/Input.swift,
+				App/UserDefaults.swift,
+				TAC/MenuController.swift,
+				TAC/Settings.swift,
 			);
 			target = C0B000000000000000000007 /* CORTests */;
 		};
@@ -72,6 +75,11 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = Tests;
 			path = COR/Tests;
+			sourceTree = "<group>";
+		};
+		C0E000000000000000000003 /* PGTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PGTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -111,6 +119,7 @@
 			children = (
 				5FD7B3DE2FE7356600CA6557 /* PG */,
 				C0B000000000000000000003 /* Tests */,
+				C0E000000000000000000003 /* PGTests */,
 				5F10D2282FCEDF0500E6B598 /* Frameworks */,
 				5FB297482E79A39000FA039B /* README.md */,
 				4C0CB157301B57F900521894 /* AGENTS.md */,
@@ -173,6 +182,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				C0B000000000000000000003 /* Tests */,
+				C0E000000000000000000003 /* PGTests */,
 			);
 			name = CORTests;
 			packageProductDependencies = (
