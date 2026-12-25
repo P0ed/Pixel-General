@@ -17,7 +17,9 @@ public extension HQState {
 	}
 
 	private mutating func purchase(_ t: Int, _ idx: Int) {
-		let u = shop[t]
+		let offers = shop
+		guard units.indices.contains(idx), offers.indices.contains(t) else { return }
+		let u = offers[t]
 		let cost = u.stats.cost
 		guard player.prestige >= cost, !units[idx].alive else { return }
 
@@ -27,6 +29,7 @@ public extension HQState {
 	}
 
 	private mutating func upgrade(_ idx: Int, _ model: UnitModel) {
+		guard units.indices.contains(idx) else { return }
 		let current = units[idx]
 		guard current.alive,
 		      Shop(country: country)
@@ -41,11 +44,13 @@ public extension HQState {
 	}
 
 	private mutating func sell(_ idx: Int) {
+		guard units.indices.contains(idx), units[idx].alive else { return }
 		player.prestige.increment(by: units[idx].stats.cost / 2)
-		units[idx].hp = 0x0
+		units[idx] = .empty
 	}
 
 	private mutating func swap(_ src: Int, _ dst: Int) {
+		guard units.indices.contains(src), units.indices.contains(dst) else { return }
 		let u = units[src]
 		units[src] = units[dst]
 		units[dst] = u

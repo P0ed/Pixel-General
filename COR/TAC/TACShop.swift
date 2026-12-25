@@ -4,7 +4,7 @@ extension TACState {
 	static let totalUnitLimit = 48
 
 	public func shopUnits(at xy: XY, aux: Bool = false) -> [Unit] {
-		guard aux || map[xy] != .port else { return [] }
+		guard !isFinished, map.contains(xy), aux || map[xy] != .port else { return [] }
 		let country = country
 		let counts = units.reduceAlive(into: (core: 0, total: 0)) { counts, _, unit in
 			guard unit.country == country else { return }

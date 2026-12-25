@@ -25,6 +25,7 @@ extension TACState {
 	/// An illegal action leaves the sim bitwise-unchanged and emits no events.
 	/// The tactical AI checks the same legality predicates as the reducers.
 	public mutating func reduce(_ action: Action) -> [Event] {
+		guard !isFinished else { return [] }
 		var events: [Event] = []
 		switch action {
 		case .attack(let src, let dst): attack(src: src, dst: dst, into: &events)

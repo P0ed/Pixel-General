@@ -155,6 +155,20 @@ struct TacticalAITests {
 		#expect(target == 2.uid)
 	}
 
+	@Test func attackSelectionIgnoresImpossibleRetaliation() {
+		let sim = Self.duelSim(
+			units: [
+				Unit(model: .p1sun, country: .ger),
+				Unit(model: .riflemen, country: .usa),
+				Unit(model: .riflemen, country: .usa),
+			],
+			at: [XY(4, 4), XY(5, 4), XY(4, 7)]
+		)
+		var ai = AI.Plan()
+		let action = sim.run(ai: &ai)
+		#expect(action == .attack(0.uid, 1.uid))
+	}
+
 	@Test func attackSelectionAvoidsVisibleSupportFire() {
 		let sim = Self.duelSim(
 			units: [

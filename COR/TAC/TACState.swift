@@ -276,7 +276,11 @@ public extension TACState {
 	}
 
 	func offMap(unit id: UID) -> Bool {
-		unitsMap[position[id]] != id
+		!units.indices.contains(id.index) || !units[id].alive || unitsMap[position[id]] != id
+	}
+
+	internal func canAct(_ id: UID) -> Bool {
+		!isFinished && !offMap(unit: id) && units[id].country == country
 	}
 
 	func isVisible(_ id: UID) -> Bool {

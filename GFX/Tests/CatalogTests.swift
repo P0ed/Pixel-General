@@ -75,11 +75,28 @@ struct CatalogTests {
 		let port = Renderer.building.render(Settlements.port.rotated(turn))
 		let footprint = Renderer.tile.fill(Tiles.footprint)
 		#expect(zip(port.alpha, footprint.alpha).allSatisfy { $0 == 0 || $1 > 0 })
-		for x in 17...31 {
-			let mouth = Volume.center + turn.apply(V3(Float(x) - Volume.center.x, 23, 0))
-			let pixel = Canvas.tile.project(mouth)
-			#expect(water[Int(pixel.x), Int(pixel.y)].alpha == 255)
-			#expect(port[Int(pixel.x), Int(pixel.y)].alpha == 0)
+		#expect(zip(water.alpha, footprint.alpha).allSatisfy { $0 == 0 || $1 > 0 })
+		func sample(_ x: Float, _ y: Float) -> (water: UInt8, port: UInt8) {
+			let p = Volume.center + turn.apply(V3(x, y, 0) - Volume.center)
+			let pixel = Canvas.tile.project(p)
+			let i = Int(pixel.x), j = Int(pixel.y)
+			return (water[i, j].alpha, port[i, j].alpha)
+		}
+		for y in 7...46 {
+			let channel = sample(21, Float(y))
+			#expect(channel.water == 255)
+			#expect(channel.port == 0)
+		}
+		#expect(sample(21, 1).water == 0)
+		for x: Float in [12, 30] {
+			let quay = sample(x, 20)
+			#expect(quay.water == 0)
+			#expect(quay.port == 255)
+		}
+		for x: Float in [19, 23, 27] {
+			let mouth = sample(x, 46)
+			#expect(mouth.water == 255)
+			#expect(mouth.port == 0)
 		}
 	}
 
@@ -97,12 +114,12 @@ struct CatalogTests {
 	}
 
 	@Test(arguments: Tiles.Variant.allCases)
-	func trenchExitsReachTheEdgeMidpoints(variant: Tiles.Variant) {
-		let exits: Set<Direction> = switch variant {
-		case .first: [.yMinus, .yPlus]
-		case .second: [.xMinus, .xPlus]
-		case .third: [.xMinus, .yMinus]
-		case .fourth: [.xPlus, .yPlus]
+	func trenchExitsMatchLayout(variant: Tiles.Variant) {
+		let exits: [Direction: Int] = switch variant {
+		case .first: [.yMinus: 5, .xMinus: 5]
+		case .second: [.xMinus: 6, .xPlus: 6, .yPlus: 5]
+		case .third: [.yMinus: 5, .yPlus: 5]
+		case .fourth: [.xMinus: 5, .xPlus: 5, .yPlus: 5]
 		}
 		let model = Settlements.fort(variant: variant)
 		let bitmap = Renderer.decal.render(model)
@@ -110,21 +127,24 @@ struct CatalogTests {
 		let side = Volume.footprint
 		for direction in Direction.allCases {
 			let alongX = direction.axis == .x
-			var edgePixels = 0
+			var sampled: Set<Int> = []
 			for y in 0 ..< canvas.height {
 				for x in 0 ..< canvas.width {
 					let ray = canvas.origin(x: x, y: y)
 					let along = (alongX ? ray.x : ray.y) - ray.z
 					let across = (alongX ? ray.y : ray.x) - ray.z
 					let fromEnd = direction == .xPlus || direction == .yPlus ? side - along : along
-					guard (0 ..< 1).contains(fromEnd), abs(across - side / 2) < 0.5 else { continue }
+					guard (1 ..< 3).contains(fromEnd), (0 ..< side).contains(across) else { continue }
+					let cell = Int(across * 11 / side)
+					let center = (Float(cell) + 0.5) * side / 11
+					guard abs(across - center) < 0.6 else { continue }
 					let pixel = bitmap[x, y]
-					#expect(pixel.alpha == (exits.contains(direction) ? 255 : 0))
-					if exits.contains(direction) { #expect(pixel.gray == 99) }
-					edgePixels += 1
+					#expect(pixel.alpha == (exits[direction] == cell ? 255 : 0))
+					if exits[direction] == cell { #expect(pixel.gray == 99) }
+					sampled.insert(cell)
 				}
 			}
-			#expect(edgePixels > 0)
+			#expect(sampled == Set(0..<11))
 		}
 	}
 

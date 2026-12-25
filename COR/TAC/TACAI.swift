@@ -475,7 +475,7 @@ extension TACState {
 		let kill = damage >= target.hp
 
 		var counterDamage: UInt8 = 0
-		if unitCanHit(tid, uid), !u.isArt || target.isArt {
+		if canRetaliate(defender: tid, attacker: uid, ranged: u.isArt) {
 			counterDamage = estimateDamage(attacker: tid, defender: uid, visibleOnly: true)
 		}
 

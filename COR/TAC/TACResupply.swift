@@ -103,8 +103,8 @@ public extension TACState {
 extension TACState {
 
 	public func canResupply(unit id: UID) -> Bool {
+		guard canAct(id), units[id].untouched else { return false }
 		let unit = units[id]
-		guard unit.country == country, unit.untouched, !offMap(unit: id) else { return false }
 		if unit.isNaval {
 			let xy = position[id]
 			return map[xy] == .port && control[xy] == unit.country
@@ -112,22 +112,15 @@ extension TACState {
 		return !unit.isAir || hasBuildings(near: id)
 	}
 
-	mutating func resupply(unit id: UID, endOfTurn: Bool = false, into events: inout [Event]) {
-		resupply(unit: id, sources: supplySources(for: units[id].country), endOfTurn: endOfTurn, into: &events)
-	}
-
 	mutating func resupply(
 		unit id: UID,
-		sources: SupplySources,
+		sources: SupplySources? = nil,
 		endOfTurn: Bool = false,
 		into events: inout [Event]
 	) {
+		guard endOfTurn ? canAct(id) : canResupply(unit: id) else { return }
+		let sources = sources ?? supplySources(for: country)
 		var unit = units[id]
-
-		guard endOfTurn
-			? unit.country == country && !offMap(unit: id)
-			: canResupply(unit: id)
-		else { return }
 
 		let xy = position[id.index]
 		let (serviced, fed, level) = switch unit.type.moveType {
