@@ -10,13 +10,30 @@ struct StatisticsTests {
 		}
 	}
 
-	@Test(arguments: [false, true])
-	func purchasesCountOnlySuccessfulOrders(aux: Bool) {
+	@Test(arguments: [(Terrain.city, UnitModel.ksk, false), (.city, .jaeger, true),
+	                  (.airfield, .nh90, false), (.port, .type45, true)])
+	func purchasesCountOnlySuccessfulOrders(terrain: Terrain, model: UnitModel, aux: Bool) throws {
 		var sim = TACState.xs
 		let city = XY(0, 0)
-		let cost = sim.shopUnits(at: city, aux: aux)[0].stats.cost
-		_ = sim.reduce(.purchase(0, city, aux: aux))
-		_ = sim.reduce(.purchase(0, city, aux: aux))
+		sim.map[city] = terrain
+		sim.player.baseLevel = 1
+		let cost = UnitStats.table[Int(model.rawValue)].cost
+		let order = Action.purchase(model, at: city, aux: aux)
+		let events = sim.reduce(order)
+		#expect(events.count == 1)
+		guard case .spawn(let id) = events.first else {
+			Issue.record("Expected a spawn event")
+			return
+		}
+		let bought = sim.units[id]
+		#expect(sim.unitsMap[city] == id)
+		#expect(bought.model == model && bought.country == .ned)
+		#expect(bought[.aux] == aux)
+		#expect(bought.lvl == (model == .ksk ? 3 : 1))
+		#expect(bought.fullHP && bought.fullAmmo && !bought.hasActions)
+		let repeated = sim.reduce(order)
+		#expect(repeated.isEmpty)
+		#expect(sim.player.prestige == .poor - cost)
 
 		#expect(sim.statistics[0] == Statistics(unitsBuilt: 1, prestigeSpent: UInt32(cost)))
 		#expect(sim.statistics[1] == Statistics())
@@ -86,7 +103,7 @@ struct StatisticsTests {
 
 	@Test func statisticsSurviveSaveAndResetForNewBattle() {
 		var sim = TACState.xs
-		_ = sim.reduce(.purchase(0, XY(0, 0)))
+		_ = sim.reduce(.purchase(.manKat1, at: .zero))
 		_ = sim.reduce(.end)
 		_ = sim.reduce(.end)
 		guard let saved: TACState = decode(encode(sim)) else {

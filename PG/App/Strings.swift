@@ -2,6 +2,8 @@ import COR
 
 extension Unit {
 
+	var typeDescription: String { model.presentation.name }
+
 	func status(friendly: Bool = true, cargo: String? = nil) -> String {
 		.make { s in
 			if self[.leadership] { s += "[LDR]" }
@@ -62,112 +64,6 @@ extension String {
 				padding += pad
 				str.pad(to: padding)
 			}
-		}
-	}
-}
-
-extension Unit {
-
-	var typeDescription: String {
-		switch model {
-		case .none: ""
-		case .manKat1: "MAN KAT1"
-		case .m35: "M35"
-		case .ural4320: "Ural-4320"
-
-		// Infantry
-		case .militia: "Militia"
-		case .jaeger: "Jaeger"
-		case .riflemen: "Riflemen"
-		case .motorRifles: "Motor Rifles"
-		case .ranger: "Rangers"
-		case .pioneers: "Pioneers"
-		case .combatEngineers: "Combat Engineers"
-		case .sappers: "Sappers"
-		case .ksk: "KSK"
-		case .delta: "Delta Force"
-		case .speznas: "Speznas"
-		case .alliedFPV: "Allied FPV"
-		case .sovietFPV: "Soviet FPV"
-		case .p1sun: "P1SUN"
-
-		// Artillery
-		case .art105: "D-30"
-		case .fh70: "FH70"
-		case .m198: "M198"
-		case .d20: "D-20"
-		case .sp105: "Akatsiya"
-		case .m777: "M777"
-		case .m109: "M109A7"
-		case .m147: "M142 HIMARS"
-		case .mars: "MARS"
-		case .pzh: "PzH 2000"
-		case .rch155: "RCH 155"
-
-		// Anti-air
-		case .bofors: "40mm L/70"
-		case .m167: "M167 VADS"
-		case .zu23: "ZU-23-2"
-		case .nasams: "NASAMS"
-		case .patriot: "Patriot"
-		case .neva: "Neva"
-		case .s300: "S300"
-		case .lvkv90: "Lvkv 90"
-		case .tunguska: "Tunguska"
-
-		// IFV / recon
-		case .fennek: "Fennek"
-		case .boxer: "Boxer"
-		case .marder: "Marder"
-		case .m113: "M113"
-		case .m2A2: "M2A2"
-		case .strf90: "Strf 90"
-		case .kf41: "KF41"
-		case .cv9035: "CV9035"
-		case .brdm2: "BRDM"
-		case .mtLb: "MTLB"
-		case .bmp: "BMP"
-
-		// Tanks
-		case .m48: "M48"
-		case .m1A1: "M1A1"
-		case .m1A2: "M1A2"
-		case .leo1a5: "Leopard 1A5"
-		case .leo2a4: "Leopard 2A4"
-		case .leo2a7: "Leopard 2A7"
-		case .strv122: "Strv 122"
-		case .kf51: "KF51"
-		case .t55: "T-55"
-		case .t72: "T-72B"
-		case .t90m: "T-90M"
-
-		// Air
-		case .skeldar: "Skeldar"
-		case .skeldarm: "Skeldar M"
-		case .nh90: "NH90"
-		case .mh6: "MH6"
-		case .mq9: "MQ9"
-		case .mi8: "Mi-8"
-		case .mi24: "Mi-24"
-		case .orlan: "Orlan-10"
-		case .gripen: "Gripen"
-		case .f16: "F16"
-		case .f35: "F35"
-		case .mig29: "Mig-29"
-		case .su57: "Su-57"
-		case .su25: "Su-25"
-		case .su27: "Su-27"
-
-		// Naval
-		case .karelDoorman: "Karel Doorman"
-		case .bobHope: "Bob Hope"
-		case .ropucha: "Ropucha"
-		case .type45: "Type 45"
-		case .arleighBurke: "Arleigh Burke"
-		case .sovremenny: "Sovremenny"
-		case .deZevenProvincien: "De Zeven Provinciën"
-		case .ticonderoga: "Ticonderoga"
-		case .slava: "Slava"
 		}
 	}
 }
