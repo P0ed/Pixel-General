@@ -62,6 +62,7 @@ extension SKTexture {
 	static let rnd = pixels(.rnd)
 	static let settings = pixels(.settings)
 	static let shopAir = pixels(.shopAir)
+	static let shopNaval = pixels(.shopNaval)
 	static let shopTracked = pixels(.shopTracked)
 	static let shopWheels = pixels(.shopWheels)
 	static let sound0 = pixels(.sound0)

@@ -52,7 +52,8 @@ extension HQState {
 		let move: MenuScreen = unit.alive ? .swap(slot) : .shop(.roster(slot))
 		let canUpgrade = unit.alive && !Shop(country: country).upgrades(for: unit).isEmpty
 		return Menu(
-			items: units.indices.map { index in
+			count: units.count,
+			item: { index in
 				let u = units[index]
 				let text = u.alive ? u.status() : "Purchase unit"
 				return MenuItem(icon: u.alive ? u.image : .plus, status: "Prestige: \(player.prestige)\n" + text)
@@ -68,7 +69,8 @@ extension HQState {
 
 	func swapMenu(_ slot: Int, _ cursor: Int) -> Menu {
 		Menu(
-			items: units.indices.map { dest in
+			count: units.count,
+			item: { dest in
 				let other = units[dest]
 				return MenuItem(
 					icon: other.alive ? other.image : .plus,
@@ -85,7 +87,9 @@ extension HQState {
 		let command: MenuCommand = upgrades.indices.contains(cursor)
 			? .headquarters(.upgrade(slot, upgrades[cursor].model)) : .none
 		return Menu(
-			items: upgrades.map { option in
+			count: upgrades.count,
+			item: { index in
+				let option = upgrades[index]
 				let result = unit.upgraded(to: option.model)
 				let cost = unit.upgradeCost(to: option.model)
 				return MenuItem(icon: result.image, status: "\(cost) / \(player.prestige)\n" + result.status())
