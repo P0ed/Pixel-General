@@ -29,22 +29,19 @@ extension Game {
 			ui.selectable = nil
 			ui.autoBattle = false
 			return events
-		default: break
-		}
-
-		switch action {
-		case .move(let uid, _), .attack(let uid, _):
+		case (.end, _): ui.selectedUnit = .none
+		case (_, nil): break
+		case (.move(let uid, _), _), (.attack(let uid, _), _):
 			if tac.player.type == .human {
 				let keep = tac.units[uid].alive && tac.units[uid].hasActions || tac.cargo[uid] != .none
 				ui.selectedUnit = keep ? uid : .none
 			}
-		case .embark(_, let transport) where tac.player.type == .human:
+		case (.embark(_, let transport), _) where tac.player.type == .human:
 			ui.selectedUnit = transport
-		case .end: ui.selectedUnit = .none
 		default: break
 		}
 
-		if tac.player.type != .human, let focus = action.cameraFocus(in: tac) {
+		if !events.isEmpty, tac.player.type != .human, let focus = action.cameraFocus(in: tac) {
 			let cam = ui.camera
 			let across = (focus.x + focus.y) - (cam.x + cam.y)
 			let depth = (focus.y - focus.x) - (cam.y - cam.x)
@@ -222,7 +219,8 @@ extension TACState {
 				} else if canEmbark(unit: ui.selectedUnit, transport: unitsMap[ui.cursor]), playerType == .human {
 					return .action(.embark(ui.selectedUnit, unitsMap[ui.cursor]))
 				} else {
-					ui.selectedUnit = dst == unit ? .none : unitsMap[ui.cursor]
+					let target = unitsMap[ui.cursor]
+					ui.selectedUnit = target == ui.selectedUnit ? .none : target
 				}
 			} else if unitCountry == playerCountry, unit.canMove, playerType == .human {
 				return .action(.move(ui.selectedUnit, ui.cursor))

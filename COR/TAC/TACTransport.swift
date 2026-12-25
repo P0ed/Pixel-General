@@ -1,14 +1,13 @@
 extension TACState {
 
 	public func canEmbark(unit: UID, transport: UID) -> Bool {
+		guard canAct(unit), canAct(transport) else { return false }
 		let u = units[unit]
 		let up = position[unit.index]
 		let t = units[transport]
 		let tp = position[transport.index]
 
-		return u.country == country
-		&& t.country == country
-		&& (u.transportable || t.type == .cargo && u.isLand)
+		return (u.transportable || t.type == .cargo && u.isLand)
 		&& t[.transport]
 		&& (!t.isAir || u[.elite])
 		&& u.canMove
@@ -31,9 +30,13 @@ extension TACState {
 	}
 
 	public func canDisembark(unit: UID, to xy: XY) -> Bool {
-		map.contains(xy)
-		&& units[unit].country == country
-		&& units[unit][.transport] && cargo[unit.index] != .none
+		guard canAct(unit), units[unit][.transport] else { return false }
+		let passenger = cargo[unit]
+		return units.indices.contains(passenger.index)
+		&& units[passenger].alive && units[passenger].country == country
+		&& cargo[passenger] == unit && position[passenger] == position[unit]
+		&& offMap(unit: passenger)
+		&& map.contains(xy)
 		&& position[unit.index].manhattanDistance(to: xy) == 1
 		&& unitsMap[xy] == .none
 		&& !map[xy].isWater

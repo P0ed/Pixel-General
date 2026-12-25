@@ -1,25 +1,26 @@
 extension TACState {
 
-	func canAttack(src: UID, dst: UID) -> Bool {
-		let (su, du) = (units[src], units[dst])
-		return su.country == country && su.country.team != du.country.team
-			&& su.canAttack && isVisible(dst) && unitCanHit(src, dst)
+	func canAttack(src: UID, dst: UID, surprise: Bool = false) -> Bool {
+		canAct(src) && !offMap(unit: dst) && units[src].country.team != units[dst].country.team
+			&& (surprise || units[src].canAttack && vision[playerIndex][position[dst]])
+			&& unitCanHit(src, dst)
+	}
+
+	func canRetaliate(defender: UID, attacker: UID, ranged: Bool) -> Bool {
+		!offMap(unit: defender) && !offMap(unit: attacker)
+			&& !units[attacker][.noRetaliation] && !units[defender][.noRetaliation]
+			&& (!ranged || units[defender].isArt) && unitCanHit(defender, attacker)
 	}
 
 	mutating func attack(src: UID, dst: UID, surprise: Bool = false, into events: inout [Event]) {
+		guard canAttack(src: src, dst: dst, surprise: surprise) else { return }
 		let (si, di) = (src.index, dst.index)
 		let (su, du) = (units[si], units[di])
-
-		guard surprise
-			? su.country == country && su.country.team != du.country.team && unitCanHit(src, dst)
-			: canAttack(src: src, dst: dst)
-		else { return }
 
 		let (sp, dp) = (position[si], position[di])
 		let (st, dt) = (map[sp], map[dp])
 		let ranged = su.isArt && !surprise
 
-		let retaliates = !su[.noRetaliation] && !du[.noRetaliation] && (!ranged || du.isArt)
 		let ruggedDefence: Bool = ranged ? false : (
 			Int(su.ini * 2 + su.lvl) + (surprise ? -5 : 5) + d20() / 5
 		) < (
@@ -44,7 +45,7 @@ extension TACState {
 			fire(src: src, dst: dst, defMod: dstDef, into: &events)
 			units[di].ent.decrement(by: su.entDamage)
 		}
-		if retaliates, units[di].alive, units[si].alive, unitCanHit(dst, src) {
+		if canRetaliate(defender: dst, attacker: src, ranged: ranged) {
 			fire(src: dst, dst: src, defMod: srcDef, into: &events)
 		}
 		if ruggedDefence, units[si].alive {
@@ -145,7 +146,7 @@ extension TACState {
 
 		for xy in position[defender].n8 {
 			let uid = uidAt(xy)
-			guard uid != .none, !visibleOnly || isVisible(uid) else { continue }
+			guard !offMap(unit: uid), !visibleOnly || vision[playerIndex][xy] else { continue }
 			let unit = units[uid]
 			if unit.country.team == target.country.team, unit.ammo > 0,
 			   source.isAir ? unit.isAA : unit.isArt {

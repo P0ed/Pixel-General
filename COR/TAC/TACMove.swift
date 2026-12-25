@@ -8,6 +8,7 @@ public extension TACState {
 	}
 
 	func moves(for uid: UID, target: XY? = nil) -> Moves {
+		guard !offMap(unit: uid) else { return Moves(start: .zero) }
 		var mov = Moves(start: position[uid])
 		let unit = units[uid]
 
@@ -56,7 +57,7 @@ public extension TACState {
 	}
 
 	func canMove(unit uid: UID) -> Bool {
-		units[uid].country == country && units[uid].canMove && !offMap(unit: uid)
+		canAct(uid) && units[uid].canMove
 	}
 
 	mutating func move(unit uid: UID, to target: XY, into events: inout [Event]) {
