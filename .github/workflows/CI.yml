@@ -6,7 +6,7 @@ on:
 jobs:
   test:
     name: Test packages and build PG
-    runs-on: macos-27
+    runs-on: xcode-27
 
     steps:
       - name: Checkout
@@ -20,4 +20,4 @@ jobs:
       - name: Test PG logic
         run: xcodebuild -project PG.xcodeproj -scheme CORTests -destination 'platform=macOS' test
       - name: Build PG
-        run: xcodebuild build -scheme PG -configuration Release -destination 'platform=macOS'
+        run: xcodebuild build -scheme PG -configuration Release -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
