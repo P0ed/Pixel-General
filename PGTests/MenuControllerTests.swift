@@ -124,6 +124,41 @@ struct MenuControllerTests {
 		#expect(menus.current?.page == 0)
 	}
 
+	@Test func newGameAndScenarioReload() {
+		defer { game = Game(hq: .new(country: .ned), tac: .empty) }
+		var menus = MenuController(finished: true)
+		menus.open(.newGame)
+		let newGame = menus.perform(.newGame(.ned))
+		let inHQ = game.tac.isFinished
+		#expect(newGame == .reload)
+		#expect(inHQ)
+		menus = MenuController(finished: inHQ)
+		menus.open(.scenario)
+		let start = menus.perform(.startScenario)
+		let finished = game.tac.isFinished
+		#expect(start == .reload)
+		#expect(!finished)
+		menus = MenuController(finished: finished)
+		#expect(menus.current == nil)
+		#expect(menus.draft == nil)
+	}
+
+	@Test func battleResultsReturnToHQ() {
+		var menus = MenuController(finished: false)
+		menus.showResults(abandoned: false)
+		guard case .results(abandoned: false) = menus.current?.screen else {
+			Issue.record("Expected battle results")
+			return
+		}
+		_ = menus.perform(.back)
+		guard case .hq = menus.current?.screen else {
+			Issue.record("Expected HQ")
+			return
+		}
+		_ = menus.perform(.close)
+		#expect(menus.current == nil)
+	}
+
 	@Test func confirmationsAndResults() {
 		var menus = MenuController(finished: false)
 		menus.open(.battle)

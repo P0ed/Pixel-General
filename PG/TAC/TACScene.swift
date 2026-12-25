@@ -12,28 +12,20 @@ final class TACScene: SKScene {
 	private(set) var cameraTracking = false
 	private var panOrigin: CGPoint?
 	private var panTranslation: CGPoint?
-	private var menus: MenuController
+	private var menus = MenuController(finished: game.tac.isFinished)
 	private(set) var menuState: Menu?
 	var itemTouch: (index: Int, origin: CGPoint)?
 	var pressedSlot: MenuAction? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
 	private var menuButtonRects: [(slot: MenuAction, rect: CGRect)] = []
 	private var hoveredSlot: MenuAction? { didSet { if menuState != nil, hoveredSlot != oldValue { updateStatus() } } }
-	private(set) var ui: UIState { didSet { didSetState() } }
-	private let ai = AI.heuristic
+	private(set) var ui = UIState() { didSet { didSetState() } }
+	private var ai = AI.heuristic
 	private(set) var baseNodes: BaseNodes?
 	private(set) var nodes: TacticalNodes?
 	private var enterBackground: Any?
 	private var panRecognizer: UIPanGestureRecognizer?
 	private var hoverRecognizer: UIHoverGestureRecognizer?
-
-	init(ui: consuming UIState = .init(), size: CGSize = .scene, results: Bool = false) {
-		self.ui = ui
-		menus = MenuController(finished: game.tac.isFinished, results: results)
-		super.init(size: size)
-	}
-
-	required init?(coder aDecoder: NSCoder) { fatalError() }
 
 	override func sceneDidLoad() {
 		backgroundColor = .black
@@ -125,11 +117,10 @@ final class TACScene: SKScene {
 			case .exit:
 				saveGame()
 				exit(EXIT_SUCCESS)
-			case .load, .present:
+			case .load, .reload:
 				saveGame()
 				if case .load(let slot) = effect { game = UserDefaults.standard.loadGame(slot: slot) }
-				PG.view.present(TACScene())
-				return
+				reloadGame()
 			}
 			updateMenu()
 			advance()
@@ -140,6 +131,22 @@ final class TACScene: SKScene {
 		} else {
 			react(game.tac.apply(input, ui: &ui))
 		}
+	}
+
+	private func reloadGame() {
+		pending = nil
+		finishCameraPan()
+		clearMenuInput()
+		ai = AI.heuristic
+		menus = MenuController(finished: game.tac.isFinished)
+		nodes?.reload(game.tac)
+		ui = UIState()
+	}
+
+	func showResults() {
+		pending = nil
+		menus.showResults(abandoned: false)
+		updateMenu()
 	}
 
 	private func react(_ reaction: InputReaction) {
@@ -195,21 +202,25 @@ final class TACScene: SKScene {
 		pressedSlot.map { slot in baseNodes?.menu.setMenuButton(slot, pressed: true) }
 	}
 
+	private func clearMenuInput() {
+		pressedSlot = nil
+		itemTouch = nil
+		chordModifier = nil
+		menuButtonRects = []
+		hoveredSlot = nil
+	}
+
 	private func updateMenu() {
 		menuState = menus.menu
 		if let menuState, let baseNodes {
 			if baseNodes.menu.root.isHidden || baseNodes.menu.isHiding {
 				baseNodes.menu.showMenu(menuState)
-				updateMenuButtonRects()
 			} else {
 				baseNodes.menu.updateMenu(menuState)
 			}
+			if menuButtonRects.isEmpty { updateMenuButtonRects() }
 		} else {
-			pressedSlot = nil
-			itemTouch = nil
-			chordModifier = nil
-			menuButtonRects = []
-			hoveredSlot = nil
+			clearMenuInput()
 			if baseNodes?.menu.root.isHidden == false { baseNodes?.menu.hideMenu() }
 		}
 		updateStatus()

@@ -49,7 +49,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 		win.makeKeyAndVisible()
 		window = win
 
-		view.present(TACScene())
 		_ = sounds
 	}
 }

@@ -6,26 +6,17 @@ extension TacticalNodes {
 
 	func process(_ event: Event, _ state: borrowing TACState) async {
 		switch event {
-		case let .spawn(uid): processSpawn(uid, state)
+		case let .spawn(uid): addUnit(uid, state)
 		case let .move(uid, path): await processMove(uid, path, state)
 		case let .fire(src, dst, dmg, hp): await processFire(src: src, dst: dst, dmg: dmg, hp: hp, state: state)
 		case let .update(id): update(id, state)
 		case .ruggedDefence: sounds.play(.ruggedDefence)
-		case .end: view.present(TACScene(results: true))
+		case .end: scene?.showResults()
 		}
 	}
 }
 
 private extension TacticalNodes {
-
-	func processSpawn(_ uid: UID, _ state: borrowing TACState) {
-		let sprite = state.units[uid].sprite
-		let xy = state.position[uid]
-		sprite.position = state.map.point(at: xy)
-		sprite.zPosition = map.zPosition(at: xy)
-		sprite.isHidden = !state.isVisibleToHuman(uid)
-		addUnit(uid, node: sprite)
-	}
 
 	func processMove(_ uid: UID, _ path: Path, _ state: borrowing TACState) async {
 		guard let node = units[uid], path.count > 0 else { return }
@@ -95,7 +86,7 @@ private extension TacticalNodes {
 
 	func showExplosion(_ size: Int, at dst: UID) {
 		guard let node = units[dst] else { return }
-		scene?.showExplosion(
+		sprites.showExplosion(
 			size,
 			at: node.position,
 			zPosition: node.zPosition + 3,

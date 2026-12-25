@@ -4,10 +4,11 @@ import COR
 @MainActor
 final class TacticalNodes {
 	weak var scene: TACScene?
-	var camera: SKCameraNode
-	var map: MapNodes
-	var units: [192 of SKNode?]
-	var lit: SetXY
+	let camera = SKCameraNode()
+	let map: MapNodes
+	let sprites = SKNode()
+	var units: [192 of SKNode?] = .init(repeating: nil)
+	var lit = SetXY.empty
 	var overlayKey: OverlayKey?
 
 	enum OverlayKey: Equatable {
@@ -18,49 +19,32 @@ final class TacticalNodes {
 	}
 
 	init(scene: TACScene, tac: borrowing TACState) {
-		let map = Self.addMap(root: scene, state: tac)
 		self.scene = scene
-		self.camera = Self.addCamera(root: scene)
-		self.map = map
-		self.lit = tac.litTiles(ui: scene.ui)
-		self.units = .init(
-			head: tac.units.map { i, u in
-				guard u.alive else { return nil }
-				let sprite = u.sprite
-				let xy = tac.position[i]
-				sprite.position = tac.map.point(at: xy)
-				sprite.zPosition = map.zPosition(at: xy)
-				sprite.isHidden = !tac.showsUnit(i.uid)
-				scene.addChild(sprite)
-				return sprite
-			},
-			tail: nil
-		)
-	}
-
-	private static func addMap(root: SKNode, state: borrowing TACState) -> MapNodes {
-		let map = MapNodes.make(
-			root: root,
-			size: state.map.size,
+		map = MapNodes.make(
+			root: scene,
+			size: tac.map.size,
 			decorations: .decorations,
 			overlay: .overlay
 		)
-		state.map.indices.forEach { xy in
+		scene.addChild(sprites)
+		scene.addChild(camera)
+		scene.camera = camera
+		reload(tac)
+	}
+
+	func reload(_ state: borrowing TACState) {
+		camera.removeAllActions()
+		camera.position = .zero
+		camera.setScale(1)
+		overlayKey = nil
+		for xy in state.map.indices {
 			map.setTile(from: state.map, at: xy)
 		}
-		return map
-	}
 
-	private static func addCamera(root: SKNode) -> SKCameraNode {
-		let camera = SKCameraNode()
-		root.addChild(camera)
-		(root as? SKScene)?.camera = camera
-		return camera
-	}
-
-	func updateUnits(_ state: borrowing TACState) {
-		state.units.forEachAlive { i, u in
-			units[i]?.update(hp: u.hp)
+		sprites.removeAllChildren()
+		units = .init(repeating: nil)
+		for i in state.units.indices where state.units[i].alive {
+			addUnit(i.uid, state)
 		}
 	}
 
@@ -152,9 +136,14 @@ final class TacticalNodes {
 		}
 	}
 
-	func addUnit(_ uid: UID, node: SKNode) {
-		scene?.addChild(node)
-		units[uid] = node
+	func addUnit(_ uid: UID, _ state: borrowing TACState) {
+		let sprite = state.units[uid].sprite
+		let xy = state.position[uid]
+		sprite.position = state.map.point(at: xy)
+		sprite.zPosition = map.zPosition(at: xy)
+		sprite.isHidden = !state.showsUnit(uid)
+		sprites.addChild(sprite)
+		units[uid] = sprite
 	}
 
 	func removeUnit(_ uid: UID) {

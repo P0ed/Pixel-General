@@ -42,9 +42,6 @@ extension CGSize {
 	static var tile3D: CGSize {
 		.init(width: CGFloat(Canvas.tile.width), height: CGFloat(Canvas.tile.height))
 	}
-
-	/// Initial size only — `PixelView` resizes the scene to track its bounds.
-	static var scene: CGSize { .init(width: 640.0, height: 400.0) }
 }
 
 extension SKAction {

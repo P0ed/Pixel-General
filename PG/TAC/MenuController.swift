@@ -35,7 +35,7 @@ enum MenuCommand {
 }
 
 enum MenuEffect: Equatable {
-	case none, tactical(Action), save, present, load(Int), exit
+	case none, tactical(Action), save, reload, load(Int), exit
 }
 
 enum ScenarioField: CaseIterable {
@@ -69,9 +69,13 @@ struct MenuController {
 	private(set) var draft: Scenario?
 	var current: Entry? { stack.last }
 
-	init(finished: Bool, results: Bool = false) {
+	init(finished: Bool) {
 		if finished { open(.hq) }
-		if results { open(.results(abandoned: false)) }
+	}
+
+	mutating func showResults(abandoned: Bool) {
+		self = MenuController(finished: true)
+		open(.results(abandoned: abandoned))
 	}
 
 	mutating func navigate(_ input: Input, count: Int) -> MenuAction? {
@@ -164,10 +168,10 @@ struct MenuController {
 			}
 			return .save
 		case .tactical(let action):
-			stack.removeAll()
 			if action == .abandon {
-				open(.hq)
-				open(.results(abandoned: true))
+				showResults(abandoned: true)
+			} else {
+				stack.removeAll()
 			}
 			return .tactical(action)
 		case .exit:
@@ -177,7 +181,7 @@ struct MenuController {
 		case .newGame(let country):
 			game.hq = .new(country: country)
 			game.tac = .empty
-			return .present
+			return .reload
 		case .startScenario:
 			guard var setup = draft else { break }
 			let active = setup.players.filter(\.alive)
@@ -186,7 +190,7 @@ struct MenuController {
 				+ active.flatMap { [COR.Unit].aux($0.country, lvl: $0.baseLevel) }
 			setup.seed = Int.random(in: 0 ..< 1024)
 			game.tac = setup.makeSim()
-			return .present
+			return .reload
 		case .edit:
 			edit(entry.cursor)
 		case .country(let seat, let country):

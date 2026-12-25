@@ -14,24 +14,12 @@ final class PixelView: SKView {
 
 	override func layoutSubviews() {
 		super.layoutSubviews()
-		scene.map(fit)
-	}
-
-	override func presentScene(_ scene: SKScene, transition: SKTransition) {
-		fit(scene)
-		super.presentScene(scene, transition: transition)
-	}
-
-	private func fit(_ scene: SKScene) {
 		guard !bounds.isEmpty else { return }
-		scene.size = CGSize(width: bounds.width / 2.0, height: bounds.height / 2.0)
-	}
-}
-
-@MainActor
-extension SKView {
-
-	func present(_ scene: SKScene) {
-		presentScene(scene, transition: .crossFade(withDuration: 0.33))
+		let size = CGSize(width: bounds.width / 2.0, height: bounds.height / 2.0)
+		if let scene {
+			scene.size = size
+		} else {
+			presentScene(TACScene(size: size))
+		}
 	}
 }
