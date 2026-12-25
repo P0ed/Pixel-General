@@ -14,7 +14,7 @@ final class TACScene: SKScene {
 	private var panTranslation: CGPoint?
 	private var menus = MenuController(finished: game.tac.isFinished)
 	private(set) var menuState: Menu?
-	var itemTouch: (index: Int, origin: CGPoint)?
+	var itemTouch: Int?
 	var pressedSlot: MenuAction? { didSet { didSetPressedSlot(oldValue) } }
 	var chordModifier: InputModifiers?
 	private var menuButtonRects: [(slot: MenuAction, rect: CGRect)] = []
@@ -108,7 +108,7 @@ final class TACScene: SKScene {
 	func apply(_ input: Input) {
 		guard isPresented else { return }
 		if let menuState {
-			let slot = menus.navigate(input, count: menuState.items.count)
+			let slot = menus.navigate(input, count: menuState.itemCount)
 			let effect = slot.map { menus.perform(menuState[$0].command) } ?? .none
 			switch effect {
 			case .none: break
