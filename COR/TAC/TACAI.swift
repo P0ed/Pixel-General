@@ -738,18 +738,15 @@ extension TACState {
 		let coreLimitReached = core >= Self.coreUnitLimit
 		let supplyLimit = (ground - supply) / 12
 
-		var bestSpot = XY.zero
-		var bestSlot = -1
+		var best: Action?
 		var bestScore = Int.min
-		var bestAux = false
 		settlements.forEach { xy in
 			guard control[xy] == country, unitsMap[xy] == .none else { return }
 			let shop = purchaseCatalog(at: xy)
 			guard !shop.isEmpty else { return }
 			var locationScore = threat(at: xy, from: ai.enemies) * (ai.stance == .defendSurvival ? 5 : 2)
 			if let focus = ai.focusTarget { locationScore -= xy.stepDistance(to: focus) * 5 }
-			for slot in shop.indices {
-				let template = shop[slot]
+			for template in shop {
 				guard template.stats.cost + reserve <= player.prestige else { continue }
 				guard template.type != .supply || supply < supplyLimit else { continue }
 				guard let navalScore = navalPurchaseAdjustment(template, at: xy, ai: ai) else { continue }
@@ -761,13 +758,11 @@ extension TACState {
 				)
 				if score > bestScore {
 					bestScore = score
-					bestSpot = xy
-					bestSlot = slot
-					bestAux = coreLimitReached || map[xy] == .port
+					best = .purchase(template.model, at: xy, aux: coreLimitReached || map[xy] == .port)
 				}
 			}
 		}
-		return bestSlot < 0 ? nil : .purchase(bestSlot, bestSpot, aux: bestAux)
+		return best
 	}
 
 	private func purchaseScore(

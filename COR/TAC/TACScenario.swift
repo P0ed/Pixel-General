@@ -61,19 +61,10 @@ public struct Scenario {
 		return fittingAux(to: roster, for: active)
 	}
 
-	private func startingFleet(for country: Country) -> [UnitModel] {
-		guard mapType == .island else { return [] }
-		let shop = Shop(country: country)
-		return [
-			shop.nav3, shop.nav3, shop.nav2, shop.nav2,
-			shop.nav1, shop.nav1, shop.nav1, shop.nav1,
-		].compactMap { $0?.model }
-	}
-
 	private func fittingAux(to units: [Unit], for players: [Player]) -> [Unit] {
 		var result = units
 		for player in players {
-			let fleet = startingFleet(for: player.country)
+			let fleet = mapType == .island ? Shop(country: player.country).startingFleet : []
 			let desiredCounts = Dictionary(fleet.map { ($0, 1) }, uniquingKeysWith: +)
 			let isAux = { (unit: Unit) in
 				unit.country == player.country && unit[.aux]

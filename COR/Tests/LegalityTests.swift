@@ -25,7 +25,7 @@ struct LegalityTests {
 		#expect(hq.player.prestige == expected)
 	}
 
-	@Test func invalidRosterAndShopIndices() {
+	@Test func invalidRosterSlotsAndOffers() {
 		var hq = HQState.new(country: .ned)
 		let before = encode(hq)
 		for index in [-1, 16] {
@@ -33,12 +33,79 @@ struct LegalityTests {
 			hq.reduce(.upgrade(index, .pioneers))
 			hq.reduce(.swap(0, index))
 			hq.reduce(.swap(index, 0))
-			hq.reduce(.purchase(0, index))
+			hq.reduce(.purchase(.jaeger, slot: index))
 		}
-		hq.reduce(.purchase(-1, 15))
-		hq.reduce(.purchase(hq.shop.count, 15))
+		hq.reduce(.purchase(.jaeger, slot: 0))
+		for model in [UnitModel.none, .m35, .strf90, .type45] {
+			hq.reduce(.purchase(model, slot: 15))
+		}
+		hq.reduce(.upgrade(0, .p1sun))
 		let unchanged = encode(hq) == before
 		#expect(unchanged)
+	}
+
+	@Test func rosterPurchasesAndUpgrades() {
+		var hq = HQState.new(country: .ned)
+		hq.player.prestige = 269
+		hq.reduce(.purchase(.ksk, slot: 15))
+		#expect(hq.units[15] == .empty)
+		#expect(hq.player.prestige == 269)
+
+		hq.player.prestige = 270
+		hq.reduce(.purchase(.ksk, slot: 15))
+		#expect(hq.units[15] == unit(.ksk).veteran)
+		#expect(hq.player.prestige == 0)
+
+		hq.units[0].exp = 25
+		hq.units[0].skills = .leadership
+		hq.player.prestige = 300
+		hq.reduce(.upgrade(0, .ksk))
+		#expect(hq.units[0].model == .ksk)
+		#expect(hq.units[0].exp == 25)
+		#expect(hq.units[0].skills == .leadership)
+		#expect(hq.player.prestige == 30)
+	}
+
+	@Test func unavailableTacticalOrders() {
+		var sim = TACState.xs
+		let buy = Action.purchase(.jaeger, at: .zero)
+		expectRejected([
+			.purchase(.none, at: .zero), .purchase(.m35, at: .zero), .purchase(.kf41, at: .zero),
+			.purchase(.nh90, at: .zero), .purchase(.type45, at: .zero, aux: true),
+			.purchase(.jaeger, at: XY(-1, 0)), .purchase(.jaeger, at: XY(2, 1)),
+			.purchase(.jaeger, at: XY(3, 3)),
+		], in: &sim)
+		sim.map[.zero] = .airfield
+		expectRejected([buy, .purchase(.type45, at: .zero, aux: true)], in: &sim)
+		sim.map[.zero] = .port
+		expectRejected([.purchase(.type45, at: .zero), .purchase(.jaeger, at: .zero, aux: true)], in: &sim)
+		sim.map[.zero] = .city
+		sim.player.prestige = 119
+		expectRejected([buy], in: &sim)
+		sim.player.prestige = .poor
+		sim.spawn(unit(.riflemen, .usa), at: XY(1, 0))
+		expectRejected([buy], in: &sim)
+	}
+
+	@Test func purchaseLimitsAndDeadSlotReuse() {
+		var sim = TACState.xs
+		let core = Action.purchase(.jaeger, at: .zero)
+		let aux = Action.purchase(.jaeger, at: .zero, aux: true)
+		for i in 0..<16 { sim.spawn(unit(.jaeger), at: XY(i, 5)) }
+		expectRejected([core], in: &sim)
+		#expect(!sim.shopUnits(at: .zero, aux: true).isEmpty)
+		for i in 0..<32 { sim.spawn(unit(.jaeger).aux, at: XY(i, 6)) }
+		expectRejected([core, aux], in: &sim)
+
+		sim = .xs
+		for i in 0..<192 { sim.spawn(unit(.riflemen, .usa), at: XY(i % 64, 5 + i / 64)) }
+		expectRejected([core, aux], in: &sim)
+		sim.vacate(7.uid)
+		sim.units[7].hp = 0
+		let events = sim.reduce(core)
+		#expect(events.count == 1)
+		#expect(sim.unitsMap[.zero] == 7.uid)
+		#expect(sim.units[7].model == .jaeger)
 	}
 
 	@Test func invalidUnitIDs() {
@@ -66,7 +133,7 @@ struct LegalityTests {
 		sim.isFinished = true
 		expectRejected([
 			.attack(actor, enemy), .move(actor, XY(0, 1)), .resupply(actor), .embark(actor, truck),
-			.purchase(0, .zero), .end,
+			.purchase(.jaeger, at: .zero), .end,
 		], in: &sim)
 	}
 
