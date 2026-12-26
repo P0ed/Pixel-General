@@ -24,8 +24,9 @@ extension MenuController {
 		case .settings: .preferences
 		case .help: Help.menu(entry.page)
 		case .newGame: .countries(Country.playable, cursor: cursor, seat: nil)
-		case .scenario: draft?.scenarioMenu(entry.page)
-		case .country(let seat): draft?.countryMenu(seat, cursor)
+		case .maps: .maps(entry)
+		case .scenario(let map): draft?.scenarioMenu(entry.page, authored: map != nil)
+		case .country(let seat): .countries(countryChoices, cursor: cursor, seat: seat)
 		case .spawn(let seat): draft?.spawnMenu(seat, cursor)
 		case .confirmation(let command): Menu(rightButtons: [
 			.init(.confirm, "Confirm", command), .space, .space, .space,

@@ -117,6 +117,9 @@ final class TACScene: SKScene {
 			case .exit:
 				saveGame()
 				exit(EXIT_SUCCESS)
+			case .startAt(let home):
+				saveGame()
+				reloadGame(at: home)
 			case .load, .reload:
 				saveGame()
 				if case .load(let slot) = effect { game = UserDefaults.standard.loadGame(slot: slot) }
@@ -133,14 +136,15 @@ final class TACScene: SKScene {
 		}
 	}
 
-	private func reloadGame() {
+	private func reloadGame(at home: XY = .zero) {
 		pending = nil
 		finishCameraPan()
 		clearMenuInput()
 		ai = AI.heuristic
 		menus = MenuController(finished: game.tac.isFinished)
 		nodes?.reload(game.tac)
-		ui = UIState()
+		nodes?.camera.position = home.point
+		ui = UIState(cursor: home, camera: home)
 	}
 
 	func showResults() {

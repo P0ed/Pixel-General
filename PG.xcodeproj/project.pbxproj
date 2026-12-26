@@ -16,6 +16,8 @@
 		C0B00000000000000000000D /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = C0B00000000000000000000E /* GFX */; };
 		C0C000000000000000000001 /* SFX in Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; };
 		C0C000000000000000000002 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0D000000000000000000001 /* COR in Frameworks */ = {isa = PBXBuildFile; productRef = C0D000000000000000000008 /* COR */; };
+		C0D00000000000000000000D /* COR in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0D000000000000000000008 /* COR */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -32,6 +34,17 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0D00000000000000000000E /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				C0D00000000000000000000D /* COR in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +52,7 @@
 		5F919D2C2EA9564A0037A208 /* PG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PG.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5FB297482E79A39000FA039B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		C0B000000000000000000002 /* CORTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CORTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0D000000000000000000002 /* MapEditor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapEditor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -62,6 +76,13 @@
 			);
 			target = C0B000000000000000000007 /* CORTests */;
 		};
+		C0D00000000000000000000C /* Exceptions for "MapEditor" folder in "MapEditor" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C0D000000000000000000007 /* MapEditor */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -78,6 +99,14 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = Tests;
 			path = COR/Tests;
+			sourceTree = "<group>";
+		};
+		C0D000000000000000000003 /* MapEditor */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C0D00000000000000000000C /* Exceptions for "MapEditor" folder in "MapEditor" target */,
+			);
+			path = MapEditor;
 			sourceTree = "<group>";
 		};
 		C0E000000000000000000003 /* PGTests */ = {
@@ -108,6 +137,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0D000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0D000000000000000000001 /* COR in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -122,6 +159,7 @@
 			isa = PBXGroup;
 			children = (
 				5FD7B3DE2FE7356600CA6557 /* PG */,
+				C0D000000000000000000003 /* MapEditor */,
 				C0B000000000000000000003 /* Tests */,
 				C0E000000000000000000003 /* PGTests */,
 				5F10D2282FCEDF0500E6B598 /* Frameworks */,
@@ -135,6 +173,7 @@
 			isa = PBXGroup;
 			children = (
 				5F919D2C2EA9564A0037A208 /* PG.app */,
+				C0D000000000000000000002 /* MapEditor.app */,
 				C0B000000000000000000002 /* CORTests.xctest */,
 			);
 			name = Products;
@@ -197,6 +236,30 @@
 			productReference = C0B000000000000000000002 /* CORTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C0D000000000000000000007 /* MapEditor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0D00000000000000000000B /* Build configuration list for PBXNativeTarget "MapEditor" */;
+			buildPhases = (
+				C0D000000000000000000006 /* Sources */,
+				C0D000000000000000000004 /* Frameworks */,
+				C0D000000000000000000005 /* Resources */,
+				C0D00000000000000000000E /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0D000000000000000000003 /* MapEditor */,
+			);
+			name = MapEditor;
+			packageProductDependencies = (
+				C0D000000000000000000008 /* COR */,
+			);
+			productName = MapEditor;
+			productReference = C0D000000000000000000002 /* MapEditor.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -235,6 +298,7 @@
 			projectRoot = "";
 			targets = (
 				5F919D2B2EA9564A0037A208 /* PG */,
+				C0D000000000000000000007 /* MapEditor */,
 				C0B000000000000000000007 /* CORTests */,
 			);
 		};
@@ -255,6 +319,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0D000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -266,6 +337,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0B000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0D000000000000000000006 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -526,6 +604,46 @@
 			};
 			name = Release;
 		};
+		C0D000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MapEditor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.pg.MapEditor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Debug;
+		};
+		C0D00000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MapEditor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.pg.MapEditor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -552,6 +670,15 @@
 			buildConfigurations = (
 				C0B000000000000000000009 /* Debug */,
 				C0B00000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0D00000000000000000000B /* Build configuration list for PBXNativeTarget "MapEditor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0D000000000000000000009 /* Debug */,
+				C0D00000000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -611,6 +738,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */;
 			productName = SFX;
+		};
+		C0D000000000000000000008 /* COR */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0A000000000000000000010 /* XCLocalSwiftPackageReference "COR" */;
+			productName = COR;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

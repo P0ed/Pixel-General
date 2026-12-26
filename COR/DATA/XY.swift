@@ -1,4 +1,4 @@
-public struct XY: Hashable, Codable, BitwiseCopyable {
+public struct XY: Hashable, Codable, BitwiseCopyable, Sendable {
 	private var _x: Int8
 	private var _y: Int8
 

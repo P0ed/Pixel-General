@@ -31,7 +31,7 @@ extension Game {
 			""",
 			leftButtons: [
 				.init(.unitRoster, "Units", .open(.roster)),
-				.init(.battleFlag, "New scenario", .open(.scenario)),
+				.init(.battleFlag, "Start scenario", .open(.maps)),
 				.help,
 				.prefs,
 			],

@@ -118,5 +118,23 @@ enum Help {
 		  city tile. Ties go to the first city tile in row-major map
 		  order.
 		"""),
+		("Scenario map credits", """
+		The regional maps simplify terrain, waterways and towns
+		for play. Starting positions, roads and bases are designed
+		for the game.
+
+		© ESA WorldCover project 2021 / Contains modified
+		Copernicus Sentinel data (2021) processed by ESA
+		WorldCover consortium
+		Zanaga et al. (2022), doi.org/10.5281/zenodo.7254221
+
+		Settlements from GeoNames, www.geonames.org
+		WorldCover and GeoNames data are under CC BY 4.0
+		creativecommons.org/licenses/by/4.0/
+
+		NOAA NCEI, ETOPO 2022, doi.org/10.25921/fd45-gt74
+		Coasts and rivers from Natural Earth
+		www.naturalearthdata.com
+		"""),
 	]
 }

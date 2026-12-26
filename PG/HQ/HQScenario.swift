@@ -1,10 +1,47 @@
 import SpriteKit
+import UIKit
 import COR
 
 @MainActor private let corners = Array(Scenario.spawnOptions)
 private let cornerNames = ["Northwest", "Northeast", "Southwest", "Southeast"]
 
 extension Menu {
+	private static let thumbnails = ScenarioMap.bundled.map { map in
+		let format = UIGraphicsImageRendererFormat()
+		format.scale = 1
+		let image = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64), format: format).image { context in
+			for y in 0..<64 {
+				for x in 0..<64 {
+					SKColor.hex(map.draft[XY(x, y)].colorRGB).setFill()
+					context.fill(CGRect(x: x, y: 63 - y, width: 1, height: 1))
+				}
+			}
+			for xy in map.starts {
+				SKColor.hex(map.draft[xy].colorRGB).setFill()
+				context.fill(CGRect(x: xy.x - 1, y: 62 - xy.y, width: 3, height: 3))
+			}
+		}
+		let texture = SKTexture(image: image)
+		texture.filteringMode = .nearest
+		return texture
+	}
+
+	static func maps(_ entry: MenuController.Entry) -> Menu {
+		let maps = ScenarioMap.bundled
+		let indices = entry.mapIndices
+		let start = indices.lowerBound
+		return Menu(
+			count: indices.count,
+			item: { .init(icon: thumbnails[start + $0], status: maps[start + $0].name) },
+			rightButtons: [
+				.init(.confirm, "Select", entry.mapSelection),
+				start > 0 ? .init(.arrowUp, "Previous page", .page(entry.page - 1)) : .space,
+				indices.upperBound < maps.count ? .init(.arrowDown, "Next page", .page(entry.page + 1)) : .space,
+				.init(.rnd, "Random", .open(.scenario(nil))),
+			]
+		)
+	}
+
 	static func countries(_ choices: [Country], cursor: Int, seat: Int?) -> Menu {
 		var command = MenuCommand.none
 		if choices.indices.contains(cursor) {
@@ -24,13 +61,6 @@ extension Menu {
 
 @MainActor
 extension Scenario {
-	func countryMenu(_ seat: Int, _ cursor: Int) -> Menu {
-		let choices = Country.playable.filter { country in
-			!players.contains { $0.alive && $0.country == country }
-		} + [.none]
-		return .countries(choices, cursor: cursor, seat: seat)
-	}
-
 	func spawnMenu(_ seat: Int, _ cursor: Int) -> Menu {
 		let available = availableSpawns(for: seat)
 		let choices = corners.indices.filter { available.contains(corners[$0]) }
@@ -47,8 +77,8 @@ extension Scenario {
 		)
 	}
 
-	func scenarioMenu(_ page: Int) -> Menu {
-		let fields = ScenarioField.pages[page]
+	func scenarioMenu(_ page: Int, authored: Bool) -> Menu {
+		let fields = ScenarioField.fields(page: page, authored: authored)
 
 		func spawnStatus(_ seat: Int) -> String {
 			guard players[seat].alive else { return "Spawn: Open seat" }
@@ -64,12 +94,13 @@ extension Scenario {
 
 		func item(_ field: ScenarioField, seat: Int) -> MenuItem {
 			let player = players[seat]
+			let prefix = authored ? "Player \(seat + 1) " : ""
 			switch field {
-			case .country: return .init(icon: player.alive ? player.country.flag : .neutral, status: "Player \(seat + 1)")
-			case .type: return .init(icon: player.type == .human ? .human : .AI, status: "Player \(seat + 1)")
-			case .prestige: return .init(icon: .toggle4(prestigeLevel(seat)), status: "Prestige")
-			case .income: return .init(icon: .toggle4(incomeLevel(seat)), status: "Income")
-			case .experience: return .init(icon: .toggle4(player.baseLevel), status: "Experience")
+			case .country: return .init(icon: player.alive ? player.country.flag : .neutral, status: "Player \(seat + 1) Country")
+			case .type: return .init(icon: player.type == .human ? .human : .AI, status: "Player \(seat + 1) Control")
+			case .prestige: return .init(icon: .toggle4(prestigeLevel(seat)), status: prefix + "Prestige")
+			case .income: return .init(icon: .toggle4(incomeLevel(seat)), status: prefix + "Income")
+			case .experience: return .init(icon: .toggle4(player.baseLevel), status: prefix + "Experience")
 			case .spawn: return .init(icon: spawnIcon(seat), status: spawnStatus(seat))
 			}
 		}
@@ -80,14 +111,14 @@ extension Scenario {
 			leftButtons: [
 				.back,
 				.init(.arrowRight, "Start", .startScenario),
-				.init(.island, mapType == .island ? "Island" : "Land", .mapType, highlighted: mapType == .island),
-				.init(.symmetry, "Symmetry: \(symmetry ? "On" : "Off")", .symmetry, highlighted: symmetry),
+				authored ? .space : .init(.island, mapType == .island ? "Island" : "Land", .mapType, highlighted: mapType == .island),
+				authored ? .space : .init(.symmetry, "Symmetry: \(symmetry ? "On" : "Off")", .symmetry, highlighted: symmetry),
 			],
 			rightButtons: [
 				.init(.edit, "Change", .edit),
 				page == 1 ? .init(.arrowUp, "Previous page", .page(0)) : .space,
-				page == 0 ? .init(.arrowDown, "Next page", .page(1)) : .space,
-				.init(.toggle4(UInt8(cityLevel)), "Density: \(cityLevel)", .density),
+				!authored && page == 0 ? .init(.arrowDown, "Next page", .page(1)) : .space,
+				authored ? .space : .init(.toggle4(UInt8(cityLevel)), "Density: \(cityLevel)", .density),
 			]
 		)
 	}

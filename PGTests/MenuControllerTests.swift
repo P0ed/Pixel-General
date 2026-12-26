@@ -7,9 +7,94 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct MenuControllerTests {
+	@Test func scenarioPicker() throws {
+		game.hq = .new(country: .isr)
+		defer { game.hq = .new(country: .ned) }
+		var menus = MenuController(finished: true)
+		menus.open(.maps)
+		let count = try #require(menus.current?.mapIndices.count)
+		#expect(count >= 8)
+		_ = menus.navigate(.direction(.down), count: count)
+		_ = menus.navigate(.direction(.right), count: count)
+		let select = menus.navigate(.tile(XY(5, 0)), count: count)
+		#expect(select == .right(0))
+		let picker = try #require(menus.current)
+		_ = menus.perform(picker.mapSelection)
+		#expect(menus.selectedMap?.name == ScenarioMap.bundled[5].name)
+		let setup = try #require(menus.draft)
+		#expect(setup.players.count == 2)
+		#expect(setup.players[0].country == .isr)
+		#expect(setup.players[1].country.team != .allies)
+		#expect(!menus.countryChoices.contains(.none))
+		#expect(menus.countryChoices.allSatisfy { $0.team != .allies })
+		#expect(!ScenarioField.fields(page: 0, authored: true).contains(.spawn))
+		for command in [MenuCommand.mapType, .density, .symmetry, .page(1), .open(.spawn(1))] {
+			_ = menus.perform(command)
+		}
+		#expect(menus.draft?.mapType == .land)
+		#expect(menus.draft?.cityLevel == 0)
+		#expect(menus.draft?.symmetry == false)
+		#expect(menus.current?.page == 0)
+		_ = menus.navigate(.direction(.right), count: 10)
+		_ = menus.perform(.edit)
+		_ = menus.perform(.country(1, .none))
+		_ = menus.perform(.country(1, .usa))
+		#expect(menus.draft?.players[1].alive == true)
+		#expect(menus.draft?.players[1].country == setup.players[1].country)
+		_ = menus.perform(.country(1, .ger))
+		#expect(menus.draft?.players[1].country == .ger)
+		_ = menus.navigate(.direction(.up), count: 10)
+		#expect(menus.current?.cursor == 9)
+		for index in [9, 7, 5, 3] {
+			_ = menus.navigate(.tile(XY(index, 0)), count: 10)
+			_ = menus.perform(.edit)
+		}
+		let opponent = try #require(menus.draft?.players[1])
+		#expect(opponent.baseLevel == 1)
+		#expect(opponent.incomeMultiplier == 10)
+		#expect(opponent.prestige == 0)
+		#expect(opponent.type == .human)
+		_ = menus.perform(.back)
+		#expect(menus.draft == nil)
+		#expect(menus.current?.cursor == 5)
+		_ = menus.perform(.open(.scenario(nil)))
+		#expect(menus.selectedMap == nil)
+		#expect(menus.draft?.players.count == 4)
+		#expect(menus.countryChoices.contains(.none))
+		_ = menus.perform(.mapType)
+		#expect(menus.draft?.mapType == .island)
+	}
+
+	@Test func namedBattleAndSave() throws {
+		game.hq = .new(country: .ukr)
+		defer { game = Game(hq: .new(country: .ned), tac: .empty) }
+		game.hq.units[0].exp = 42
+		let map = try #require(ScenarioMap.bundled.first)
+		var menus = MenuController(finished: true)
+		menus.open(.scenario(map))
+		let start = menus.perform(.startScenario)
+		#expect(start == .startAt(map.starts[0]))
+		#expect(game.tac.players.count == 2)
+		#expect(game.tac.control[map.starts[0]] == .ukr)
+		#expect(game.tac.units[0].exp == 42)
+		let data = encode(game)
+		guard let loaded: Game = decode(data) else {
+			Issue.record("Could not reload a named battle")
+			return
+		}
+		game = loaded
+		#expect(game.tac.map[map.starts[0]] == .city)
+		#expect(game.tac.control[map.starts[0]] == .ukr)
+		var ui = UIState()
+		_ = game.reduce(.abandon, ui: &ui)
+		let finished = game.tac.isFinished
+		#expect(finished)
+		#expect(game.hq.units[0].exp == 42)
+	}
+
 	@Test func scenarioNavigation() {
 		var menus = MenuController(finished: true)
-		menus.open(.scenario)
+		menus.open(.scenario(nil))
 		for index in 0..<4 {
 			#expect(Input(slot: .left(index)).menuSlot == .left(index))
 			#expect(Input(slot: .right(index)).menuSlot == .right(index))
@@ -36,7 +121,7 @@ struct MenuControllerTests {
 
 	@Test func scenarioDraft() {
 		var menus = MenuController(finished: true)
-		menus.open(.scenario)
+		menus.open(.scenario(nil))
 		_ = menus.perform(.mapType)
 		_ = menus.perform(.density)
 		_ = menus.navigate(.direction(.right), count: 16)
@@ -195,7 +280,7 @@ struct MenuControllerTests {
 		#expect(newGame == .reload)
 		#expect(inHQ)
 		menus = MenuController(finished: inHQ)
-		menus.open(.scenario)
+		menus.open(.scenario(nil))
 		let start = menus.perform(.startScenario)
 		let finished = game.tac.isFinished
 		#expect(start == .reload)
