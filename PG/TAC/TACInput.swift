@@ -65,7 +65,7 @@ extension TACScene {
 
 			switch baseNodes.menu.menuHit(at: scenePoint, in: self) {
 			case .button(let slot): press(slot)
-			case .item(let index): itemTouch = (index, scenePoint)
+			case .item(let index): itemTouch = index
 			case nil: break
 			}
 		}
@@ -74,14 +74,9 @@ extension TACScene {
 	func releaseTouch(at scenePoint: CGPoint) {
 		guard itemTouch != nil || pressedSlot != nil else { return }
 		let hit = baseNodes?.menu.menuHit(at: scenePoint, in: self)
-		if let itemTouch {
+		if let index = itemTouch {
 			self.itemTouch = nil
-			let delta = scenePoint - itemTouch.origin
-			if abs(delta.y) > 48, abs(delta.y) > abs(delta.x) {
-				apply(.target(delta.y > 0 ? .next : .prev))
-			} else if hit == .item(itemTouch.index) {
-				apply(.tile(XY(itemTouch.index, 0)))
-			}
+			if hit == .item(index) { apply(.tile(XY(index, 0))) }
 		} else if let slot = pressedSlot {
 			release(fire: hit == .button(slot))
 		}

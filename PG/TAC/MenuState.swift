@@ -4,11 +4,27 @@ import Foundation
 
 @MainActor
 struct Menu {
-	var items: [MenuItem] = []
-	var text: String = ""
-	var leftButtons: [4 of MenuButton] = [.back, .space, .space, .space]
-	var rightButtons: [4 of MenuButton] = [.space, .space, .space, .space]
-	var cursor: Int = 0
+	let items: [16 of MenuItem]
+	let itemCount: Int
+	let text: String
+	let leftButtons: [4 of MenuButton]
+	let rightButtons: [4 of MenuButton]
+	var cursor = 0
+
+	init(
+		count: Int = 0,
+		item: (Int) -> MenuItem = { _ in .space },
+		text: String = "",
+		leftButtons: [4 of MenuButton] = [.back, .space, .space, .space],
+		rightButtons: [4 of MenuButton] = [.space, .space, .space, .space]
+	) {
+		precondition((0...16).contains(count))
+		items = .init { $0 < count ? item($0) : .space }
+		itemCount = (count + 3) / 4 * 4
+		self.text = text
+		self.leftButtons = leftButtons
+		self.rightButtons = rightButtons
+	}
 }
 
 @MainActor
@@ -55,7 +71,7 @@ extension Menu {
 	}
 
 	var status: Status {
-		guard items.indices.contains(cursor) else { return Status() }
+		guard (0..<itemCount).contains(cursor) else { return Status() }
 		return items[cursor].status
 	}
 
@@ -63,11 +79,5 @@ extension Menu {
 		guard let slot else { return status }
 		let hovered = self[slot].status
 		return hovered.text.isEmpty ? status : hovered
-	}
-
-	mutating func padItems() {
-		let remainder = items.count % 4
-		guard remainder != 0 else { return }
-		items.append(contentsOf: repeatElement(.space, count: 4 - remainder))
 	}
 }

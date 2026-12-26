@@ -155,13 +155,13 @@ extension MenuNodes {
 	}
 
 	func updateMenu(_ menuState: Menu) {
-		if menuState.items.isEmpty {
+		if menuState.itemCount == 0 {
 			for frame in items { frame.isHidden = true }
 			text.text = menuState.text
 			text.isHidden = false
 		} else {
 			text.isHidden = true
-			updateItems(menuState.items, cursor: menuState.cursor)
+			updateItems(menuState)
 		}
 		for index in 0 ..< 4 {
 			for (frame, button) in [(left[index], menuState.leftButtons[index]), (right[index], menuState.rightButtons[index])] {
@@ -172,16 +172,13 @@ extension MenuNodes {
 		}
 	}
 
-	private func updateItems(_ content: [MenuItem], cursor: Int) {
-		let pageStart = cursor / 16 * 16
-		for offset in 0 ..< 16 {
-			let frame = items[offset]
-			let index = pageStart + offset
-			frame.hit = .item(index)
-			frame.isHidden = !content.indices.contains(index)
+	private func updateItems(_ menu: Menu) {
+		for index in items.indices {
+			let frame = items[index]
+			frame.isHidden = index >= menu.itemCount
 			guard !frame.isHidden else { continue }
-			frame.texture = cursor == index ? .highlighted : .clear
-			let texture = content[index].icon
+			frame.texture = menu.cursor == index ? .highlighted : .clear
+			let texture = menu.items[index].icon
 			frame.icon?.texture = texture
 			let size = texture.size()
 			let scale = size.width > 0 && size.height > 0

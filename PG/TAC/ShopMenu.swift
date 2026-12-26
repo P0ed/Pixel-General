@@ -7,7 +7,7 @@ extension MenuController.Entry {
 		let units: [Unit]
 		let prestige: UInt16
 		var toggle = MenuButton.space
-		var port = false
+		let filters = target.filters
 		switch target {
 		case .roster:
 			units = game.hq.shop
@@ -15,23 +15,29 @@ extension MenuController.Entry {
 		case .settlement(let xy):
 			units = game.tac.shopUnits(at: xy, aux: auxiliary)
 			prestige = game.tac.player.prestige
-			port = game.tac.map[xy] == .port
-			toggle = .init(.HQ, auxiliary ? "Auxiliary" : "Core", .auxiliary, highlighted: !auxiliary)
+			if !filters.contains(.naval) {
+				toggle = .init(.HQ, auxiliary ? "Auxiliary" : "Core", .auxiliary, highlighted: !auxiliary)
+			}
 		}
 		let offers = offers(units, for: target)
-		let items = offers.units.map { unit in
-			MenuItem(icon: unit.image, status: "\(unit.stats.cost) / \(prestige)\n" + unit.status())
+
+		func button(_ category: ShopFilter, _ icon: SKTexture, _ title: String) -> MenuButton {
+			guard filters.contains(category) else { return .space }
+			return .init(icon, title, .filter(category), highlighted: filter == category)
 		}
-		let buy = MenuButton(.plus, "Purchase", offers.purchase)
-		if port { return Menu(items: items, rightButtons: [buy, .space, .space, .space]) }
+
 		return Menu(
-			items: items,
+			count: offers.units.count,
+			item: { index in
+				let unit = offers.units[index]
+				return .init(icon: unit.image, status: "\(unit.stats.cost) / \(prestige)\n" + unit.status())
+			},
 			leftButtons: [.back, .space, .space, toggle],
 			rightButtons: [
-				buy,
-				.init(.shopWheels, "Trucks", .filter(.trucks), highlighted: filter == .trucks),
-				.init(.shopTracked, "Armor", .filter(.armor), highlighted: filter == .armor),
-				.init(.shopAir, "Air", .filter(.air), highlighted: filter == .air),
+				.init(.plus, "Purchase", offers.purchase),
+				button(.trucks, .shopWheels, "Trucks"),
+				button(.armor, .shopTracked, "Armor"),
+				filter == .naval ? button(.naval, .shopNaval, "Naval") : button(.air, .shopAir, "Air"),
 			]
 		)
 	}

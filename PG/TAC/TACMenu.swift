@@ -24,20 +24,20 @@ extension MenuController {
 		case .settings: .preferences
 		case .help: Help.menu(entry.page)
 		case .newGame: .countries(Country.playable, cursor: cursor, seat: nil)
-		case .scenario: draft?.scenarioMenu
+		case .scenario: draft?.scenarioMenu(entry.page)
 		case .country(let seat): draft?.countryMenu(seat, cursor)
 		case .spawn(let seat): draft?.spawnMenu(seat, cursor)
 		case .confirmation(let command): Menu(rightButtons: [
 			.init(.confirm, "Confirm", command), .space, .space, .space,
 		])
 		case .load: Menu(
-			items: (0..<4).map { .init(icon: .number(UInt8($0)) ?? .clear, status: "Slot \($0 + 1)") },
+			count: 4,
+			item: { .init(icon: .number(UInt8($0)) ?? .clear, status: "Slot \($0 + 1)") },
 			rightButtons: [.init(.loadGame, "Load", .open(.confirmation(.load(cursor)))), .space, .space, .space]
 		)
 		}
 		guard var menu = projection else { return nil }
 		menu.cursor = cursor
-		menu.padItems()
 		return menu
 	}
 }
