@@ -5,7 +5,7 @@ struct PixelFontTests {
 
 	@Test func glyphsAreDistinctAndFitTheCell() throws {
 		let ascii = (32 ... 126).map { Character(Unicode.Scalar($0)!) }
-		let characters = ascii + Array("ë×—•·★☆↑↓←→")
+		let characters = ascii + Array("©ë×—•·★☆↑↓←→")
 		var masks = Set<[UInt8]>()
 		for character in characters {
 			let glyph = try #require(PixelFont.glyphs[character])

@@ -214,7 +214,7 @@ extension Map where Element == Terrain {
 
 	/// 4-connected component of `passable` tiles grown from `seeds`, extending
 	/// `visited` with every tile reached.
-	private func flood(from seeds: [XY], visited: inout SetXY, passable: (XY) -> Bool) -> [XY] {
+	func flood(from seeds: [XY], visited: inout SetXY, passable: (XY) -> Bool) -> [XY] {
 		var tiles = [] as [XY]
 		for seed in seeds where !visited[seed] && passable(seed) {
 			visited[seed] = true

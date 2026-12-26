@@ -16,6 +16,7 @@ let package = Package(
 			name: "COR",
 			path: ".",
 			exclude: ["Tests"],
+			resources: [.copy("Scenarios")],
 			swiftSettings: [
 				.unsafeFlags(["-O"], .when(configuration: .debug)),
 			]

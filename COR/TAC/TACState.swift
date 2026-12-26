@@ -62,7 +62,8 @@ public extension TACState {
 		cities: [(XY, Country)],
 		units: [Unit],
 		homes: [Country: XY] = [:],
-		navalCenters: [Team: XY] = [:]
+		navalCenters: [Team: XY] = [:],
+		requirePassableTerrain: Bool = false
 	) {
 		self.map = map
 		self.players = .init(head: players, tail: .none)
@@ -76,7 +77,7 @@ public extension TACState {
 		let cities = cities.filter { xy, _ in self.map[xy] == .city }
 		cities.forEach { xy, c in control[xy] = c }
 		assignControl()
-		deployStartingUnits(homes: homes)
+		deployStartingUnits(homes: homes, requirePassableTerrain: requirePassableTerrain)
 
 		let tileCount = self.map.count
 		let placements: [[XY]] = players.map { player in
@@ -128,7 +129,7 @@ public extension TACState {
 		refreshVision()
 	}
 
-	private mutating func deployStartingUnits(homes: [Country: XY]) {
+	private mutating func deployStartingUnits(homes: [Country: XY], requirePassableTerrain: Bool) {
 		guard !homes.isEmpty else { return }
 		let footprints = map.cityFootprints
 		for seat in players.indices {
@@ -146,18 +147,19 @@ public extension TACState {
 			let otherCities = cities.count > 1 ? Array(cities.dropFirst()) : [home]
 			let roster = units.indices.filter { units[$0].alive && units[$0].country == country }
 			for i in roster where !units[i][.aux] {
-				deploy(i, at: home)
+				deploy(i, at: home, requirePassableTerrain: requirePassableTerrain)
 			}
 			let auxiliaries = roster.filter { units[$0][.aux] }
 			for (offset, i) in auxiliaries.enumerated() {
-				deploy(i, at: otherCities[offset % otherCities.count])
+				deploy(i, at: otherCities[offset % otherCities.count], requirePassableTerrain: requirePassableTerrain)
 			}
 		}
 	}
 
-	private mutating func deploy(_ index: Int, at city: [XY]) {
+	private mutating func deploy(_ index: Int, at city: [XY], requirePassableTerrain: Bool) {
 		let unit = units[index]
-		let xy = city.first { canDeploy(unit, at: $0) } ?? nearestPlacement(for: unit, near: city[0])
+		let xy = city.first { canDeploy(unit, at: $0) }
+			?? nearestPlacement(for: unit, near: city[0], requirePassableTerrain: requirePassableTerrain)
 		guard let xy else { fatalError() }
 		place(index.uid, at: xy)
 	}
@@ -180,10 +182,11 @@ public extension TACState {
 			: u.isAir || !map[xy].isSea && !map[xy].isRiver
 	}
 
-	private func nearestPlacement(for unit: Unit, near center: XY) -> XY? {
+	private func nearestPlacement(for unit: Unit, near center: XY, requirePassableTerrain: Bool = false) -> XY? {
 		var result: XY?
 		var bestDistance = Int.max
 		for xy in map.indices where canDeploy(unit, at: xy) {
+			if requirePassableTerrain && map[xy].moveCost(unit) >= 0x10 { continue }
 			let distance = xy.manhattanDistance(to: center)
 			if distance < bestDistance {
 				result = xy

@@ -20,7 +20,7 @@ struct Menu {
 	) {
 		precondition((0...16).contains(count))
 		items = .init { $0 < count ? item($0) : .space }
-		itemCount = (count + 3) / 4 * 4
+		itemCount = count
 		self.text = text
 		self.leftButtons = leftButtons
 		self.rightButtons = rightButtons
