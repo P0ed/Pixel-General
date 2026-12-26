@@ -41,6 +41,14 @@ public struct Scenario {
 
 	public func makeSim() -> TACState { TACState(new: self) }
 
+	public func makeSim(on map: ScenarioMap) -> TACState {
+		let active = players.filter(\.alive)
+		precondition(active.count == 2 && active[0].country.team != active[1].country.team)
+		var setup = self
+		setup.mapType = .land
+		return TACState(new: setup, on: map)
+	}
+
 	public func availableSpawns(for seat: Int) -> [XY] {
 		Array(Self.spawnOptions).filter { option in
 			!players.indices.contains { i in i != seat && players[i].alive && spawns[i] == option }
