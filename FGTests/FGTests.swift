@@ -79,14 +79,17 @@ struct FGTests {
 		for model in UnitModel.allCases {
 			#expect(String(describing: model.figure) == String(describing: model))
 			let unit = FCOR.Unit(model: model, owner: .three)
-			let node = unit.sprite
+			let node = unit.sprite(team: .blue)
+			#expect(node.body?.colorBlendFactor == 0)
+			#expect(node.body?.texture === SKTexture.figure(model, unit.facing, team: .blue))
+			#expect(node.body?.texture !== SKTexture.figure(model, unit.facing, team: .green))
 			#expect(node.body?.size == CGSize.tile3D)
 			#expect(node.body?.anchorPoint == CGPoint(x: 0.5, y: 0.25))
 			#expect(node.childNode(withName: "heading") == nil)
 			#expect(node.childNode(withName: "hp") != nil)
 			for facing in Facing.allCases {
-				node.orient(model, facing)
-				#expect(node.body?.texture === SKTexture.figure(model, facing))
+				node.orient(model, facing, team: .blue)
+				#expect(node.body?.texture === SKTexture.figure(model, facing, team: .blue))
 				let direction = facing.turn.apply(V3(1,0,0))
 				#expect(Float(facing.step.x) == direction.x && Float(facing.step.y) == -direction.y)
 			}

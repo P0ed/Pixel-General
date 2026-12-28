@@ -18,6 +18,7 @@ extension MenuNodes {
 		caption("PIXEL FANTASY", y: 115, scale: 3)
 		let board = SKNode()
 		board.setScale(itemSize.width / CGSize.tile.width)
+		board.position.y = -6
 		root.addChild(board)
 		let ground: [[Terrain]] = [
 			[.forest, .river, .hill],
@@ -46,10 +47,7 @@ extension MenuNodes {
 				base.zPosition = CGFloat(3+x-y)
 				board.addChild(base)
 				if let model = figures[y][x] {
-					let hero = SKSpriteNode(texture: .figure(model, x == 0 ? .east : .west))
-					hero.anchorPoint = .footprint
-					hero.color = x == 0 ? Team.red.color : Team.blue.color
-					hero.colorBlendFactor = 0.28
+					let hero = SKSpriteNode.figure(model, x == 0 ? .east : .west, team: x == 0 ? .red : .blue)
 					hero.position = xy.point
 					hero.zPosition = base.zPosition + 10
 					board.addChild(hero)

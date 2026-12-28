@@ -18,9 +18,9 @@ extension CGImage {
 
 		@MainActor var image: CGImage? {
 			switch self {
-			case .city(let variant): Renderer.building.on(.fantasy).image(Settlements.city(variant: variant))
-			case .road(let directions): Renderer.decal.on(.fantasy).image(Roads.road(directions))
-			case .bridge(let axis): Renderer.decal.on(.fantasy).image(Roads.bridge(along: axis))
+			case .city(let variant): Renderer.fantasy.image(FantasyTerrain.city(variant: variant))
+			case .road(let directions): Renderer.fantasy.image(FantasyTerrain.road(directions))
+			case .bridge(let axis): Renderer.fantasy.image(FantasyTerrain.bridge(along: axis))
 			}
 		}
 	}
@@ -58,14 +58,15 @@ extension SKTexture {
 	private struct Key: Hashable {
 		let model: UnitModel
 		let facing: Facing
+		let team: Team?
 	}
 	private static var figures: [Key: SKTexture] = [:]
 
-	static func figure(_ model: UnitModel, _ facing: Facing) -> SKTexture {
-		let key = Key(model: model, facing: facing)
+	static func figure(_ model: UnitModel, _ facing: Facing, team: Team?) -> SKTexture {
+		let key = Key(model: model, facing: facing, team: team)
 		if let texture = figures[key] { return texture }
 		let shape = model.figure.model.rotated(facing.turn)
-		let texture = SKTexture(cgImage: Renderer.unit.on(.fantasy).image(shape)!)
+		let texture = SKTexture(cgImage: Renderer.fantasy.image(shape, team: team?.rgb ?? 0x808080)!)
 		texture.filteringMode = .nearest
 		figures[key] = texture
 		return texture

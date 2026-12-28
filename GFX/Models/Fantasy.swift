@@ -21,177 +21,173 @@ public enum Fantasy: String, CaseIterable, Sendable {
 	case hexer = "Hexer"
 
 	public var model: Model {
+		var figure = Sculpture()
 		switch self {
-		case .spearman, .swordsman, .archer, .knight, .pyromancer,
-			.warden, .bladedancer, .longbowman, .stagRider, .windcaller:
-			mounted ? mount + (body + head + equipment).translated(by: V3(-2, 0, 7)) : body + head + equipment
-		case .grunt: Orcs.grunt
-		case .mauler: Orcs.mauler
-		case .bowhunter: Orcs.bowhunter
-		case .wolfRider: Orcs.wolfRider
-		case .shaman: Orcs.shaman
-		case .spearguard: Trolls.spearguard
-		case .stalker: Trolls.stalker
-		case .headhunter: Trolls.headhunter
-		case .raptorRider: Trolls.raptorRider
-		case .hexer: Trolls.hexer
+		case .spearman, .swordsman, .archer, .knight, .pyromancer: figure.humanoid(self, elf: false)
+		case .warden, .bladedancer, .longbowman, .stagRider, .windcaller: figure.humanoid(self, elf: true)
+		case .grunt, .mauler, .bowhunter, .wolfRider, .shaman: figure.orc(self)
+		case .spearguard, .stalker, .headhunter, .raptorRider, .hexer: figure.troll(self)
 		}
+		return figure.model
 	}
+}
 
-	private var elf: Bool {
-		switch self {
-		case .warden, .bladedancer, .longbowman, .stagRider, .windcaller: true
-		default: false
+private extension Sculpture {
+	mutating func humanoid(_ unit: Fantasy, elf: Bool) {
+		let mounted = unit == .knight || unit == .stagRider
+		let caster = unit == .pyromancer || unit == .windcaller
+		let mail = unit == .spearman || unit == .swordsman || unit == .knight || unit == .warden
+		let fabric: Material = elf ? .pine : .matte(0x413660)
+		let trim: Material = elf ? .gold : .silver
+		let plate: Material = elf ? .jade : .steel
+		if mounted {
+			scale = 1.42
+			steed(stag: elf)
+			offset = V3(-3,0,5)
 		}
-	}
-	private var mounted: Bool { self == .knight || self == .stagRider }
-	private var caster: Bool { self == .pyromancer || self == .windcaller }
-	private var bow: Bool { self == .archer || self == .longbowman }
-	private var mail: Bool { self == .spearman || self == .swordsman || self == .warden || self == .knight }
-
-	private var body: Model {
-		var parts: [Solid] = []
-		let cloth: UInt8 = mail ? 203 : caster ? 236 : 148
-		let reach: Float = bow ? 13 : caster ? 11 : 6
-		for side: Float in [-1, 1] {
-			let x: Float = mounted ? 1 : -2 * side
-			let y = side * (mounted ? 6 : 3)
-			parts += [
-				box(length: 6, width: 3.6, z: 0...3.5, x: x + 1, y: y, tone: 75),
-				barrel(from: at(x, y, 3), to: at(0, y, 14), caliber: 3.6, tone: 118),
-				cylinder(at: at(0, 5*side, 21), radius: 2.8, length: 4, axis: .z, tone: mail ? 245 : cloth),
-				barrel(from: at(0, 5*side, 21), to: at(2, 5*side, 16), caliber: 3.5, tone: cloth),
-			]
-			let hand = at(side == -1 ? reach : 6, side == -1 && (caster || bow) ? -2 : 5 * side, 18)
-			parts.append(barrel(from: at(2, 5*side, 16), to: hand, caliber: 3, tone: cloth))
-			parts.append(cylinder(at: hand, radius: 1.8, length: 3.4, axis: .z, tone: 226))
+		for s: Float in [-1, 1] {
+			let stride: Float = unit == .bladedancer ? 5 : 2.8
+			let foot = mounted ? V3(2,s * 7,3) : V3(-s * stride,s * 3.8,0)
+			let knee = mounted ? V3(4,s * 6.8,9) : V3(1.4 - s * 1.8,s * 3.8,8.2)
+			leg(V3(0,s * 2.8,14), knee, foot, thigh: .ink, shin: mail ? plate : .boot, radius: 2.27)
 		}
-		parts += [
-			armour(length: 8, width: 10, z: 12...23, side: 0.6, corner: 1.4, tone: cloth),
-			box(length: 8.5, width: 10.5, z: 13...15, tone: 66),
-			box(length: 1, width: 3, z: 13...15, x: 4.5, tone: 245),
-		]
 		if caster {
-			parts.append(armour(length: 13, width: 15, z: 1...13, front: 3, rear: 3, side: 3, corner: 2, tone: cloth))
+			layer(fabric, V3(-1,0,0.9), V3(0,0,14), 7.7, 4.3, width: 1.13)
+			layer(.gold, V3(-1,0,1.8), V3(-1,0,3), 7.75, 7.42, width: 1.13)
+			layer(.team, V3(6,0,1), V3(3.9,0,14), 1.5, 1.1, width: 2.2)
+		} else if !mounted {
+			layer(fabric, V3(0,0,9), V3(0,0,14), 5, 4.2, width: 1.38)
+			layer(.team, V3(4,0,7), V3(3.3,0,14), 1.6, 1.4, width: 1.9)
 		}
-		if elf || caster || self == .knight {
-			parts.append(armour(length: 9, width: 16, z: (mounted ? 10 : 4)...23,
-				x: -7, rear: 7, side: 3, corner: 1, tone: self == .windcaller ? 218 : 102))
+		let mantleLength: Float = mounted ? 11 : unit == .bladedancer ? 13 : caster ? 2 : 6
+		cape(fabric, hem: elf ? .gold : .linen, bottom: mantleLength, spread: caster ? 9 : 7.5)
+		layer(mail ? plate : fabric, V3(0,0,13), V3(0,0,22), 4.25, 5, width: 1.2)
+		oval(mail ? trim : .team, V3(1,0,20), V3(4.9,6.1,3.8))
+		for s: Float in [-1,1] {
+			rod(.gold, V3(5.8,0,19), V3(3.9,s * 5,22), 0.62)
 		}
-		return Model(parts)
+		oval(elf ? .sky : .gold, V3(5.85,0,19), V3(0.7,1.45,1.45))
+		belt(V3(0,0,14), radius: 4.66, width: 1.25)
+		layer(.team, V3(0,0,22), V3(0,0,24), 5.75, 4.9)
+		for s: Float in [-1, 1] {
+			let center = V3(0,s * 6.8,21.8)
+			mantle(center, radius: mail ? 4.25 : 3.45, trim: mail ? .gold : trim, cap: .team)
+			if elf && (unit == .warden || caster) {
+				rod(caster ? .ivory : .jade, center, V3(-5,s * 10,28), 2.45, 0, flat: 0.62)
+			}
+		}
+		face(unit, elf: elf, mail: mail)
+		let left = V3(0,6.5,21), right = V3(0,-6.5,21)
+		let cuff: Material = mail ? plate : .leather
+		switch unit {
+		case .archer, .longbowman:
+			let grip = V3(15,-3,19.5), draw = V3(6,-3,19.5)
+			arm(right, V3(7,-7,19), grip, sleeve: fabric, cuff: cuff)
+			arm(left, V3(7,4,18), draw, sleeve: fabric, cuff: cuff)
+			bow(grip, draw, span: elf ? 15.3 : 12, limb: elf ? .jade : .wood, tips: elf ? .gold : .ivory)
+		case .pyromancer, .windcaller:
+			let grip = V3(13,-5,17)
+			arm(right, V3(6,-8,16), grip, sleeve: .team, cuff: fabric)
+			arm(left, V3(4,9,17), V3(10,9,21), sleeve: .team, cuff: fabric, glove: .linen)
+			staff(grip, element: elf ? .wind : .fire)
+		case .bladedancer:
+			let low = V3(5,9,14), high = V3(6,-8,20)
+			arm(left, V3(1,10,17), low, sleeve: .pine, cuff: .jade)
+			arm(right, V3(3,-9,17), high, sleeve: .pine, cuff: .jade)
+			sword(low, V3(20,9,9), edge: .sky, width: 1.82)
+			sword(high, V3(17,-8,31), edge: .sky, width: 1.82)
+		case .knight, .stagRider:
+			arm(left, V3(3,8,16), V3(8,4,17), sleeve: fabric, cuff: cuff)
+			let grip = V3(6,-8,18)
+			arm(right, V3(2,-9,16), grip, sleeve: fabric, cuff: cuff)
+			if elf {
+				spear(grip, V3(1,0,0.2), reach: 17, blade: .jade, fins: true)
+			} else {
+				let head = V3(11,-8,26)
+				rod(.bark, V3(3.5,-8,14), head, 1.14)
+				oval(.iron, head, V3(4,4,4.2))
+				for dir in [V3(1,0,0), V3(-1,0,0), V3(0,1,0), V3(0,-1,0), V3(0,0,1)] {
+					rod(.silver, head + dir * 2, head + dir * 6.1, 1.8, 0)
+				}
+				rod(.gold, head - V3(0,0,0.8), head + V3(0,0,0.8), 4.35)
+			}
+		default:
+			let hand = V3(8,-6,17)
+			arm(right, V3(2,-8,15.7), hand, sleeve: fabric, cuff: cuff)
+			arm(left, V3(2,8,16), V3(6,7,17), sleeve: fabric, cuff: cuff)
+			if !elf {
+				shield(V3(8,7.3,17), radius: unit == .swordsman ? 8.6 : 6.5, rim: .silver, boss: .gold)
+			}
+			if unit == .swordsman {
+				sword(hand, V3(19,-6,32), edge: .silver, width: 2.5)
+			} else {
+				spear(hand, elf ? V3(0.58,0,1) : V3(1,0,0.55), reach: 17.4, blade: elf ? .jade : .silver, fins: elf)
+			}
+		}
 	}
 
-	private var head: Model {
-		var parts = [
-			cylinder(at: at(1, 0, 26), radius: 3.8, length: 6, axis: .z, tone: 240),
-			box(length: 1, width: 6, z: 26...27.5, x: 4.7, tone: 47),
-		]
-		if elf {
-			for side: Float in [-1,1] {
-				parts.append(wedge(length: 6, width: 2.5, z: 26...31, x: -1, y: side*4.6, rising: .xMinus, tone: 246))
+	mutating func face(_ unit: Fantasy, elf: Bool, mail: Bool) {
+		let skin: Material = elf ? .matte(0xD6A0ED) : .matte(0xF5AE72)
+		let hair: Material = elf ? .matte(0xFDE4A1) : .leather
+		oval(skin, V3(2,0,26.4), V3(4.35,4.54,4.5))
+		oval(hair, V3(-1.6,0,27.8), V3(3.4,4.6,5))
+		oval(hair, V3(0,0,30), V3(4.8,4.75,2.4))
+		oval(skin, V3(6.39,0,26.1), V3(0.96,1,1.23))
+		for s: Float in [-1,1] {
+			oval(.ink, V3(6,s * 2.28,27.14), V3(0.86,1.52,1.23))
+			oval(elf ? .sky : .ivory, V3(6.81,s * 2.04,27.14), V3(0.46,0.72,0.71))
+			if elf {
+				rod(skin, V3(0,s * 4,27), V3(-6,s * 9.2,31.4), 1.65, 0)
+				oval(.gold, V3(-1,s * 5.46,27), V3(0.72,0.72,1.23))
 			}
-			parts.append(barrel(from: at(-3,0,29), to: at(-11,0,24), caliber: 4, tone: 230))
 		}
 		if mail {
-			parts += [
-				cylinder(at: at(0,0,28), radius: 5, length: 1.6, axis: .z, tone: 165),
-				armour(length: 9, width: 9, z: 28...32, front: 2, rear: 1.5, side: 2, corner: 1.5, tone: 250),
-				box(length: 1.6, width: 1.6, z: 24...29, x: 5, tone: 223),
-			]
-			if self == .knight || self == .swordsman {
-				parts.append(barrel(from: at(0,0,32), to: at(-7,0,34), caliber: 3.5, tone: 92))
+			layer(.iron, V3(0,0,27.8), V3(0,0,29.3), 5.75, 5.8)
+			layer(elf ? .jade : .steel, V3(0,0,29), V3(-0.4,0,32.9), 5.7, 3.1)
+			layer(.gold, V3(0,0,28.8), V3(0,0,29.65), 5.93, 5.54)
+			for s: Float in [-1,1] {
+				rod(.steel, V3(1,s * 4.3,29), V3(1.9,s * 4.5,23), 2.1, 1, flat: 0.64)
 			}
-		} else if self == .pyromancer {
-			parts.append(cylinder(at: at(0,0,28.5), radius: 8, length: 1.5, axis: .z, tone: 125))
-			parts.append(.pyramid(from: at(-6,-6,29), to: at(6,6,40), tone: 166))
-		} else {
-			parts.append(armour(length: 9, width: 9, z: 28...32, front: 1, side: 2, corner: 2, tone: elf ? 232 : 125))
-			parts.append(box(length: 4, width: 8, z: 23...29, x: -2.5, tone: elf ? 212 : 125))
-		}
-		return Model(parts)
-	}
-
-	private var equipment: Model {
-		if bow {
-			let span: Float = elf ? 15 : 11
-			let top = at(9,-2,18+span), bottom = at(9,-2,18-span)
-			return Model([
-				barrel(from: bottom, to: at(13,-2,14), caliber: 2, tone: 96),
-				barrel(from: at(13,-2,14), to: at(13,-2,22), caliber: 2, tone: 175),
-				barrel(from: at(13,-2,22), to: top, caliber: 2, tone: 96),
-				barrel(from: at(-6,-4,12), to: at(-9,-4,25), caliber: 4.5, tone: 121),
-				barrel(from: at(-9,-4,25), to: at(-11,-4,31), caliber: 2, tone: 232),
-			], lines: [
-				Line(from: top, to: bottom, tone: 67),
-				Line(from: at(9,-2,18), to: at(21,-2,18), tone: 235),
-			])
-		}
-		if caster {
-			var staff = Model(barrel(from: at(11,-2,1), to: at(11,-2,31), caliber: 2, tone: 84))
-			if self == .pyromancer {
-				staff.add(cylinder(at: at(11,-2,31), radius: 3.5, length: 4, axis: .z, tone: 250))
-				staff.add(.pyramid(from: at(8,-5,33), to: at(14,1,37), tone: 235))
-			} else {
-				for x: Float in [-1,1] {
-					staff.add(barrel(from: at(11,-2,30), to: at(11+x*5,-2,34), caliber: 2, tone: 178))
+			rod(.gold, V3(3,0,32.5), V3(6.6,0,26), 1.1, 0.6)
+			if unit == .swordsman || unit == .knight {
+				layer(.iron, V3(2,0,23.5), V3(3,0,26.8), 3.55, 3.9, width: 1.2)
+				for i: Float in [-1,0,1] {
+					block(.silver, V3(6.55,i * 1.7,25), V3(0.64,0.85,3.3))
 				}
-				staff.add(cylinder(at: at(11,-2,34), radius: 2, length: 4, axis: .z, tone: 255))
+				rod(.gold, V3(0,0,32.4), V3(0,0,34.4), 1.75)
+				rod(.team, V3(1,0,34.6), V3(-6,0,35.8), 1.8, 2.7)
+				rod(.team, V3(-5.4,0,35.8), V3(-12,0,31), 2.8, 0)
+			} else if elf {
+				for s: Float in [-1,1] {
+					rod(.gold, V3(0,s * 3.8,30), V3(-4,s * 5,37), 1.75, 0)
+				}
+			} else {
+				rod(.team, V3(-4.5,0,31), V3(2,0,33), 1.8, 1.38)
 			}
-			return staff
-		}
-		if self == .bladedancer {
-			return Model([
-				barrel(from: at(5,-5,18), to: at(14,-5,12), caliber: 2.8, tone: 245),
-				barrel(from: at(6,5,18), to: at(15,5,25), caliber: 2.8, tone: 245),
-				cylinder(at: at(7,5,19), radius: 2.6, length: 1.2, axis: .x, tone: 88),
-				cylinder(at: at(6,-5,17), radius: 2.6, length: 1.2, axis: .x, tone: 88),
-			])
-		}
-		var gear = Model([])
-		if !elf {
-			gear.add(cylinder(at: at(6,-5,17), radius: self == .swordsman ? 8 : 6, length: 2, axis: .x, tone: 203))
-			gear.add(cylinder(at: at(7,-5,17), radius: 4.8, length: 1.4, axis: .x, tone: 93))
-			gear.add(cylinder(at: at(8,-5,17), radius: 2.1, length: 1.5, axis: .x, tone: 252))
-		}
-		switch self {
-		case .swordsman:
-			gear.add(barrel(from: at(5,5,16), to: at(9,5,22), caliber: 2, tone: 80))
-			gear.add(barrel(from: at(5,5,23), to: at(11,5,19), caliber: 2, tone: 170))
-			gear.add(barrel(from: at(8,5,21), to: at(16,5,33), caliber: 3, tone: 252))
-		case .knight:
-			gear.add(barrel(from: at(4,5,15), to: at(10,5,26), caliber: 2, tone: 81))
-			gear.add(cylinder(at: at(10,5,26), radius: 4, length: 6, axis: .z, tone: 222))
-			gear.add(box(length: 10, width: 2, z: 25...27, x: 10, y: 5, tone: 159))
-		default:
-			let tip: Float = self == .warden ? 17 : 22
-			let height: Float = self == .warden ? 32 : 23
-			gear.add(barrel(from: at(12-tip,5,36-height), to: at(tip,5,height), caliber: 1.8, tone: 98))
-			gear.add(barrel(from: at(tip-4,5,height-1), to: at(tip+1,5,height+1), caliber: 3.2, tone: 243))
-		}
-		return gear
-	}
-
-	private var mount: Model {
-		let coat: UInt8 = elf ? 191 : 138
-		var parts = [
-			armour(length: 26, width: 11, z: 10...21, front: 2, rear: 2, side: 1, corner: 3, tone: coat),
-			barrel(from: at(8,0,18), to: at(13,0,26), caliber: 7, tone: coat),
-			barrel(from: at(12,0,26), to: at(20,0,22), caliber: 6, tone: coat),
-			barrel(from: at(-12,0,18), to: at(-18,0,elf ? 14 : 6), caliber: 3.8, tone: 75),
-			box(length: 2, width: 8, z: 24...26, x: 15, tone: 60),
-		]
-		for side: Float in [-1,1] {
-			for x: Float in [-9,9] {
-				let hoof = at(x+2*side,4*side,1)
-				parts.append(barrel(from: hoof, to: at(x,4*side,14), caliber: 3.4, tone: coat))
-				parts.append(cylinder(at: hoof, radius: 2, length: 2, axis: .z, tone: 54))
-			}
-			parts.append(wedge(length: 3, width: 2, z: 27...31, x: 12, y: 2*side, rising: .xMinus, tone: coat))
-			if elf {
-				parts.append(barrel(from: at(13,4*side,27), to: at(7,4*side,36), caliber: 2, tone: 239))
-				parts.append(barrel(from: at(10,4*side,31), to: at(13,4*side,34), caliber: 1.7, tone: 239))
+		} else if unit == .pyromancer {
+			rod(.ivory, V3(4.1,0,25), V3(7,0,18), 3.4, 0, flat: 1.14)
+			layer(.plum, V3(-0.94,0,28.5), V3(-1,0,29.5), 7.8, 7.2)
+			layer(.team, V3(-0.3,0,29.5), V3(-2,0,35), 5.7, 3.6)
+			layer(.gold, V3(-0.6,0,30.5), V3(-1.1,0,31.7), 5.6, 5.2)
+			layer(.team, V3(-2,0,35), V3(-8,0,40), 3.6, 0)
+			oval(.ember, V3(5,0,31), V3(1,1.64,1.52))
+		} else if unit == .archer || unit == .longbowman {
+			oval(elf ? .pine : .leather, V3(-1.9,0,27.5), V3(4.5,5.6,5.55))
+			layer(elf ? .pine : .team, V3(0,0,28.6), V3(-3,0,33.3), 5.8, 3.55)
+			rod(.team, V3(-3,0,31), V3(-10,0,29.5), 3, 0)
+			rod(elf ? .ivory : .moss, V3(0,4,30), V3(-6,5,36), 1.5, 0, flat: 0.45)
+			layer(elf ? .team : .pine, V3(2,0,23), V3(2.2,0,26.1), 4.25, 4.15)
+		} else {
+			layer(.team, V3(0,0,28.65), V3(0,0,30.3), 5.2, 5.1)
+			oval(.gold, V3(5.25,0,29.6), V3(0.9,1.45,1.56))
+			rod(hair, V3(-2,0,31), V3(-8,0,32), 2.2, 3.2)
+			rod(hair, V3(-8,0,32), V3(-15,0,24), 3.3, 0)
+			if unit == .windcaller {
+				for s: Float in [-1,1] {
+					rod(.gold, V3(2,s * 3.6,29), V3(-2,s * 5.5,37), 1.55, 0)
+					rod(.ivory, V3(0,s * 5,32), V3(-6,s * 7,36), 1.5, 0)
+				}
 			}
 		}
-		return Model(parts)
 	}
 }

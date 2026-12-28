@@ -16,7 +16,8 @@ enum UnitSheet {
 	}
 
 	private static func render(scale: Int, columns: Int, shapes: [(name: String, model: Model)], title: String, fantasy: Bool) throws -> Data {
-		let renderer = fantasy ? Renderer.unit.on(.fantasy) : .unit
+		let renderer = fantasy ? Renderer.fantasy : .unit
+		let teams: [UInt32] = [0xE44532, 0x3882FF, 0x249C61, 0xF9B322]
 		let facings = fantasy ? 4 : 2
 		let rows = (shapes.count + columns - 1) / columns
 		let longestName = shapes.map { $0.name.count }.max() ?? 0
@@ -54,7 +55,7 @@ enum UnitSheet {
 				let label = "\(shape.name) \(suffix)"
 				text(label, x: faceX + 12, top: y + cardHeight - 10, in: context)
 				let oriented = fantasy ? model.rotated(Turn.allCases[facing]) : (facing == 0 ? model : model.mirrored())
-				guard let image = renderer.image(oriented) else {
+				guard let image = renderer.image(oriented, team: teams[facing]) else {
 					throw UnitSheetError.rendering
 				}
 				context.draw(image, in: CGRect(

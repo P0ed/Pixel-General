@@ -217,15 +217,14 @@ extension MenuNodes {
 			frame.label?.text = menu.items[index].label
 			let texture = menu.items[index].icon
 			let size = texture.size()
+			frame.icon?.position.y = 5
 			if size == .tile3D {
-				let side = Self.itemSize.width - 2 * Self.bezel
+				let side = Self.itemSize.height - 2 * Self.bezel
 				frame.icon?.texture = texture
 				frame.icon?.size = CGSize(width: side, height: side)
-				frame.icon?.position.y = 14
 			} else {
 				frame.icon?.texture = Self.lightIcon(texture)
 				frame.icon?.size = size
-				frame.icon?.position.y = 5
 			}
 		}
 	}

@@ -113,7 +113,8 @@ final class TacticalNodes {
 	}
 
 	func addUnit(_ uid: UID, _ state: borrowing TACState) {
-		let sprite = state.units[uid].sprite
+		let unit = state.units[uid]
+		let sprite = unit.sprite(team: state.team(unit.owner))
 		let xy = state.position[uid]
 		sprite.position = state.map.point(at: xy)
 		sprite.zPosition = map.zPosition(at: xy)

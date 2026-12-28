@@ -14,7 +14,8 @@ extension TacticalNodes {
 			units[id]?.position = end.point
 			units[id]?.zPosition = map.zPosition(at: end)
 		case .face(let id, let facing):
-			units[id]?.orient(state.units[id].model, facing)
+			let unit = state.units[id]
+			units[id]?.orient(unit.model, facing, team: state.team(unit.owner))
 		case .fire(_, let id, _, let hp):
 			if hp == 0 { removeUnit(id) } else { units[id]?.update(hp: hp) }
 		case .update(let id):
@@ -46,8 +47,9 @@ extension TacticalNodes {
 				let xy = path[i], prev = path[i-1]
 				node.isHidden = !state.isVisibleToHuman(prev)
 				if case .move = event {
-					let facing = state.units[id].facing.toward(xy - prev)
-					node.orient(state.units[id].model, facing)
+					let unit = state.units[id]
+					let facing = unit.facing.toward(xy - prev)
+					node.orient(unit.model, facing, team: state.team(unit.owner))
 				}
 				let duration = (xy.point - prev.point).length / (400 * tileScale) * scale
 				await node.run(.move(to: xy.point, duration: duration))
@@ -55,8 +57,8 @@ extension TacticalNodes {
 			}
 		case .fire(let src, let dst, let damage, _):
 			guard let attacker = units[src], let victim = units[dst], !attacker.isHidden || !victim.isHidden else { return }
-			let origin = attacker.position + CGPoint(x: 0, y: 17 * tileScale)
-			let end = victim.position + CGPoint(x: 0, y: 15 * tileScale)
+			let origin = attacker.position + CGPoint(x: 0, y: 26 * tileScale)
+			let end = victim.position + CGPoint(x: 0, y: 23 * tileScale)
 			let scale = settings.animationScale
 			let weapon = state.units[src].stats.weapon
 			if !attacker.isHidden && !victim.isHidden {
@@ -74,7 +76,7 @@ extension TacticalNodes {
 			sounds.play(.click)
 			await victim.body?.run(.sequence([
 				.colorize(with: .white, colorBlendFactor: 0.95, duration: 0.03 * scale),
-				.colorize(with: state.units[dst].owner.color, colorBlendFactor: 0.32, duration: 0.15 * scale)
+				.colorize(withColorBlendFactor: 0, duration: 0.15 * scale)
 			]))
 			await announce(damage == 0 ? "Miss" : "-\(damage)", at: victim.position)
 		default: break

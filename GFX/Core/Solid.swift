@@ -21,6 +21,7 @@ public struct Solid: Sendable {
 	public var to: V3
 	public var tone: UInt8
 	var outline: Outline?
+	var material: Material?
 
 	public init(planes: [Plane], from: V3, to: V3, tone: UInt8 = .max) {
 		self.planes = planes

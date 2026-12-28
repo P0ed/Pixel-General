@@ -3,7 +3,7 @@ import FCOR
 
 extension SKColor {
 
-	private static func hex(_ rgb: UInt32) -> SKColor {
+	fileprivate static func hex(_ rgb: UInt32) -> SKColor {
 		SKColor(
 			red: CGFloat((rgb >> 16) & 0xFF) / 255.0,
 			green: CGFloat((rgb >> 8) & 0xFF) / 255.0,
@@ -27,22 +27,20 @@ extension SKColor {
 
 	static var lightningSpark: SKColor { .hex(0xFFF3A0) }
 	static var waterOrb: SKColor { .hex(0x40E0D0) }
-
-	static var teamRed: SKColor { .hex(0xE44532) }
-	static var teamBlue: SKColor { .hex(0x3882FF) }
-	static var teamGreen: SKColor { .hex(0x249C61) }
-	static var teamGold: SKColor { .hex(0xF9B322) }
 }
 
 extension Team {
-	var color: SKColor {
+
+	var rgb: UInt32 {
 		switch self {
-		case .red: .teamRed
-		case .blue: .teamBlue
-		case .green: .teamGreen
-		case .gold: .teamGold
+		case .red: 0xE44532
+		case .blue: 0x3882FF
+		case .green: 0x249C61
+		case .gold: 0xF9B322
 		}
 	}
+
+	var color: SKColor { .hex(rgb) }
 }
 
 extension PlayerID {

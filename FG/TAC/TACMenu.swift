@@ -36,7 +36,7 @@ extension MenuController {
 						icon = player.alive ? .number(UInt8(seat))! : .plus
 					case 1:
 						label = String(describing: player.race)
-						icon = .figure(player.race.models[0], .east)
+						icon = .figure(player.race.models[0], .east, team: player.team)
 					case 2:
 						label = "Team \(player.team)"
 						icon = .number(player.team.rawValue)!
@@ -120,7 +120,7 @@ extension MenuController {
 			}
 			menu = Menu(count: offers.count, item: { i in
 				let u = offers[i]
-				return .init(icon: .figure(u.model,.east), label: "\(u.model.figure.rawValue) \(u.stats.cost)",
+				return .init(icon: .figure(u.model, .east, team: game.tac.player.team), label: "\(u.model.figure.rawValue) \(u.stats.cost)",
 					status: "\(u.summary)\nPrestige \(game.tac.player.prestige)   Cost \(u.stats.cost)   A recruit")
 			}, rightButtons: [.init(.plus, "Recruit", buy), .space, .space, .space])
 		case .statistics, .results:

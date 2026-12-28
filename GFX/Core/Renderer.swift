@@ -17,6 +17,10 @@ public struct Renderer: Sendable {
 	}
 
 	public static var unit: Renderer { Renderer(light: .unit) }
+	public static var fantasy: Renderer {
+		Renderer(canvas: .fantasy, light: Light(direction: V3(0.19, 0.43, 0.69), ambient: 0.31),
+			outline: Outline(silhouette: 24, creases: 90, depth: 1.4))
+	}
 	public static var tile: Renderer { Renderer(canvas: .tile, outline: .tile) }
 	public static var building: Renderer { Renderer(canvas: .tile, outline: .building) }
 	public static var decal: Renderer { Renderer(canvas: .tile, outline: .decal) }
@@ -31,10 +35,14 @@ public extension Renderer {
 	}
 
 	func render(_ model: Model) -> Bitmap {
+		rendered(model).bitmap
+	}
+
+	internal func rendered(_ model: Model) -> Raster {
 		var raster = raster(model)
 		outline.apply(to: &raster, solids: model.solids, canvas: canvas)
 		draw(model.lines, into: &raster)
-		return raster.bitmap
+		return raster
 	}
 
 	/// The shaded faces alone, for tinting downstream.
