@@ -2,7 +2,10 @@
 
 *.xcuserstate
 *.xcbkptlist
-*.xcodeproj/xcshareddata/
+*.xcodeproj/xcshareddata/*
+!PG.xcodeproj/xcshareddata/xcschemes/
+PG.xcodeproj/xcshareddata/xcschemes/*
+!PG.xcodeproj/xcshareddata/xcschemes/FG.xcscheme
 *.xcodeproj/xcuserdata/
 *.xcuserdatad/
 

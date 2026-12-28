@@ -16,7 +16,26 @@
 		C0B00000000000000000000D /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = C0B00000000000000000000E /* GFX */; };
 		C0C000000000000000000001 /* SFX in Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; };
 		C0C000000000000000000002 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		FA0000000000000000000001 /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA000000000000000000001F /* GFX */; };
+		FA0000000000000000000002 /* GFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA000000000000000000001F /* GFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		FA0000000000000000000003 /* FCOR in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000020 /* FCOR */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		FA0000000000000000000004 /* FCOR in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000020 /* FCOR */; };
+		FA0000000000000000000005 /* FCOR in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000021 /* FCOR */; };
+		FA0000000000000000000006 /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000022 /* GFX */; };
+		FA0000000000000000000007 /* SFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000023 /* SFX */; };
+		FA0000000000000000000008 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000023 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		FA1000000000000000000002 /* PG/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FA1000000000000000000001 /* PG/Assets.xcassets */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4C6B53DD30E2CC6C00E660C3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5FCB86282E77041300C2C69E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FA0000000000000000000012;
+			remoteInfo = FG;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		4CBA4EDB30029DF600B7D4BF /* Embed Frameworks */ = {
@@ -32,6 +51,19 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA0000000000000000000009 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				FA0000000000000000000002 /* GFX in Embed Frameworks */,
+				FA0000000000000000000003 /* FCOR in Embed Frameworks */,
+				FA0000000000000000000008 /* SFX in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +71,9 @@
 		5F919D2C2EA9564A0037A208 /* PG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PG.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5FB297482E79A39000FA039B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		C0B000000000000000000002 /* CORTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CORTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA000000000000000000000A /* FG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FG.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA000000000000000000000B /* FGTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FGTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA1000000000000000000001 /* PG/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = PG/Assets.xcassets; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -62,6 +97,13 @@
 			);
 			target = C0B000000000000000000007 /* CORTests */;
 		};
+		FA000000000000000000000C /* Exceptions for "FG" folder in "FG" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = FA0000000000000000000012 /* FG */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -83,6 +125,19 @@
 		C0E000000000000000000003 /* PGTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PGTests;
+			sourceTree = "<group>";
+		};
+		FA000000000000000000000E /* FG */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				FA000000000000000000000C /* Exceptions for "FG" folder in "FG" target */,
+			);
+			path = FG;
+			sourceTree = "<group>";
+		};
+		FA000000000000000000000F /* FGTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FGTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -108,6 +163,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA0000000000000000000010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FA0000000000000000000001 /* GFX in Frameworks */,
+				FA0000000000000000000004 /* FCOR in Frameworks */,
+				FA0000000000000000000007 /* SFX in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA0000000000000000000011 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FA0000000000000000000005 /* FCOR in Frameworks */,
+				FA0000000000000000000006 /* GFX in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -122,9 +196,12 @@
 			isa = PBXGroup;
 			children = (
 				5FD7B3DE2FE7356600CA6557 /* PG */,
+				FA000000000000000000000E /* FG */,
 				C0B000000000000000000003 /* Tests */,
 				C0E000000000000000000003 /* PGTests */,
+				FA000000000000000000000F /* FGTests */,
 				5F10D2282FCEDF0500E6B598 /* Frameworks */,
+				FA1000000000000000000001 /* PG/Assets.xcassets */,
 				5FB297482E79A39000FA039B /* README.md */,
 				4C0CB157301B57F900521894 /* AGENTS.md */,
 				5FCB86362E77041800C2C69E /* Products */,
@@ -135,7 +212,9 @@
 			isa = PBXGroup;
 			children = (
 				5F919D2C2EA9564A0037A208 /* PG.app */,
+				FA000000000000000000000A /* FG.app */,
 				C0B000000000000000000002 /* CORTests.xctest */,
+				FA000000000000000000000B /* FGTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -197,6 +276,57 @@
 			productReference = C0B000000000000000000002 /* CORTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		FA0000000000000000000012 /* FG */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA000000000000000000001C /* Build configuration list for PBXNativeTarget "FG" */;
+			buildPhases = (
+				FA0000000000000000000016 /* Sources */,
+				FA0000000000000000000010 /* Frameworks */,
+				FA0000000000000000000014 /* Resources */,
+				FA0000000000000000000009 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FA000000000000000000000E /* FG */,
+			);
+			name = FG;
+			packageProductDependencies = (
+				FA0000000000000000000020 /* FCOR */,
+				FA000000000000000000001F /* GFX */,
+				FA0000000000000000000023 /* SFX */,
+			);
+			productName = FG;
+			productReference = FA000000000000000000000A /* FG.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FA0000000000000000000013 /* FGTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA000000000000000000001D /* Build configuration list for PBXNativeTarget "FGTests" */;
+			buildPhases = (
+				FA0000000000000000000017 /* Sources */,
+				FA0000000000000000000011 /* Frameworks */,
+				FA0000000000000000000015 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FA1000000000000000000003 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				FA000000000000000000000F /* FGTests */,
+			);
+			name = FGTests;
+			packageProductDependencies = (
+				FA0000000000000000000021 /* FCOR */,
+				FA0000000000000000000022 /* GFX */,
+			);
+			productName = FGTests;
+			productReference = FA000000000000000000000B /* FGTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -226,6 +356,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C0A000000000000000000010 /* XCLocalSwiftPackageReference "COR" */,
+				FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */,
 				4C2F9F1F302CB5A900C2CF62 /* XCLocalSwiftPackageReference "GFX" */,
 				C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */,
 			);
@@ -235,7 +366,9 @@
 			projectRoot = "";
 			targets = (
 				5F919D2B2EA9564A0037A208 /* PG */,
+				FA0000000000000000000012 /* FG */,
 				C0B000000000000000000007 /* CORTests */,
+				FA0000000000000000000013 /* FGTests */,
 			);
 		};
 /* End PBXProject section */
@@ -249,6 +382,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0B000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA0000000000000000000014 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FA1000000000000000000002 /* PG/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA0000000000000000000015 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -272,6 +420,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA0000000000000000000016 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA0000000000000000000017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -282,6 +444,11 @@
 		4C2F9F25302CB5B500C2CF62 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			productRef = 4C2F9F24302CB5B500C2CF62 /* GFX */;
+		};
+		FA1000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FA0000000000000000000012 /* FG */;
+			targetProxy = 4C6B53DD30E2CC6C00E660C3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -526,6 +693,114 @@
 			};
 			name = Release;
 		};
+		FA0000000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = FG/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Fantasy";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = p0.fg;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_STRICT_MEMORY_SAFETY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2,6";
+			};
+			name = Debug;
+		};
+		FA0000000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = FG/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Fantasy";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = p0.fg;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_STRICT_MEMORY_SAFETY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2,6";
+			};
+			name = Release;
+		};
+		FA000000000000000000001A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/Frameworks",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.FGTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2,6";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FG.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FG";
+			};
+			name = Debug;
+		};
+		FA000000000000000000001B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/Frameworks",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.FGTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2,6";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FG.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FG";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -556,6 +831,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		FA000000000000000000001C /* Build configuration list for PBXNativeTarget "FG" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA0000000000000000000018 /* Debug */,
+				FA0000000000000000000019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FA000000000000000000001D /* Build configuration list for PBXNativeTarget "FGTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA000000000000000000001A /* Debug */,
+				FA000000000000000000001B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -570,6 +863,10 @@
 		C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = SFX;
+		};
+		FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = FCOR;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -608,6 +905,30 @@
 			productName = GFX;
 		};
 		C0C000000000000000000011 /* SFX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */;
+			productName = SFX;
+		};
+		FA000000000000000000001F /* GFX */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GFX;
+		};
+		FA0000000000000000000020 /* FCOR */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */;
+			productName = FCOR;
+		};
+		FA0000000000000000000021 /* FCOR */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */;
+			productName = FCOR;
+		};
+		FA0000000000000000000022 /* GFX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C2F9F1F302CB5A900C2CF62 /* XCLocalSwiftPackageReference "GFX" */;
+			productName = GFX;
+		};
+		FA0000000000000000000023 /* SFX */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */;
 			productName = SFX;
