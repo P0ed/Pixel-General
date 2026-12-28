@@ -162,11 +162,12 @@ extension MenuController {
 				Move and strike in either order. Attacking locks
 				facing until you move. Hit the red rear to avoid
 				retaliation. Orange flanks weaken it. Green fronts
-				can strike first. Keep bows behind your line to
-				support allies. Engaged bows must withdraw to shoot.
+				can strike first. Keep bows and Headhunters behind
+				your line to support allies. Engaged bows must
+				withdraw to shoot at distant enemies.
 
-				Tap the top right menu for orders. Pan with two
-				fingers. In menus Q W E R operate the left buttons
+				Pan with two fingers.
+				In menus Q W E R operate the left buttons
 				and A S D F the right buttons. Escape goes back.
 				""")
 		}

@@ -90,7 +90,7 @@ extension MapNodes {
 
 	private static func addCursor(_ texture: SKTexture, to root: SKNode) -> SKSpriteNode {
 		let sprite = SKSpriteNode(texture: texture)
-		sprite.anchorPoint.y = CGSize.tile.height / (2 * CGSize.tile3D.height)
+		sprite.anchorPoint = .footprint
 		root.addChild(sprite)
 		return sprite
 	}

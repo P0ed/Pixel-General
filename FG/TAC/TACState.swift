@@ -39,7 +39,7 @@ extension Game {
 			let cam = ui.camera
 			let across = (focus.x + focus.y) - (cam.x + cam.y)
 			let depth = (focus.y - focus.x) - (cam.y - cam.x)
-			if abs(across) > 8 * ui.scale || abs(depth) > 10 * ui.scale {
+			if abs(across) > 6 * ui.scale || abs(depth) > 7 * ui.scale {
 				ui.camera = focus.clamped(tac.map.size)
 			}
 		}

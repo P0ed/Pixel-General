@@ -16,13 +16,14 @@ enum UnitSheet {
 	}
 
 	private static func render(scale: Int, columns: Int, shapes: [(name: String, model: Model)], title: String, fantasy: Bool) throws -> Data {
+		let renderer = fantasy ? Renderer.unit.on(.fantasy) : .unit
 		let facings = fantasy ? 4 : 2
 		let rows = (shapes.count + columns - 1) / columns
 		let longestName = shapes.map { $0.name.count }.max() ?? 0
 		let labelWidth = (longestName + 2) * PixelFont.width + 24
-		let faceWidth = max(128, labelWidth, Canvas.unit.width * scale)
+		let faceWidth = max(128, labelWidth, renderer.canvas.width * scale)
 		let cardWidth = faceWidth * facings
-		let cardHeight = Canvas.unit.height * scale + 32
+		let cardHeight = renderer.canvas.height * scale + 32
 		let width = columns * cardWidth
 		let height = rows * cardHeight + 64
 		guard let context = CGContext(
@@ -53,7 +54,7 @@ enum UnitSheet {
 				let label = "\(shape.name) \(suffix)"
 				text(label, x: faceX + 12, top: y + cardHeight - 10, in: context)
 				let oriented = fantasy ? model.rotated(Turn.allCases[facing]) : (facing == 0 ? model : model.mirrored())
-				guard let image = Renderer.unit.image(oriented) else {
+				guard let image = renderer.image(oriented) else {
 					throw UnitSheetError.rendering
 				}
 				context.draw(image, in: CGRect(

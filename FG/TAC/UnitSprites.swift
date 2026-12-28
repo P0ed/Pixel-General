@@ -14,24 +14,10 @@ extension Unit {
 		body.zPosition = 0.2
 		root.addChild(body)
 		let plate = SKSpriteNode(texture: .hp(hp))
-		plate.position.y = -10
+		plate.position.y = -12
 		plate.zPosition = 2.3
 		plate.name = "hp"
 		root.addChild(plate)
-		let arrow = SKShapeNode(path: .make { path in
-			path.move(to: CGPoint(x: 7, y: 0))
-			path.addLine(to: CGPoint(x: -5, y: 5))
-			path.addLine(to: CGPoint(x: -3, y: 0))
-			path.addLine(to: CGPoint(x: -5, y: -5))
-			path.closeSubpath()
-		})
-		arrow.fillColor = owner.color
-		arrow.strokeColor = .black
-		arrow.isAntialiased = false
-		arrow.zPosition = 2.2
-		arrow.name = "heading"
-		root.addChild(arrow)
-		root.orient(model, facing)
 		return root
 	}
 }
@@ -41,10 +27,6 @@ extension SKNode {
 
 	func orient(_ model: UnitModel, _ facing: Facing) {
 		body?.texture = .figure(model, facing)
-		let offset = facing.step.point * (20.0 / CGSize.tile.height)
-		let heading = childNode(withName: "heading")
-		heading?.position = offset
-		heading?.zRotation = atan2(offset.y, offset.x)
 	}
 
 	func update(hp: UInt8) {

@@ -2,14 +2,19 @@ import Testing
 @testable import FCOR
 
 struct AITests {
-	@Test(arguments: [12, 72, 851, 147, 320, 421, 555, 888])
+	@Test(arguments: [12, 72, 851, 147, 320, 421, 555, 888, 889, 890])
 	func skirmish(seed: Int) {
+		let races: [Race] = switch seed {
+		case 889: [.orc, .troll, .orc, .troll]
+		case 890: [.human, .elf, .orc, .troll]
+		default: [.human, .elf, .human, .elf]
+		}
 		var players = [
-			Player(id: .one, race: .human), Player(id: .two, race: .elf),
-			Player(id: .three, race: .human, team: seed == 851 ? .red : .green),
-			Player(id: .four, race: .elf, team: seed == 851 ? .blue : .gold)
+			Player(id: .one, race: races[0]), Player(id: .two, race: races[1]),
+			Player(id: .three, race: races[2], team: seed == 851 ? .red : .green),
+			Player(id: .four, race: races[3], team: seed == 851 ? .blue : .gold)
 		]
-		if seed == 12 || seed == 320 { players.removeLast(2) }
+		if seed == 12 || seed == 320 || seed == 889 { players.removeLast(2) }
 		if seed == 72 { players.removeLast() }
 		let density = switch seed {
 		case 147: 1

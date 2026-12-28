@@ -24,6 +24,12 @@ public struct Renderer: Sendable {
 
 public extension Renderer {
 
+	func on(_ canvas: Canvas) -> Renderer {
+		var renderer = self
+		renderer.canvas = canvas
+		return renderer
+	}
+
 	func render(_ model: Model) -> Bitmap {
 		var raster = raster(model)
 		outline.apply(to: &raster, solids: model.solids, canvas: canvas)

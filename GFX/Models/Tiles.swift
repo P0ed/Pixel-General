@@ -17,12 +17,24 @@ public enum Tiles {
 		return Model(.box(from: .zero, to: V3(side, side, 0)))
 	}
 
-	public static let surface = Renderer.tile.fill(base(elevation: 0))
-	public static let grid = Renderer.tile.edges(base(elevation: 0))
-	public static let shadingMask = Renderer.tile.fill(footprint.translated(by: V3(0, 0, 0.5)))
+	public static let surface = surface(on: .tile)
+	public static let grid = grid(on: .tile)
+	public static let shadingMask = shadingMask(on: .tile)
+	public static let gridHighlight = gridHighlight(on: .tile)
 
-	public static let gridHighlight: Bitmap = {
-		let canvas = Canvas.tile
+	public static func surface(on canvas: Canvas) -> Bitmap {
+		Renderer.tile.on(canvas).fill(base(elevation: 0))
+	}
+
+	public static func grid(on canvas: Canvas) -> Bitmap {
+		Renderer.tile.on(canvas).edges(base(elevation: 0))
+	}
+
+	public static func shadingMask(on canvas: Canvas) -> Bitmap {
+		Renderer.tile.on(canvas).fill(footprint.translated(by: V3(0, 0, 0.5 / canvas.scale)))
+	}
+
+	public static func gridHighlight(on canvas: Canvas) -> Bitmap {
 		let height = canvas.baseHeight - 2
 		var bitmap = Bitmap(canvas: canvas)
 		for row in 0 ..< height {
@@ -37,7 +49,7 @@ public enum Tiles {
 			bitmap[right + 1, y] = (rightTone, .max)
 		}
 		return bitmap
-	}()
+	}
 
 	public static func base(elevation: Int) -> Model {
 		Model(.box(

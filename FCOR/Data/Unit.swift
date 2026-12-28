@@ -1,8 +1,9 @@
 public enum Weapon: UInt8, CaseIterable, BitwiseCopyable, Sendable {
 	case spear, sword, mace, dagger, arrow, javelin
 	case fire, wind, lightning, earth, water
+	case axe
 
-	private static let modifiers: [11 of [4 of Int]] = [
+	private static let modifiers: [12 of [4 of Int]] = [
 		[ 0, 1,  0, -1],
 		[ 1, 1,  0, -2],
 		[-1, 0,  1,  2],
@@ -14,6 +15,7 @@ public enum Weapon: UInt8, CaseIterable, BitwiseCopyable, Sendable {
 		[ 0, 0,  2,  2],
 		[-1, 0,  1,  2],
 		[ 0, 0,  0,  0],
+		[ 0, 1,  1, -1],
 	]
 
 	public func modifier(against armor: Armor) -> Int {
@@ -79,8 +81,17 @@ public struct Traits: OptionSet, Sendable {
 public enum UnitModel: UInt8, CaseIterable, BitwiseCopyable, Sendable {
 	case spearman, swordsman, archer, knight, pyromancer
 	case warden, bladedancer, longbowman, stagRider, windcaller
+	case grunt, mauler, bowhunter, wolfRider, shaman
+	case spearguard, stalker, headhunter, raptorRider, hexer
 
-	public var race: Race { rawValue < Self.warden.rawValue ? .human : .elf }
+	public var race: Race {
+		switch self {
+		case .spearman, .swordsman, .archer, .knight, .pyromancer: .human
+		case .warden, .bladedancer, .longbowman, .stagRider, .windcaller: .elf
+		case .grunt, .mauler, .bowhunter, .wolfRider, .shaman: .orc
+		case .spearguard, .stalker, .headhunter, .raptorRider, .hexer: .troll
+		}
+	}
 	public var stats: UnitStats { UnitStats.table[Int(rawValue)] }
 }
 
@@ -92,7 +103,7 @@ public struct UnitStats: Sendable {
 	public var traits: Traits
 	public var cost: UInt16
 
-	public static let table: [10 of Self] = [
+	public static let table: [20 of Self] = [
 		.init(mov: 3, rng: 1, ini: 7, atk: 7, def: 7, weapon: .spear, armor: .mail, moveType: .foot, traits: .antiCavalry, cost: 120),
 		.init(mov: 3, rng: 1, ini: 6, atk: 9, def: 8, weapon: .sword, armor: .mail, moveType: .foot, traits: .shield, cost: 160),
 		.init(mov: 3, rng: 3, ini: 4, atk: 8, def: 5, weapon: .arrow, armor: .leather, moveType: .foot, traits: .support, cost: 170),
@@ -103,6 +114,16 @@ public struct UnitStats: Sendable {
 		.init(mov: 4, rng: 4, ini: 6, atk: 9, def: 5, weapon: .arrow, armor: .leather, moveType: .foot, traits: [.support, .forestWalker], cost: 230),
 		.init(mov: 7, rng: 2, ini: 8, atk: 9, def: 7, weapon: .javelin, armor: .leather, moveType: .mounted, traits: [.scout, .forestWalker], cost: 300),
 		.init(mov: 4, rng: 3, ini: 5, atk: 10, def: 4, weapon: .wind, armor: .cloth, moveType: .foot, traits: [], cost: 260),
+		.init(mov: 3, rng: 1, ini: 6, atk: 9, def: 7, weapon: .axe, armor: .leather, moveType: .foot, traits: [], cost: 140),
+		.init(mov: 3, rng: 1, ini: 4, atk: 11, def: 9, weapon: .mace, armor: .mail, moveType: .foot, traits: [], cost: 210),
+		.init(mov: 3, rng: 3, ini: 5, atk: 8, def: 6, weapon: .arrow, armor: .leather, moveType: .foot, traits: .support, cost: 180),
+		.init(mov: 6, rng: 1, ini: 8, atk: 10, def: 8, weapon: .axe, armor: .mail, moveType: .mounted, traits: .scout, cost: 310),
+		.init(mov: 3, rng: 3, ini: 3, atk: 10, def: 5, weapon: .lightning, armor: .cloth, moveType: .foot, traits: [], cost: 270),
+		.init(mov: 4, rng: 1, ini: 7, atk: 7, def: 6, weapon: .spear, armor: .leather, moveType: .foot, traits: [.antiCavalry, .shield], cost: 140),
+		.init(mov: 5, rng: 1, ini: 9, atk: 9, def: 5, weapon: .dagger, armor: .leather, moveType: .foot, traits: [.backstab, .scout], cost: 180),
+		.init(mov: 4, rng: 2, ini: 7, atk: 9, def: 5, weapon: .javelin, armor: .leather, moveType: .foot, traits: [.support, .forestWalker], cost: 200),
+		.init(mov: 7, rng: 1, ini: 9, atk: 10, def: 7, weapon: .spear, armor: .leather, moveType: .mounted, traits: [.scout, .backstab], cost: 310),
+		.init(mov: 4, rng: 3, ini: 6, atk: 11, def: 4, weapon: .water, armor: .cloth, moveType: .foot, traits: [], cost: 260),
 	]
 }
 

@@ -2,15 +2,6 @@ import SpriteKit
 import FCOR
 import GFX
 
-extension CGPath {
-
-	static func make(_ transform: (CGMutablePath) -> Void) -> CGPath {
-		let path = CGMutablePath()
-		transform(path)
-		return path
-	}
-}
-
 extension XY {
 
 	var point: CGPoint {
@@ -37,10 +28,10 @@ extension CGPoint {
 
 extension CGSize {
 	static var tile: CGSize {
-		.init(width: CGFloat(Canvas.tile.width), height: CGFloat(Canvas.tile.baseHeight))
+		.init(width: Canvas.fantasy.width, height: Canvas.fantasy.baseHeight)
 	}
 	static var tile3D: CGSize {
-		.init(width: CGFloat(Canvas.tile.width), height: CGFloat(Canvas.tile.height))
+		.init(width: Canvas.fantasy.width, height: Canvas.fantasy.height)
 	}
 }
 

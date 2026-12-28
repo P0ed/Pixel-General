@@ -29,7 +29,7 @@ final class TACScene: SKScene {
 	private var hoverRecognizer: UIHoverGestureRecognizer?
 
 	override func sceneDidLoad() {
-		backgroundColor = .hex(0x171C24)
+		backgroundColor = .sceneBackground
 		scaleMode = .aspectFit
 
 		enterBackground = NotificationCenter.default.addMainActorObserver(

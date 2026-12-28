@@ -11,7 +11,7 @@ public enum PlayerType: UInt8, CaseIterable, BitwiseCopyable, Sendable {
 }
 
 public enum Race: UInt8, CaseIterable, BitwiseCopyable, Sendable {
-	case human, elf
+	case human, elf, orc, troll
 
 	public var models: [UnitModel] {
 		UnitModel.allCases.filter { $0.race == self }

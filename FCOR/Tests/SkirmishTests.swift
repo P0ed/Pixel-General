@@ -1,11 +1,11 @@
 import Testing
 @testable import FCOR
 
-func battlefield(_ models: [(UnitModel, PlayerID, XY)] = []) -> TACState {
+func battlefield(_ models: [(UnitModel, PlayerID, XY)] = [], players: [Player] = Scenario().players) -> TACState {
 	var map = Map<64, Terrain>(zero: .field)
 	let cities: [(XY, PlayerID)] = [(XY(1,1), .one), (XY(50,50), .two)]
 	for (xy, _) in cities { map[xy] = .city }
-	var sim = TACState(map: map, players: Scenario().players, cities: cities)
+	var sim = TACState(map: map, players: players, cities: cities)
 	for (model, owner, xy) in models { sim.deploy(.init(model: model, owner: owner), at: xy) }
 	sim.refreshVision()
 	return sim
@@ -14,9 +14,11 @@ func battlefield(_ models: [(UnitModel, PlayerID, XY)] = []) -> TACState {
 struct SkirmishTests {
 	@Test func generation() {
 		for (level, count) in [20, 26, 40, 54].enumerated() {
+			let races = Race.allCases
 			let scenario = Scenario(players: [
-				.init(id: .one, race: .human), .init(id: .two, race: .elf, team: .red),
-				.init(id: .three, race: .elf), .init(id: .four, race: .human)
+				.init(id: .one, race: races[level]), .init(id: .two, race: races[(level + 1) % races.count], team: .red),
+				.init(id: .three, race: races[(level + 2) % races.count]),
+				.init(id: .four, race: races[(level + 3) % races.count])
 			], cityLevel: level, seed: 137 + level)
 			let a = scenario.makeSim()
 			let b = scenario.makeSim()
@@ -97,6 +99,39 @@ struct SkirmishTests {
 }
 
 extension SkirmishTests {
+	@Test func rosters() {
+		let models: [[UnitModel]] = [
+			[.spearman, .swordsman, .archer, .knight, .pyromancer],
+			[.warden, .bladedancer, .longbowman, .stagRider, .windcaller],
+			[.grunt, .mauler, .bowhunter, .wolfRider, .shaman],
+			[.spearguard, .stalker, .headhunter, .raptorRider, .hexer]
+		]
+		#expect(Race.allCases == [.human, .elf, .orc, .troll])
+		#expect(Race.allCases.map { $0.models } == models)
+		#expect(UnitModel.allCases == models.flatMap { $0 })
+	}
+
+	@Test func newRaceRecruitment() {
+		let cases: [(Race, UnitModel, [UInt16])] = [
+			(.orc, .spearguard, [140, 210, 180, 310, 270]),
+			(.troll, .grunt, [140, 180, 200, 310, 260])
+		]
+		for (race, foreign, costs) in cases {
+			var sim = battlefield(players: [.init(id: .one, race: race), .init(id: .two, race: .human)])
+			let home = XY(1,1)
+			let rejected = sim.reduce(.purchase(foreign, at: home))
+			#expect(rejected.isEmpty && sim.units.isEmpty && sim.player.prestige == 910)
+			for (i, (model, cost)) in zip(race.models, costs).enumerated() {
+				sim.players[0].prestige = 1000
+				let events = sim.reduce(.purchase(model, at: home))
+				let recruit = sim.uidAt(home)
+				#expect(events.count == 1 && sim.units[recruit].model == model)
+				#expect(sim.player.prestige == 1000 - cost)
+				sim.place(recruit, at: XY(10 + i,10))
+			}
+		}
+	}
+
 	@Test func alliedDistrictsAndIncome() {
 		let players: [Player] = [
 			.init(id: .one, race: .human, incomeMultiplier: 12),

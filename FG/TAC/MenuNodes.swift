@@ -13,6 +13,8 @@ struct MenuNodes {
 
 extension MenuNodes {
 
+	static let itemSize = CGSize(width: 96.0, height: 72.0)
+
 	static func make() -> MenuNodes {
 		let image = UIImage.menu
 		let root = SKSpriteNode(texture: .menu)
@@ -106,7 +108,6 @@ private extension MenuNodes {
 	static let showMenuActionKey = "menu.show"
 	static let hideMenuActionKey = "menu.hide"
 
-	static let itemSize = CGSize(width: 96.0, height: 72.0)
 	static let gridSize = CGSize(width: itemSize.width * 4, height: itemSize.height * 4)
 	static let buttonSize = CGSize(width: 28.0, height: 30.0)
 	static let buttonIconSize = CGSize(width: 24.0, height: 24.0)
@@ -196,7 +197,7 @@ extension MenuNodes {
 			let bounds = CGRect(origin: .zero, size: icon.size())
 			ctx.draw(icon.cgImage(), in: bounds)
 			ctx.setBlendMode(.sourceIn)
-			ctx.setFillColor(SKColor.hex(0xEADDB5).cgColor)
+			ctx.setFillColor(SKColor.menuIcon.cgColor)
 			ctx.fill(bounds)
 		}
 		let result = SKTexture(cgImage: image)
@@ -212,16 +213,20 @@ extension MenuNodes {
 			guard !frame.isHidden else { continue }
 			frame.texture = menu.cursor == index ? .highlighted : .clear
 			frame.colorBlendFactor = 0.94
-			frame.color = .hex(0x485D75)
+			frame.color = .menuSelection
 			frame.label?.text = menu.items[index].label
 			let texture = menu.items[index].icon
 			let size = texture.size()
-			frame.icon?.texture = size.width < 64 ? Self.lightIcon(texture) : texture
-			let scale = size.width > 0 && size.height > 0
-				? min(1, min(Self.itemSize.width / size.width, Self.itemSize.height / size.height))
-				: 1
-			frame.icon?.size = CGSize(width: size.width * scale, height: size.height * scale)
-			frame.icon?.position.y = 5
+			if size == .tile3D {
+				let side = Self.itemSize.width - 2 * Self.bezel
+				frame.icon?.texture = texture
+				frame.icon?.size = CGSize(width: side, height: side)
+				frame.icon?.position.y = 14
+			} else {
+				frame.icon?.texture = Self.lightIcon(texture)
+				frame.icon?.size = size
+				frame.icon?.position.y = 5
+			}
 		}
 	}
 

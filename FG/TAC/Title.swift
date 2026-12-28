@@ -16,6 +16,9 @@ extension MenuNodes {
 			root.addChild(label)
 		}
 		caption("PIXEL FANTASY", y: 115, scale: 3)
+		let board = SKNode()
+		board.setScale(itemSize.width / CGSize.tile.width)
+		root.addChild(board)
 		let ground: [[Terrain]] = [
 			[.forest, .river, .hill],
 			[.roadWE, .bridgeWE, .roadWE],
@@ -38,10 +41,10 @@ extension MenuNodes {
 				let texture = SKTexture(cgImage: image)
 				texture.filteringMode = .nearest
 				let base = SKSpriteNode(texture: texture)
-				base.anchorPoint = CGPoint(x: 0.5, y: 0.4)
+				base.anchorPoint = .footprint
 				base.position = xy.point
 				base.zPosition = CGFloat(3+x-y)
-				root.addChild(base)
+				board.addChild(base)
 				if let model = figures[y][x] {
 					let hero = SKSpriteNode(texture: .figure(model, x == 0 ? .east : .west))
 					hero.anchorPoint = .footprint
@@ -49,7 +52,7 @@ extension MenuNodes {
 					hero.colorBlendFactor = 0.28
 					hero.position = xy.point
 					hero.zPosition = base.zPosition + 10
-					root.addChild(hero)
+					board.addChild(hero)
 				}
 			}
 		}

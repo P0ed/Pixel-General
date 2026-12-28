@@ -67,8 +67,8 @@ struct MenuController {
 		switch screen {
 		case .scenario:
 			draft = Scenario()
-			draft.players.append(.init(id: .three, race: .human, alive: false))
-			draft.players.append(.init(id: .four, race: .elf, alive: false))
+			draft.players.append(.init(id: .three, race: .orc, alive: false))
+			draft.players.append(.init(id: .four, race: .troll, alive: false))
 			let defaults = defaultsStore
 			slot = (0..<4).first { !defaults.occupied($0) } ?? defaults.slot
 		case .load: entry.cursor = defaultsStore.slot
@@ -129,7 +129,9 @@ struct MenuController {
 		guard p.alive || field == 0 else { return }
 		switch field {
 		case 0: p.alive.toggle()
-		case 1: p.race = p.race == .elf ? .human : .elf
+		case 1:
+			let races = Race.allCases
+			p.race = races[(Int(p.race.rawValue) + 1) % races.count]
 		case 2: p.team = Team.allCases[(Int(p.team.rawValue) + 1) % 4]
 		case 3: p.type = p.type == .human ? .ai : .human
 		case 4: p.prestige = (p.prestige + 910) % 3640

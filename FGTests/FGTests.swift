@@ -23,6 +23,24 @@ struct FGTests {
 		#expect(controller.draft.players[1].prestige == 1820)
 	}
 
+	@Test func setupRaceCycling() {
+		var controller = MenuController(finished: true)
+		controller.open(.scenario)
+		#expect(controller.draft.players[2].race == .orc && !controller.draft.players[2].alive)
+		#expect(controller.draft.players[3].race == .troll && !controller.draft.players[3].alive)
+		_ = controller.navigate(.direction(.down), count: 16)
+		for race in [Race.elf, .orc, .troll, .human] {
+			_ = controller.perform(.edit)
+			#expect(controller.draft.players[0].race == race)
+		}
+		_ = controller.navigate(.direction(.right), count: 16)
+		_ = controller.perform(.edit)
+		#expect(controller.draft.players[1].race == .orc)
+		_ = controller.navigate(.direction(.right), count: 16)
+		_ = controller.perform(.edit)
+		#expect(controller.draft.players[2].race == .orc)
+	}
+
 	@Test func selectionRotationAndVision() {
 		let scenario = Scenario(players: [
 			.init(id: .one, race: .human, type: .human), .init(id: .two, race: .human, type: .human)
@@ -53,14 +71,22 @@ struct FGTests {
 	}
 
 	@Test func presentation() {
+		#expect(CGSize.tile == CGSize(width: 128, height: 64))
+		#expect(CGSize.tile3D == CGSize(width: 128, height: 128))
+		#expect(SKTexture.cursor.size() == CGSize.tile3D)
+		#expect(XY(1,0).point == CGPoint(x: 64, y: -32))
+		#expect(XY(0,1).point == CGPoint(x: 64, y: 32))
 		for model in UnitModel.allCases {
+			#expect(String(describing: model.figure) == String(describing: model))
 			let unit = FCOR.Unit(model: model, owner: .three)
 			let node = unit.sprite
+			#expect(node.body?.size == CGSize.tile3D)
+			#expect(node.body?.anchorPoint == CGPoint(x: 0.5, y: 0.25))
+			#expect(node.childNode(withName: "heading") == nil)
+			#expect(node.childNode(withName: "hp") != nil)
 			for facing in Facing.allCases {
 				node.orient(model, facing)
 				#expect(node.body?.texture === SKTexture.figure(model, facing))
-				#expect(node.childNode(withName: "heading")?.position == facing.step.point * (20.0 / CGSize.tile.height))
-				#expect(node.childNode(withName: "hp") != nil)
 				let direction = facing.turn.apply(V3(1,0,0))
 				#expect(Float(facing.step.x) == direction.x && Float(facing.step.y) == -direction.y)
 			}
@@ -99,6 +125,8 @@ struct FGTests {
 		scene.apply(.action(.c, modifiers: .right))
 		scene.apply(.action(.d))
 		#expect(game.tac.players.count == 4 && game.tac.aliveTeams.nonzeroBitCount == 2)
+		let races = game.tac.players.map { _, p in p.race }
+		#expect(races == [.human, .elf, .orc, .troll])
 		#expect(game.tac.units.count == 64 && scene.menuState == nil)
 		let snapshot = encode(game.tac)
 		scene.apply(.menu)

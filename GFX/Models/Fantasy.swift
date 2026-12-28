@@ -9,11 +9,33 @@ public enum Fantasy: String, CaseIterable, Sendable {
 	case longbowman = "Longbowman"
 	case stagRider = "Stag Rider"
 	case windcaller = "Windcaller"
+	case grunt = "Grunt"
+	case mauler = "Mauler"
+	case bowhunter = "Bowhunter"
+	case wolfRider = "Wolf Rider"
+	case shaman = "Shaman"
+	case spearguard = "Spearguard"
+	case stalker = "Stalker"
+	case headhunter = "Headhunter"
+	case raptorRider = "Raptor Rider"
+	case hexer = "Hexer"
 
 	public var model: Model {
-		var figure = body + head + equipment
-		if mounted { figure = mount + figure.translated(by: V3(-2, 0, 7)) }
-		return figure
+		switch self {
+		case .spearman, .swordsman, .archer, .knight, .pyromancer,
+			.warden, .bladedancer, .longbowman, .stagRider, .windcaller:
+			mounted ? mount + (body + head + equipment).translated(by: V3(-2, 0, 7)) : body + head + equipment
+		case .grunt: Orcs.grunt
+		case .mauler: Orcs.mauler
+		case .bowhunter: Orcs.bowhunter
+		case .wolfRider: Orcs.wolfRider
+		case .shaman: Orcs.shaman
+		case .spearguard: Trolls.spearguard
+		case .stalker: Trolls.stalker
+		case .headhunter: Trolls.headhunter
+		case .raptorRider: Trolls.raptorRider
+		case .hexer: Trolls.hexer
+		}
 	}
 
 	private var elf: Bool {

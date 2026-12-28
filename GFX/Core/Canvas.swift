@@ -1,11 +1,12 @@
-/// Sprite canvas: the 96 x 48 base diamond sits at the bottom, the rest is headroom.
 public struct Canvas: Hashable, Sendable {
 	public let width: Int
 	public let height: Int
+	public let baseHeight: Int
 
-	public init(width: Int, height: Int) {
+	public init(width: Int, height: Int, baseHeight: Int = Int(Volume.footprint)) {
 		self.width = width
 		self.height = height
+		self.baseHeight = baseHeight
 	}
 
 	/// Flat tile diamond, without headroom.
@@ -17,9 +18,11 @@ public struct Canvas: Hashable, Sendable {
 	/// Map tile: 96 x 60, 12 px of headroom — matches `CGSize.tile3D` in PG.
 	public static var tile: Canvas { Canvas(width: 96, height: 60) }
 
+	public static let fantasy = Canvas(width: 128, height: 128, baseHeight: 64)
+
 	public var count: Int { width * height }
 
-	public var baseHeight: Int { Self.base.height }
+	public var scale: Float { Float(baseHeight) / Volume.footprint }
 
 	/// Row the base diamond's top corner falls on.
 	public var baseTop: Int { height - baseHeight }
@@ -32,7 +35,8 @@ public extension Canvas {
 
 	/// Isometric projection: `x` runs right-and-down, `y` left-and-down, `z` straight up.
 	func project(_ p: V3) -> (x: Float, y: Float) {
-		(
+		let p = p * scale
+		return (
 			Float(width) / 2 + p.x - p.y,
 			Float(baseTop) + (p.x + p.y) / 2 - p.z
 		)
@@ -42,7 +46,7 @@ public extension Canvas {
 	func origin(x: Int, y: Int) -> V3 {
 		let sx = Float(x) + 0.5 - Float(width) / 2
 		let sy = Float(y) + 0.5 - Float(baseTop)
-		return V3(sx / 2, -sx / 2, -sy)
+		return V3(sx / 2, -sx / 2, -sy) * (1 / scale)
 	}
 
 	/// Pixel rect covering a solid's bounding box, clipped to the canvas.

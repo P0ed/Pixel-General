@@ -27,7 +27,7 @@ extension CGImage {
 			switch self {
 			case .city(let variant): Renderer.building.image(Settlements.city(variant: variant))
 			case .fort(let variant): Renderer.decal.image(Settlements.fort(variant: variant))?
-				.tinted(SKColor.hex(0x5A564F).cgColor, blendMode: .screen)
+				.tinted(SKColor.fortTint.cgColor, blendMode: .screen)
 			case .airfield: Renderer.building.image(Settlements.airfield)
 			case .port(let turn):
 				CGImage.draw(size: .tile3D) { ctx in
@@ -64,7 +64,7 @@ extension CGPoint {
 @MainActor
 extension SKTexture {
 
-	static let cursor = gridHighlight(color: .hex(0xF7EF73))
+	static let cursor = gridHighlight(color: .cursor)
 	static let selection = gridHighlight(color: .selectedCursor)
 
 	private static func gridHighlight(color: SKColor) -> SKTexture {

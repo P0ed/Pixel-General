@@ -7,7 +7,7 @@ struct CombatTests {
 	@Test func modifiers() {
 		let table = [
 			[0,1,0,-1], [1,1,0,-2], [-1,0,1,2], [2,1,-1,-3], [2,0,-1,-3], [1,1,0,-1],
-			[2,1,0,0], [1,2,0,-1], [0,0,2,2], [-1,0,1,2], [0,0,0,0]
+			[2,1,0,0], [1,2,0,-1], [0,0,2,2], [-1,0,1,2], [0,0,0,0], [0,1,1,-1]
 		]
 		for (i, w) in Weapon.allCases.enumerated() {
 			for (j, armor) in Armor.allCases.enumerated() {
@@ -88,6 +88,19 @@ struct CombatTests {
 		let events = sim.reduce(.attack(0.uid,1.uid))
 		#expect(events.count == 3 && !sim.units[0].alive && sim.units[1].hp == 15)
 		#expect(sim.units[2].untouched && sim.units[2].facing == supporter.facing)
+	}
+
+	@Test func headhunterSupport() {
+		var sim = battlefield([(.grunt,.one,a), (.spearguard,.two,b), (.headhunter,.two,XY(12,10))])
+		sim.units[1].facing = .east
+		let forecast = sim.preview(src: 0.uid, dst: 1.uid)
+		#expect(forecast?.supporter == 2.uid)
+		let events = sim.reduce(.attack(0.uid,1.uid))
+		let supporters = events.compactMap { event -> UID? in
+			if case .support(let id) = event { return id }
+			return nil
+		}
+		#expect(supporters == [2.uid])
 	}
 
 	@Test func retreat() {
