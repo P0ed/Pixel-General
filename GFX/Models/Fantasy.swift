@@ -1,3 +1,5 @@
+private let modelScale: Float = 0.91
+
 public enum Fantasy: String, CaseIterable, Sendable {
 	case spearman = "Spearman"
 	case swordsman = "Swordsman"
@@ -21,7 +23,7 @@ public enum Fantasy: String, CaseIterable, Sendable {
 	case hexer = "Hexer"
 
 	public var model: Model {
-		var figure = Sculpture()
+		var figure = Sculpture(scale: 1.5 * modelScale)
 		switch self {
 		case .spearman, .swordsman, .archer, .knight, .pyromancer: figure.humanoid(self, elf: false)
 		case .warden, .bladedancer, .longbowman, .stagRider, .windcaller: figure.humanoid(self, elf: true)
@@ -41,7 +43,7 @@ private extension Sculpture {
 		let trim: Material = elf ? .gold : .silver
 		let plate: Material = elf ? .jade : .steel
 		if mounted {
-			scale = 1.42
+			scale = 1.42 * modelScale
 			steed(stag: elf)
 			offset = V3(-3,0,5)
 		}
