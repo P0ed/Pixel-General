@@ -28,7 +28,18 @@ public enum FantasyTerrain {
 	}
 
 	public static func bridge(along axis: Axis) -> Model {
+		let length: Float = 39.2
 		var bridge = Sculpture(model: road([.xMinus,.xPlus]), scale: 1)
+		let deck: Float = 1.15
+		let near = Volume.center.y - Roads.width / 2
+		let far = Volume.center.y + Roads.width / 2
+		let inner: Float = 18
+		bridge.model.add(Solid.wedge(
+			from: V3(0.5, near, 0), to: V3(Volume.center.x - inner, far, deck), rising: .xPlus
+		).painted(.wood))
+		bridge.model.add(Solid.wedge(
+			from: V3(Volume.center.x + inner, near, 0), to: V3(Volume.footprint - 0.5, far, deck), rising: .xMinus
+		).painted(.wood))
 		for i in -6...6 {
 			let x = Float(i) * 3
 			let beam: Material = i.isMultiple(of: 2) ? .wood : .matte(0xA1633B)
@@ -36,8 +47,8 @@ public enum FantasyTerrain {
 		}
 		for s: Float in [-1,1] {
 			let y = s * 4.65
-			bridge.block(.bark, V3(0,y,-0.5), V3(39.2,1.42,3.2))
-			bridge.block(.wood, V3(0,y,3.27), V3(37,1.23,1.05))
+			bridge.block(.bark, V3(0,y,-0.5), V3(length,1.42,3.2))
+			bridge.block(.wood, V3(0,y,3.27), V3(length - 2.2,1.23,1.05))
 			for x: Float in [-17,-6,6,17] {
 				bridge.block(.leather, V3(x,y,0.36), V3(2.44,2.44,8))
 				bridge.block(.iron, V3(x,y,3.8), V3(2.76,2.76,1.48))
@@ -48,25 +59,30 @@ public enum FantasyTerrain {
 	}
 
 	public static func city(variant: Tiles.Variant) -> Model {
-		var town = Sculpture(model: road(Direction.allCases), scale: 1)
+		var town = Sculpture(model: road(Direction.allCases), scale: 1.36)
 		let slate = Material.matte(0x626383)
 		let clay = Material.matte(0xC9613C)
-		town.offset = V3(-8,-10,0)
-		town.cottage(roof: variant == .third ? slate : clay)
-		for s: Float in [-1,1] {
-			town.offset = V3(3.5 + s * 10,3.5 - s * 10,0)
-			if (variant == .second && s == 1) || (variant == .fourth && s == -1) {
-				town.cottage(roof: slate)
-			} else {
-				town.watchtower(spire: s == 1 || variant == .first)
-			}
+		town.offset = V3(-10,-10,0)
+		switch variant {
+		case .first, .third: town.watchtower(spire: variant == .first)
+		case .second: town.cottage(roof: clay)
+		case .fourth: town.cottage(roof: slate)
 		}
-		town.offset = V3(12,12,0)
-		if variant == .third {
-			town.watchtower(spire: false)
-		} else {
-			town.cottage(roof: variant == .fourth ? slate : clay)
+		town.offset = V3(-10.5,10.5,0)
+		switch variant {
+		case .first: town.cottage(roof: clay)
+		case .second, .third: town.watchtower(spire: variant == .third)
+		case .fourth: town.cottage(roof: slate)
 		}
+		town.offset = V3(10.5,-10.5,0)
+		switch variant {
+		case .first, .third: town.cottage(roof: clay)
+		case .second: town.cottage(roof: slate)
+		case .fourth: town.watchtower(spire: true)
+		}
+		town.scale = 1.15
+		town.offset = V3(13,13,0)
+		town.cottage(roof: variant == .fourth ? slate : clay)
 		return town.model
 	}
 }
@@ -103,8 +119,12 @@ private extension Sculpture {
 		for s: Float in [-1,1] {
 			block(.bark, V3(s * 4.64,3.9,2.58), V3(1,1,5.16))
 		}
-		let ridge = Volume.center + offset
-		model.add(Solid.gable(from: ridge + V3(-6,-5,4.8), to: ridge + V3(6,5,9), ridge: .x).painted(roof))
+		let ridge = Volume.center + offset * scale
+		model.add(Solid.gable(
+			from: ridge + V3(-6,-5,4.8) * scale,
+			to: ridge + V3(6,5,9) * scale,
+			ridge: .x
+		).painted(roof))
 		block(.bark, V3(0,0,9), V3(12.5,1.28,1))
 		block(.iron, V3(-2,1.66,8), V3(2,2,4.5))
 	}

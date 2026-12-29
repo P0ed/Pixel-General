@@ -4,101 +4,77 @@ import GFX
 
 @MainActor
 struct MapNodes {
-	var terrain: SKTileMapNode
-	var decorations: SKTileMapNode
-	var overlay: SKTileMapNode
-	var cursor: SKSpriteNode
-	var selection: SKSpriteNode
-	var size: Int
-}
+	let rows: [SKTileMapNode]
+	let cursor: SKSpriteNode
+	let selection: SKSpriteNode
+	private let size: Int
 
-private enum TileZ {
-	static let decoration: CGFloat = 0.2
-	static let overlay: CGFloat = 0.4
-	static let top: CGFloat = 0.6
-}
-
-extension MapNodes {
-
-	func tile(at point: CGPoint) -> Input? {
-		guard let scene = terrain.scene else { return .none }
-
-		let location = terrain.convert(point, from: scene)
-		let x = terrain.tileColumnIndex(fromPosition: location)
-		let y = terrain.tileRowIndex(fromPosition: location)
-		guard (0 ..< size).contains(x), (0 ..< size).contains(y) else { return nil }
-		return .tile(XY(x, y))
-	}
-
-	func setTile(from map: borrowing BattleMap<Terrain>, at xy: XY) {
-		let tile = map[xy]
-		let variant = xy.tileVariant
-		terrain.setTileGroup(.terrain(surface: tile.tileSurface, variant: variant), at: xy)
-		if decorations.parent != nil {
-			let decoration = tile.decoration(variant: variant)
-			decorations.setTileGroup(decoration.map(SKTileGroup.decoration), at: xy)
+	init(root: SKNode, size: Int) {
+		self.size = size
+		let tiles = TerrainTiles.shared.tileSet
+		rows = (1 - size ..< size).map { d in
+			let row = SKTileMapNode(tileSet: tiles, columns: size - abs(d), rows: 1, tileSize: .tile3D)
+			row.enableAutomapping = false
+			row.anchorPoint = .footprint
+			row.position = CGPoint(
+				x: CGFloat(size - 1) * CGSize.tile.width / 2,
+				y: CGFloat(-d) * CGSize.tile.height / 2
+			)
+			row.zPosition = CGFloat(d + size - 1)
+			root.addChild(row)
+			return row
 		}
+
+		func addCursor(_ texture: SKTexture) -> SKSpriteNode {
+			let sprite = SKSpriteNode(texture: texture)
+			sprite.anchorPoint = .footprint
+			root.addChild(sprite)
+			return sprite
+		}
+		cursor = addCursor(.cursor)
+		selection = addCursor(.selection)
+		selection.isHidden = true
 	}
 
-	func setOverlay(_ tile: TileOverlay, at xy: XY) {
-		overlay.setTileGroup(.overlay(tile), at: xy)
+	func tile(at point: CGPoint, in map: borrowing BattleMap<Terrain>) -> Input? {
+		let width = Canvas.fantasy.width
+		for layer in rows.indices.reversed() {
+			let frame = rows[layer].frame
+			guard frame.contains(point) else { continue }
+			let x = Int(point.x - frame.minX)
+			let y = Canvas.fantasy.height - 1 - Int(point.y - frame.minY)
+			let column = x / width
+			let d = layer - size + 1
+			let xy = XY(column + max(d, 0), column + max(-d, 0))
+			if TerrainTiles.shared.contains(map[xy], x: x % width, y: y) { return .tile(xy) }
+		}
+		return nil
+	}
+
+	private func layer(at xy: XY) -> Int { xy.x - xy.y + size - 1 }
+
+	func setTile(_ terrain: Terrain, at xy: XY, lit: Bool) {
+		let tile = TerrainTiles.shared[terrain, xy.tileVariant]
+		rows[layer(at: xy)].setTileGroup(lit ? tile.normal : tile.shaded, forColumn: min(xy.x, xy.y), row: 0)
 	}
 
 	func zPosition(at xy: XY) -> CGFloat {
-		CGFloat(xy.x + size - 1 - xy.y) + TileZ.top
+		CGFloat(layer(at: xy)) + 0.6
 	}
 
-	static func make(
-		root: SKNode,
-		size: Int,
-		terrain: SKTileSet = .terrain,
-		decorations: SKTileSet? = nil,
-		overlay: SKTileSet? = nil
-	) -> MapNodes {
-		func addTiles(_ tiles: SKTileSet?, z: CGFloat) -> SKTileMapNode {
-			guard let tiles else { return SKTileMapNode() }
-			let map = SKTileMapNode(tiles: tiles, size: size)
-			map.anchorPoint = CGPoint(x: 0.0, y: 0.5)
-			map.position = CGPoint(x: -CGSize.tile.width * 0.5, y: 0.0)
-			map.zPosition = z
-			root.addChild(map)
-			return map
-		}
-		let selection = addCursor(.selection, to: root)
-		selection.isHidden = true
-
-		return MapNodes(
-			terrain: addTiles(terrain, z: 0.0),
-			decorations: addTiles(decorations, z: TileZ.decoration),
-			overlay: addTiles(overlay, z: TileZ.overlay),
-			cursor: addCursor(.cursor, to: root),
-			selection: selection,
-			size: size
-		)
-	}
-
-	func update(cursor: XY, selected: XY?) {
-		update(self.cursor, at: cursor, zOffset: 0.1)
+	func update(cursor: XY, selected: XY?, in map: borrowing BattleMap<Terrain>) {
+		self.cursor.position = map.point(at: cursor)
+		self.cursor.zPosition = zPosition(at: cursor) + 0.1
 		selection.isHidden = selected == nil
-		if let selected { update(selection, at: selected, zOffset: 0.15) }
-	}
-
-	private func update(_ sprite: SKSpriteNode, at xy: XY, zOffset: CGFloat) {
-		sprite.position = xy.point
-		sprite.zPosition = zPosition(at: xy) + zOffset
-	}
-
-	private static func addCursor(_ texture: SKTexture, to root: SKNode) -> SKSpriteNode {
-		let sprite = SKSpriteNode(texture: texture)
-		sprite.anchorPoint = .footprint
-		root.addChild(sprite)
-		return sprite
+		if let selected {
+			selection.position = map.point(at: selected)
+			selection.zPosition = zPosition(at: selected) + 0.15
+		}
 	}
 }
 
 extension Map where Element == Terrain {
-
 	func point(at xy: XY) -> CGPoint {
-		xy.point
+		self[xy].point(at: xy)
 	}
 }

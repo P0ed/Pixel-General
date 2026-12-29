@@ -61,8 +61,11 @@ struct PETests {
 		let destination = ui.selectable!.firstMap { $0 }!
 		_ = sim.reduce(.move(id, destination), ui: &ui)
 		#expect(ui.selectedUnit == id && ui.cursor == destination)
-		_ = sim.tac.apply(.action(.d, modifiers: .right), ui: &ui)
-		#expect(ui.mapMode == .facing)
+		for action in InputAction.all {
+			let reaction = sim.tac.apply(.action(action, modifiers: .right), ui: &ui)
+			if case .none = reaction {} else { Issue.record("Menu shortcut triggered a battle action") }
+			#expect(ui.selectedUnit == id && ui.cursor == destination)
+		}
 		_ = sim.tac.apply(.action(.b), ui: &ui)
 		#expect(ui.selectedUnit == .none && ui.selectable == nil)
 		#expect(sim.tac.visibleToHuman == sim.tac.vision[0])
@@ -123,7 +126,7 @@ struct PETests {
 				#expect(!button.children.contains { $0 is PixelTextNode })
 			}
 		}
-		#expect(!nodes.map.terrain.isHidden && nodes.map.cursor.isHidden)
+		#expect(nodes.map.rows.contains { !$0.isHidden } && nodes.map.cursor.isHidden)
 		#expect(camera.position == XY(16, 16).point)
 		scene.apply(.action(.a))
 		scene.apply(.tile(XY(2,0)))
@@ -144,7 +147,7 @@ struct PETests {
 		let snapshot = encode(game.tac)
 		scene.apply(.menu)
 		scene.apply(.action(.c, modifiers: .right))
-		#expect(!nodes.map.terrain.isHidden && nodes.map.cursor.isHidden)
+		#expect(nodes.map.rows.contains { !$0.isHidden } && nodes.map.cursor.isHidden)
 		#expect(camera.position == XY(16, 16).point)
 		scene.apply(.action(.b))
 		scene.apply(.action(.a))

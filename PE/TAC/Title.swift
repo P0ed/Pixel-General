@@ -34,22 +34,15 @@ extension MenuNodes {
 			for x in 0..<3 {
 				let xy = XY(x-1,y-1)
 				let tile = ground[y][x]
-				let image = ImageBuffer.tile.draw { ctx in
-					ctx.drawTile(tile.tileSurface.image())
-					ctx.drawTile(tile.decoration().map(CGImage.decoration))
-					ctx.drawTile(.frame)
-				}
-				let texture = SKTexture(cgImage: image)
-				texture.filteringMode = .nearest
-				let base = SKSpriteNode(texture: texture)
+				let base = SKSpriteNode(texture: TerrainTiles.shared[tile, .first].normalTexture)
 				base.anchorPoint = .footprint
 				base.position = xy.point
 				base.zPosition = CGFloat(3+x-y)
 				board.addChild(base)
 				if let model = figures[y][x] {
 					let hero = SKSpriteNode.figure(model, x == 0 ? .east : .west, team: x == 0 ? .red : .blue)
-					hero.position = xy.point
-					hero.zPosition = base.zPosition + 10
+					hero.position = tile.point(at: xy)
+					hero.zPosition = base.zPosition + 0.6
 					board.addChild(hero)
 				}
 			}
