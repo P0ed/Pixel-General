@@ -19,7 +19,7 @@ final class TACScene: SKScene {
 	var chordModifier: InputModifiers?
 	private var menuButtonRects: [(slot: MenuAction, rect: CGRect)] = []
 	private var hoveredSlot: MenuAction? { didSet { if menuState != nil, hoveredSlot != oldValue { updateStatus() } } }
-	private(set) var ui = UIState() { didSet { didSetState() } }
+	private(set) var ui = UIState(camera: TacticalNodes.mapCenter) { didSet { didSetState() } }
 	private var ai = AI.heuristic
 	var nextSeed = { Int.random(in: 0..<Int.max) }
 	private(set) var baseNodes: BaseNodes?
@@ -154,7 +154,7 @@ final class TACScene: SKScene {
 		ai = AI.heuristic
 		menus = MenuController(finished: game.tac.isFinished)
 		nodes?.reload(game.tac)
-		var initial = UIState()
+		var initial = UIState(camera: TacticalNodes.mapCenter)
 		if game.tac.players.count >= 2 {
 			game.tac.focus(ui: &initial)
 			if game.tac.isFinished { menus.showResults() }

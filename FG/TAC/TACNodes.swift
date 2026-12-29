@@ -34,20 +34,30 @@ final class TacticalNodes {
 
 	func reload(_ state: borrowing TACState) {
 		camera.removeAllActions()
-		camera.position = .zero
+		let backdrop = state.players.count < 2
+		camera.position = backdrop ? Self.mapCenter.point : .zero
 		camera.setScale(1)
 		overlayKey = nil
-		for layer in [map.terrain, map.decorations, map.overlay, map.cursor, map.selection] {
-			layer.isHidden = state.players.count < 2
-		}
-		for xy in state.map.indices {
-			map.setTile(from: state.map, at: xy)
+		map.cursor.isHidden = backdrop
+		map.selection.isHidden = true
+		if backdrop {
+			setTerrain(Map<64, Terrain>(seed: 0))
+		} else {
+			setTerrain(state.map)
 		}
 
 		sprites.removeAllChildren()
 		units = .init(repeating: nil)
 		for i in state.units.indices where state.units[i].alive {
 			addUnit(i.uid, state)
+		}
+	}
+
+	static let mapCenter = XY(32, 32)
+
+	private func setTerrain(_ terrain: borrowing Map<64, Terrain>) {
+		for xy in terrain.indices {
+			map.setTile(from: terrain, at: xy)
 		}
 	}
 

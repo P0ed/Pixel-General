@@ -41,7 +41,6 @@ extension SKSpriteNode {
 		body.anchorPoint = .footprint
 		let ground = SKSpriteNode(texture: shadow)
 		ground.zPosition = -0.1
-		if model.stats.moveType == .mounted { ground.setScale(1.25) }
 		body.addChild(ground)
 		return body
 	}

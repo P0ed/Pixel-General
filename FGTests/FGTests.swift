@@ -115,6 +115,16 @@ struct FGTests {
 		window.presentScene(scene)
 		scene.nextSeed = { 851 }
 		let camera = try #require(scene.camera)
+		let menu = try #require(scene.baseNodes?.menu)
+		let nodes = try #require(scene.nodes)
+		for index in 0..<4 {
+			for button in [menu.left[index], menu.right[index]] {
+				#expect(!button.isHidden)
+				#expect(!button.children.contains { $0 is PixelTextNode })
+			}
+		}
+		#expect(!nodes.map.terrain.isHidden && nodes.map.cursor.isHidden)
+		#expect(camera.position == XY(32, 32).point)
 		scene.apply(.action(.a))
 		scene.apply(.tile(XY(2,0)))
 		scene.apply(.action(.a))
@@ -134,6 +144,8 @@ struct FGTests {
 		let snapshot = encode(game.tac)
 		scene.apply(.menu)
 		scene.apply(.action(.c, modifiers: .right))
+		#expect(!nodes.map.terrain.isHidden && nodes.map.cursor.isHidden)
+		#expect(camera.position == XY(32, 32).point)
 		scene.apply(.action(.b))
 		scene.apply(.action(.a))
 		let restored = encode(game.tac) == snapshot

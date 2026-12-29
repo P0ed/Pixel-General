@@ -67,10 +67,6 @@ extension MenuNodes {
 				let frame = MenuSlotNode(texture: .BTN_0)
 				frame.size = buttonSize
 				frame.hit = .button(slot(index))
-				let shortcut = PixelTextNode()
-				shortcut.text = (sign < 0 ? ["Q","W","E","R"] : ["A","S","D","F"])[index]
-				shortcut.position = CGPoint(x: -3, y: -30)
-				frame.addChild(shortcut)
 				frame.zPosition = 1.0
 				frame.position = CGPoint(
 					x: sign * (gridSize.width + side) / 2.0,
@@ -181,7 +177,6 @@ extension MenuNodes {
 		}
 		for index in 0 ..< 4 {
 			for (frame, button) in [(left[index], menuState.leftButtons[index]), (right[index], menuState.rightButtons[index])] {
-				frame.isHidden = button.icon === SKTexture.clear
 				frame.icon?.texture = button.icon
 				frame.isSelected = button.highlighted
 				updateButtonAppearance(frame)
