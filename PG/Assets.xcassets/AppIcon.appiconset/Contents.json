@@ -1,67 +1,67 @@
 {
   "images" : [
     {
-      "filename" : "Map@32x.png",
+      "filename" : "Leopard2A7.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
     },
     {
-      "filename" : "Map16.png",
+      "filename" : "Leopard2A7-mac-16.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "16x16"
     },
     {
-      "filename" : "Map.png",
+      "filename" : "Leopard2A7-mac-32.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "16x16"
     },
     {
-      "filename" : "Map 1.png",
+      "filename" : "Leopard2A7-mac-32.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "32x32"
     },
     {
-      "filename" : "Map@2x.png",
+      "filename" : "Leopard2A7-mac-64.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "32x32"
     },
     {
-      "filename" : "Map@4x.png",
+      "filename" : "Leopard2A7-mac-128.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "128x128"
     },
     {
-      "filename" : "Map@8x.png",
+      "filename" : "Leopard2A7-mac-256.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "128x128"
     },
     {
-      "filename" : "Map@8x 1.png",
+      "filename" : "Leopard2A7-mac-256.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "256x256"
     },
     {
-      "filename" : "Map@16x 1.png",
+      "filename" : "Leopard2A7-mac-512.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "256x256"
     },
     {
-      "filename" : "Map@16x.png",
+      "filename" : "Leopard2A7-mac-512.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "512x512"
     },
     {
-      "filename" : "Map@32x 1.png",
+      "filename" : "Leopard2A7-mac-1024.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "512x512"

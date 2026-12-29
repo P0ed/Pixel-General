@@ -24,7 +24,6 @@
 		FA0000000000000000000006 /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000022 /* GFX */; };
 		FA0000000000000000000007 /* SFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000023 /* SFX */; };
 		FA0000000000000000000008 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000023 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		FA1000000000000000000002 /* PG/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FA1000000000000000000001 /* PG/Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,7 +72,6 @@
 		C0B000000000000000000002 /* CORTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CORTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA000000000000000000000A /* PE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PE.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA000000000000000000000B /* PETests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PETests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		FA1000000000000000000001 /* PG/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = PG/Assets.xcassets; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -201,7 +199,6 @@
 				C0E000000000000000000003 /* PGTests */,
 				FA000000000000000000000F /* PETests */,
 				5F10D2282FCEDF0500E6B598 /* Frameworks */,
-				FA1000000000000000000001 /* PG/Assets.xcassets */,
 				5FB297482E79A39000FA039B /* README.md */,
 				4C0CB157301B57F900521894 /* AGENTS.md */,
 				5FCB86362E77041800C2C69E /* Products */,
@@ -392,7 +389,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FA1000000000000000000002 /* PG/Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
