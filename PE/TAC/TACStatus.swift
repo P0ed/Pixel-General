@@ -11,6 +11,7 @@ extension Unit {
 }
 
 extension TACState {
+
 	@MainActor func status(_ ui: borrowing UIState) -> Status {
 		let id = ui.selectedUnit
 		let target = uidAt(ui.cursor)
@@ -31,6 +32,6 @@ extension TACState {
 		if showsUnit(target) { return Status(text: units[target].summary) }
 		let tile = map[ui.cursor]
 		let label = tile.isRoad ? "road" : tile.isBridge ? "bridge" : String(describing: tile)
-		return Status(text: title + "\n\(control[ui.cursor].label)  \(label)  DEF \(tile.defense)   Tab cycle   V menu")
+		return Status(text: title + "\n\(control[ui.cursor].label)  \(label)  DEF \(tile.defense)")
 	}
 }
