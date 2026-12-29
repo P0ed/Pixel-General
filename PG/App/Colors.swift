@@ -7,7 +7,7 @@ private func * (color: SKColor, alpha: CGFloat) -> SKColor {
 
 extension SKColor {
 
-	static func hex(_ rgb: UInt32) -> SKColor {
+	private static func hex(_ rgb: UInt32) -> SKColor {
 		SKColor(
 			red: CGFloat((rgb >> 16) & 0xFF) / 255.0,
 			green: CGFloat((rgb >> 8) & 0xFF) / 255.0,
@@ -22,6 +22,7 @@ extension SKColor {
 	static var lineSelection: SKColor { .hex(0x303030) * 0.47 }
 	static var lineCursor: SKColor { .hex(0x303030) * 0.82 }
 
+	static var cursor: SKColor { .hex(0xF7EF73) }
 	static var selectedCursor: SKColor { .hex(0xE06050) }
 
 	static var fieldSurface: SKColor { .hex(0xDAD8D6) }
@@ -30,6 +31,7 @@ extension SKColor {
 	static var mountainSurface: SKColor { .hex(0xA7A79F) }
 	static var waterSurface: SKColor { .hex(0x90C0F0) }
 	static var seaSurface: SKColor { .hex(0x507CA8) }
+	static var fortTint: SKColor { .hex(0x5A564F) }
 
 	static func amberGreen8(_ level: UInt8) -> SKColor {
 		let cl = UInt32(min(level, 7))
@@ -54,8 +56,13 @@ extension Team {
 
 extension Country {
 
-	var color: SKColor {
-		switch self {
+	var color: SKColor { .country(self) }
+}
+
+extension SKColor {
+
+	static func country(_ country: Country) -> SKColor {
+		switch country {
 		case .nor: .hex(0xA6C6DF) // white field, blue cross — pale steel
 		case .ned: .hex(0xD96A24) // royal orange
 		case .ger: .hex(0x4E545E) // flag black stripe — field gray

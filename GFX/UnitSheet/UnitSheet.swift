@@ -7,12 +7,24 @@ import UniformTypeIdentifiers
 enum UnitSheet {
 
 	static func png(scale: Int, columns: Int, shapes: [Units.Shape] = Units.Shape.allCases, title: String = "Unit sprites") throws -> Data {
+		try render(scale: scale, columns: columns, shapes: shapes.map { ($0.name, $0.model) }, title: title, fantasy: false)
+	}
+
+	static func fantasy(scale: Int, columns: Int) throws -> Data {
+		try render(scale: scale, columns: columns, shapes: Fantasy.allCases.map { ($0.rawValue, $0.model) },
+			title: "Pixel Emblem", fantasy: true)
+	}
+
+	private static func render(scale: Int, columns: Int, shapes: [(name: String, model: Model)], title: String, fantasy: Bool) throws -> Data {
+		let renderer = fantasy ? Renderer.fantasy : .unit
+		let teams: [UInt32] = [0xE44532, 0x3882FF, 0x249C61, 0xF9B322]
+		let facings = fantasy ? 4 : 2
 		let rows = (shapes.count + columns - 1) / columns
 		let longestName = shapes.map { $0.name.count }.max() ?? 0
 		let labelWidth = (longestName + 2) * PixelFont.width + 24
-		let faceWidth = max(128, labelWidth, Canvas.unit.width * scale)
-		let cardWidth = faceWidth * 2
-		let cardHeight = Canvas.unit.height * scale + 32
+		let faceWidth = max(128, labelWidth, renderer.canvas.width * scale)
+		let cardWidth = faceWidth * facings
+		let cardHeight = renderer.canvas.height * scale + 32
 		let width = columns * cardWidth
 		let height = rows * cardHeight + 64
 		guard let context = CGContext(
@@ -26,7 +38,7 @@ enum UnitSheet {
 		context.interpolationQuality = .none
 		let titleScale = title.count * PixelFont.width * 2 <= width - 32 ? 2 : 1
 		text(title, x: 16, top: height - 12, scale: titleScale, in: context)
-		text("\(shapes.count) shapes · both facings · \(scale)×", x: 16, top: height - 40, in: context)
+		text("\(shapes.count) shapes · \(facings) facings · \(scale)×", x: 16, top: height - 40, in: context)
 
 		for (index, shape) in shapes.enumerated() {
 			let column = index % columns
@@ -37,11 +49,13 @@ enum UnitSheet {
 			context.fill(CGRect(x: x + 2, y: y + 2, width: cardWidth - 4, height: cardHeight - 4))
 
 			let model = shape.model
-			for facing in 0 ..< 2 {
+			for facing in 0 ..< facings {
 				let faceX = x + facing * faceWidth
-				let label = "\(shape.name) \(facing == 0 ? "→" : "←")"
+				let suffix = fantasy ? ["E", "N", "W", "S"][facing] : (facing == 0 ? "→" : "←")
+				let label = "\(shape.name) \(suffix)"
 				text(label, x: faceX + 12, top: y + cardHeight - 10, in: context)
-				guard let image = Renderer.unit.image(facing == 0 ? model : model.mirrored()) else {
+				let oriented = fantasy ? model.rotated(Turn.allCases[facing]) : (facing == 0 ? model : model.mirrored())
+				guard let image = renderer.image(oriented, team: teams[facing]) else {
 					throw UnitSheetError.rendering
 				}
 				context.draw(image, in: CGRect(

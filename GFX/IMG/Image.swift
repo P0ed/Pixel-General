@@ -19,7 +19,11 @@ public extension Bitmap {
 	}
 
 	var cgImage: CGImage? {
-		guard let provider = CGDataProvider(data: Data(rgba) as CFData) else { return nil }
+		image(bytes: rgba)
+	}
+
+	fileprivate func image(bytes: [UInt8]) -> CGImage? {
+		guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
 		return CGImage(
 			width: width,
 			height: height,
@@ -51,7 +55,8 @@ public extension Bitmap {
 
 public extension Renderer {
 
-	func image(_ model: Model) -> CGImage? {
-		render(model).cgImage
+	func image(_ model: Model, team: UInt32 = 0x808080) -> CGImage? {
+		let raster = rendered(model)
+		return raster.bitmap.image(bytes: raster.rgba(model, team: team))
 	}
 }

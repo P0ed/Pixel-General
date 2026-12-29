@@ -31,13 +31,13 @@ struct RendererTests {
 		#expect(rows[13].count == 8, "each row towards the corners is 4 px wider")
 	}
 
-	@Test(arguments: [false, true])
-	func flatTileFootprintsMeetWithoutGapsOrOverlaps(shading: Bool) {
-		let footprint = shading ? Tiles.shadingMask : Renderer.tile.fill(Tiles.footprint)
+	@Test(arguments: [Canvas.tile, .fantasy], [false, true])
+	func flatTileFootprintsMeetWithoutGapsOrOverlaps(canvas: Canvas, shading: Bool) {
+		let footprint = shading ? Tiles.shadingMask(on: canvas) : Renderer.tile.on(canvas).fill(Tiles.footprint)
 		let halfWidth = footprint.width / 2
-		let halfHeight = Canvas.tile.baseHeight / 2
+		let halfHeight = canvas.baseHeight / 2
 		for y in 0 ..< halfHeight {
-			let row = Canvas.tile.baseTop + y
+			let row = canvas.baseTop + y
 			for x in 0 ..< halfWidth {
 				let foreground = footprint[x, row].alpha > 0
 				let background = footprint[x + halfWidth, row + halfHeight].alpha > 0
@@ -90,7 +90,7 @@ struct RendererTests {
 	}
 
 	@Test func pixelRaysProjectBackToTheirCentres() {
-		for canvas in [Canvas.base, .tile, .unit] {
+		for canvas in [Canvas.base, .tile, .unit, .fantasy] {
 			for y in 0 ..< canvas.height {
 				for x in 0 ..< canvas.width {
 					let point = canvas.origin(x: x, y: y) + V3(7, 7, 7)
