@@ -103,43 +103,74 @@ struct FantasyTests {
 	func bridges(_ axis: Axis) throws {
 		let model = FantasyTerrain.bridge(along: axis)
 		let raster = Renderer.fantasy.rendered(model)
-		try checkArtwork(raster.bitmap)
-		let deck = Tiles.step
+		try checkArtwork(raster.bitmap, insideFootprint: true)
+		let bounds = model.bounds
+		#expect(bounds.from.x >= 0 && bounds.from.y >= 0)
+		#expect(bounds.to.x <= Volume.footprint && bounds.to.y <= Volume.footprint)
 		let center = Volume.center
 		func point(_ along: Float, _ across: Float, _ z: Float) -> V3 {
 			center + (axis == .x ? V3(along, across, z) : V3(across, along, z))
 		}
-		let piles = model.solids.indices.filter { model.solids[$0].from.z == 0 && model.solids[$0].to.z > deck }
-		#expect(piles.count >= 4 && piles.contains { raster.ids.contains(Int32($0)) })
-		for offset: Float in [-8,0,8] {
-			for side: Float in [-5,0,5] {
+		let deck: Float = 1.15
+		for offset: Float in [-18,-12,0,12,18] {
+			for side: Float in [-2,0,2] {
 				let floor = point(offset, side, deck)
 				#expect(model.solids.contains { $0.contains(floor) })
 				#expect(!model.solids.contains { $0.contains(floor + V3(0,0,0.1)) })
 			}
 		}
-		let road = FantasyTerrain.road(Direction.allCases)
-		let end = Volume.footprint / 2 - 0.5
 		for sign: Float in [-1,1] {
 			for side: Float in [-2,0,2] {
-				let edge = point(sign * end, side, 0)
-				#expect(road.solids.contains { $0.contains(edge) })
-				for i in 0...47 {
-					let distance = Float(i) / 2
-					let z = deck * min(1, (end - distance) / (end - 12))
-					let surface = point(sign * distance, side, z)
-					#expect(model.solids.contains { $0.contains(surface) })
-					#expect(!model.solids.contains { $0.contains(surface + V3(0,0,0.1)) })
-				}
+				#expect(model.solids.contains { $0.contains(point(sign * 22, side, 0.2)) })
+				#expect(model.solids.contains { $0.contains(point(sign * 23, side, 0.05)) })
 			}
 		}
 	}
 
-	private func checkArtwork(_ pixels: Bitmap) throws {
+	@Test(arguments: Axis.allCases)
+	func bridgeJoinsRoadTilesExactly(axis: Axis) {
+		let directions: [Direction] = axis == .x ? [.xMinus, .xPlus] : [.yPlus, .yMinus]
+		let roadModel = FantasyTerrain.road(directions)
+		let bridgeModel = FantasyTerrain.bridge(along: axis)
+		let road = Renderer.fantasy.render(roadModel)
+		let substrate = Renderer.fantasy.render(Model(Array(bridgeModel.solids.prefix(roadModel.solids.count))))
+		#expect(road.alpha == substrate.alpha)
+		#expect(road.gray == substrate.gray)
+
+		let expected = joined([road, road, road], along: axis)
+		let roadJoin = joined([road, substrate, road], along: axis)
+		#expect(roadJoin.alpha == expected.alpha)
+		#expect(roadJoin.gray == expected.gray)
+		let actual = joined([road, Renderer.fantasy.render(bridgeModel), road], along: axis)
+		for i in expected.alpha.indices where expected.alpha[i] > 0 {
+			#expect(actual.alpha[i] == 255, "the road–bridge joins must not expose holes")
+		}
+	}
+
+	private func joined(_ tiles: [Bitmap], along axis: Axis) -> Bitmap {
+		let canvas = Canvas.fantasy
+		var result = Bitmap(width: canvas.width * 2, height: canvas.height + canvas.baseHeight)
+		for (index, tile) in tiles.enumerated() {
+			let originX = (axis == .x ? index : 2 - index) * canvas.width / 2
+			let originY = index * canvas.baseHeight / 2
+			for y in 0..<tile.height {
+				for x in 0..<tile.width where tile[x, y].alpha > 0 {
+					result[originX + x, originY + y] = tile[x, y]
+				}
+			}
+		}
+		return result
+	}
+
+	private func checkArtwork(_ pixels: Bitmap, insideFootprint: Bool = false) throws {
 		let bounds = try #require(pixels.occupied)
 		#expect(bounds.x.lowerBound > 0 && bounds.x.upperBound < pixels.width - 1)
 		#expect(bounds.y.lowerBound > 0 && bounds.y.upperBound < pixels.height - 1)
 		let footprint = Tiles.surface(on: .fantasy)
-		#expect(zip(pixels.alpha, footprint.alpha).contains { $0 > $1 })
+		if insideFootprint {
+			#expect(zip(pixels.alpha, footprint.alpha).allSatisfy { $0 <= $1 })
+		} else {
+			#expect(zip(pixels.alpha, footprint.alpha).contains { $0 > $1 })
+		}
 	}
 }

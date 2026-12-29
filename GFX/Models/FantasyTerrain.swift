@@ -28,40 +28,31 @@ public enum FantasyTerrain {
 	}
 
 	public static func bridge(along axis: Axis) -> Model {
-		let deck = Tiles.step
-		let oak = Material.matte(0xA1633B)
-		let half = Volume.footprint / 2
-		let halfSpan: Float = 12
-		let run = half - halfSpan - 0.5
-		var approach = Model([])
-		for i in 0..<5 {
-			let t = Float(i) / 5, end = Float(i + 1) / 5
-			let width = Roads.width / 2 + 5 * t
-			let from = V3(0.5 + run * t, half - width, deck * t)
-			let to = V3(0.5 + run * end, half + width, deck * end)
-			let plank = Solid.wedge(from: from, to: to, rising: .xPlus)
-			approach.add(plank.painted(i.isMultiple(of: 2) ? .wood : oak))
-			if i > 0 {
-				approach.add(Solid.box(from: V3(from.x,from.y,0), to: V3(to.x,to.y,from.z)).painted(.bark))
-			}
-		}
-
-		var bridge = Sculpture(model: approach + approach.rotated(.half), scale: 1)
-		let pitch = halfSpan * 2 / 9
-		for i in -4...4 {
-			let beam: Material = i.isMultiple(of: 2) ? .wood : oak
-			bridge.block(beam, V3(Float(i) * pitch,0,deck - 0.7), V3(pitch,17,1.4))
+		let length: Float = 39.2
+		var bridge = Sculpture(model: road([.xMinus,.xPlus]), scale: 1)
+		let deck: Float = 1.15
+		let near = Volume.center.y - Roads.width / 2
+		let far = Volume.center.y + Roads.width / 2
+		let inner: Float = 18
+		bridge.model.add(Solid.wedge(
+			from: V3(0.5, near, 0), to: V3(Volume.center.x - inner, far, deck), rising: .xPlus
+		).painted(.wood))
+		bridge.model.add(Solid.wedge(
+			from: V3(Volume.center.x + inner, near, 0), to: V3(Volume.footprint - 0.5, far, deck), rising: .xMinus
+		).painted(.wood))
+		for i in -6...6 {
+			let x = Float(i) * 3
+			let beam: Material = i.isMultiple(of: 2) ? .wood : .matte(0xA1633B)
+			bridge.block(beam, V3(x,0,0.5), V3(2.8,10,1.3))
 		}
 		for s: Float in [-1,1] {
-			let y = s * 8
-			bridge.block(.bark, V3(0,y,deck - 2), V3(25,1.8,2))
-			bridge.block(.wood, V3(0,y,deck + 3.2), V3(25,1.35,1.3))
-			for x in [-halfSpan,-4,4,halfSpan] {
-				let height = deck + (abs(x) == halfSpan ? 5.4 : 3.7)
-				bridge.block(.leather, V3(x,y,height / 2), V3(2.6,2.6,height))
-				bridge.block(.iron, V3(x,y,1), V3(3,3,1.3))
-				bridge.block(.iron, V3(x,y,height), V3(3,3,1.35))
-				bridge.block(.linen, V3(x,y,height + 0.9), V3(2.7,2.7,0.6))
+			let y = s * 4.65
+			bridge.block(.bark, V3(0,y,-0.5), V3(length,1.42,3.2))
+			bridge.block(.wood, V3(0,y,3.27), V3(length - 2.2,1.23,1.05))
+			for x: Float in [-17,-6,6,17] {
+				bridge.block(.leather, V3(x,y,0.36), V3(2.44,2.44,8))
+				bridge.block(.iron, V3(x,y,3.8), V3(2.76,2.76,1.48))
+				bridge.block(.linen, V3(x,y,4.87), V3(2.36,2.36,0.69))
 			}
 		}
 		return axis == .x ? bridge.model : bridge.model.rotated(.right)

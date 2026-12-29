@@ -48,8 +48,7 @@ extension Terrain {
 	var groundElevation: Int { tileSurface.elevation }
 
 	func point(at xy: XY) -> CGPoint {
-		let level = isBridge ? 1 : groundElevation
-		return xy.point + CGPoint(x: 0, y: CGFloat(Float(level) * Tiles.step * Canvas.fantasy.scale))
+		xy.point + CGPoint(x: 0, y: CGFloat(Float(groundElevation) * Tiles.step * Canvas.fantasy.scale))
 	}
 
 	fileprivate var decoration: Model? {

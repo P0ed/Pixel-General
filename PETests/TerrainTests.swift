@@ -98,7 +98,7 @@ extension PETests {
 		for terrain in Terrain.allCases {
 			let offset: CGFloat = switch terrain {
 			case .mountain: 16
-			case .hill, .bridgeSN, .bridgeWE: 8
+			case .hill: 8
 			default: 0
 			}
 			#expect(terrain.point(at: xy) == xy.point + CGPoint(x: 0, y: offset))
@@ -119,9 +119,12 @@ extension PETests {
 		]
 		for (terrain, model) in decorations {
 			let art = Renderer.fantasy.render(model)
-			let i = try #require(art.alpha.indices.first { art.alpha[$0] > 0 && base.alpha[$0] == 0 })
-			let point = xy.point + CGPoint(x: CGFloat(i % 128) - 63.5, y: 95.5 - CGFloat(i / 128))
 			map[xy] = .field
+			guard let i = art.alpha.indices.first(where: { art.alpha[$0] > 0 && base.alpha[$0] == 0 }) else {
+				#expect(zip(art.alpha, base.alpha).allSatisfy { $0 <= $1 }, "\(terrain) stays inside the tile footprint")
+				continue
+			}
+			let point = xy.point + CGPoint(x: CGFloat(i % 128) - 63.5, y: 95.5 - CGFloat(i / 128))
 			let below = nodes.tile(at: point, in: map)
 			#expect(below != nil && below != .tile(xy))
 			map[xy] = terrain
@@ -196,7 +199,7 @@ extension PETests {
 		path.path[0] = peak
 		path.count = 2
 		nodes.finish(.retreat(0.uid, path), state)
-		#expect(unit.position == bridge.point + CGPoint(x: 0, y: 8))
+		#expect(unit.position == bridge.point)
 		#expect(abs(unit.zPosition - nodes.map.zPosition(at: bridge)) < 0.0001)
 	}
 }
