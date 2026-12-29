@@ -165,6 +165,43 @@ extension CombatTests {
 		}
 	}
 
+	@Test func movementPreservesRevealedFog() {
+		let start = XY(10,10), destination = XY(16,10), offPath = XY(13,12)
+		var sim = battlefield([(.knight,.one,start), (.warden,.two,XY(30,30))])
+		let path = sim.moves(for: 0.uid).path(to: destination)
+		#expect(path.count == 7)
+		guard path.count == 7 else { return }
+		#expect(sim.vision[0][start])
+		#expect(!sim.vision[0][destination] && !sim.vision[0][XY(13,10)] && !sim.vision[0][offPath])
+
+		_ = sim.reduce(.move(0.uid, destination))
+
+		#expect(sim.position[0] == destination)
+		for i in 0..<path.count {
+			#expect(sim.vision[0][path.path[i]], "Route tile \(i) stays visible during movement")
+		}
+		#expect(sim.vision[0][XY(8,10)] && sim.vision[0][offPath])
+		let purchase = sim.reduce(.purchase(.spearman, at: XY(1,1)))
+		#expect(purchase.count == 1)
+		#expect(sim.vision[0][start] && sim.vision[0][XY(13,10)] && sim.vision[0][offPath])
+		_ = sim.reduce(.end)
+		#expect(!sim.vision[0][start] && !sim.vision[0][XY(8,10)])
+		#expect(!sim.vision[0][XY(13,10)] && !sim.vision[0][offPath] && sim.vision[0][destination])
+	}
+
+	@Test func interruptedMovementPreservesRevealedFog() {
+		let start = XY(10,10), enemy = XY(16,10)
+		var sim = battlefield([(.knight,.one,start), (.spearman,.two,enemy)])
+		sim.units[1].hp = 1
+		#expect(!sim.vision[0][enemy])
+
+		_ = sim.reduce(.move(0.uid, enemy))
+
+		#expect(sim.position[0] == XY(15,10))
+		for x in 10...15 { #expect(sim.vision[0][XY(x,10)]) }
+		#expect(sim.vision[0][XY(8,10)] && sim.vision[0][XY(12,12)])
+	}
+
 	@Test func movementCosts() {
 		let foot = Unit(model: .spearman, owner: .one)
 		let horse = Unit(model: .knight, owner: .one)

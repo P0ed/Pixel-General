@@ -168,7 +168,6 @@ extension TACState {
 				retreat(unit: dst, from: sp, into: &events)
 			}
 		}
-		refreshVision()
 	}
 
 	private mutating func fire(_ src: UID, _ dst: UID, _ duel: Duel, into events: inout [Event]) {

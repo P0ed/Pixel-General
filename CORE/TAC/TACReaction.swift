@@ -76,7 +76,6 @@ public extension TACState {
 			spendPrestige(unit.stats.cost)
 			statistics[playerIndex].unitsBuilt += 1
 			events.append(.spawn(deploy(unit, at: xy)))
-			refreshVision()
 		case .end: endTurn(into: &events)
 		case .abandon:
 			isFinished = true

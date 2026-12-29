@@ -86,6 +86,13 @@ public extension TACState {
 		units[uid].mp = 0
 		if pos != moves.start {
 			let path = moves.path(to: pos)
+			var revealed = SetXY.empty
+			for k in 1..<path.count {
+				spot(at: path[k], radius: units[uid].spot, into: &revealed)
+			}
+			for i in players.indices where players[i].team == player.team {
+				vision[i].formUnion(revealed)
+			}
 			let step = pos - path[path.count - 2]
 			units[uid].facing = units[uid].facing.toward(step)
 			units[uid].facingLocked = false
@@ -95,7 +102,6 @@ public extension TACState {
 		} else {
 			events.append(.update(uid))
 		}
-		refreshVision()
 		if interruption != .none {
 			for i in players.indices where players[i].team == player.team {
 				vision[i][position[interruption]] = true
