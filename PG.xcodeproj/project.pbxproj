@@ -13,6 +13,7 @@
 		4CBA4EDA30029DF600B7D4BF /* COR in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0A000000000000000000011 /* COR */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C0A000000000000000000001 /* COR in Frameworks */ = {isa = PBXBuildFile; productRef = C0A000000000000000000011 /* COR */; };
 		C0B000000000000000000001 /* COR in Frameworks */ = {isa = PBXBuildFile; productRef = C0B000000000000000000008 /* COR */; };
+		C0B00000000000000000000D /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = C0B00000000000000000000E /* GFX */; };
 		C0C000000000000000000001 /* SFX in Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; };
 		C0C000000000000000000002 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -53,6 +54,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				App/Input.swift,
+				App/UnitPresentation.swift,
 				App/UserDefaults.swift,
 				TAC/MenuController.swift,
 				TAC/Settings.swift,
@@ -102,6 +104,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0B000000000000000000001 /* COR in Frameworks */,
+				C0B00000000000000000000D /* GFX in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -188,6 +191,7 @@
 			name = CORTests;
 			packageProductDependencies = (
 				C0B000000000000000000008 /* COR */,
+				C0B00000000000000000000E /* GFX */,
 			);
 			productName = CORTests;
 			productReference = C0B000000000000000000002 /* CORTests.xctest */;
@@ -597,6 +601,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0A000000000000000000010 /* XCLocalSwiftPackageReference "COR" */;
 			productName = COR;
+		};
+		C0B00000000000000000000E /* GFX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C2F9F1F302CB5A900C2CF62 /* XCLocalSwiftPackageReference "GFX" */;
+			productName = GFX;
 		};
 		C0C000000000000000000011 /* SFX */ = {
 			isa = XCSwiftPackageProductDependency;

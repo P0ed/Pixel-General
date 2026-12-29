@@ -52,15 +52,14 @@ struct MenuController {
 		var filter: ShopFilter?
 		var auxiliary = false
 
-		func offers(_ units: [COR.Unit], for target: ShopTarget) -> (indices: [Int], purchase: MenuCommand) {
-			let indices = units.indices.filter { filter?.matches(units[$0].type.moveType) ?? true }
-			guard indices.indices.contains(cursor) else { return (indices, .none) }
+		func offers(_ units: [COR.Unit], for target: ShopTarget) -> (units: [COR.Unit], purchase: MenuCommand) {
+			let offers = filter.map { category in units.filter { category.matches($0.type.moveType) } } ?? units
+			guard offers.indices.contains(cursor) else { return (offers, .none) }
 
-			let index = indices[cursor]
-
+			let model = offers[cursor].model
 			return switch target {
-			case .roster(let slot): (indices, .headquarters(.purchase(index, slot)))
-			case .settlement(let xy): (indices, .tactical(.purchase(index, xy, aux: auxiliary)))
+			case .roster(let slot): (offers, .headquarters(.purchase(model, slot: slot)))
+			case .settlement(let xy): (offers, .tactical(.purchase(model, at: xy, aux: auxiliary)))
 			}
 		}
 	}

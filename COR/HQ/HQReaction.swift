@@ -1,6 +1,6 @@
 @frozen public enum HQAction {
 	case swap(Int, Int)
-	case purchase(Int, Int)
+	case purchase(UnitModel, slot: Int)
 	case sell(Int)
 	case upgrade(Int, UnitModel)
 }
@@ -9,23 +9,21 @@ public extension HQState {
 
 	mutating func reduce(_ action: HQAction) {
 		switch action {
-		case .purchase(let t, let idx): purchase(t, idx)
+		case .purchase(let model, let slot): purchase(model, slot: slot)
 		case .sell(let idx): sell(idx)
 		case .swap(let src, let dst): swap(src, dst)
 		case .upgrade(let idx, let model): upgrade(idx, model)
 		}
 	}
 
-	private mutating func purchase(_ t: Int, _ idx: Int) {
-		let offers = shop
-		guard units.indices.contains(idx), offers.indices.contains(t) else { return }
-		let u = offers[t]
-		let cost = u.stats.cost
-		guard player.prestige >= cost, !units[idx].alive else { return }
+	private mutating func purchase(_ model: UnitModel, slot: Int) {
+		guard units.indices.contains(slot), !units[slot].alive,
+		      var unit = shop.first(where: { $0.model == model }),
+		      player.prestige >= unit.stats.cost else { return }
 
-		let unit = modifying(u) { u in u.reset() }
-		player.prestige.decrement(by: cost)
-		units[idx] = unit
+		unit.reset()
+		player.prestige.decrement(by: unit.stats.cost)
+		units[slot] = unit
 	}
 
 	private mutating func upgrade(_ idx: Int, _ model: UnitModel) {

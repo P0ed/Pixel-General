@@ -19,7 +19,8 @@ extension TACState {
 
 	func purchaseCatalog(at xy: XY) -> [Unit] {
 		let country = country
-		guard map[xy].isSettlement, control[xy] == country else { return [] }
+		guard map[xy].isSettlement, control[xy] == country,
+		      !units.isFull || units.contains({ !$0.alive }) else { return [] }
 
 		let enemyAdjacent = neighbors(at: xy).contains { id in
 			units[id].country.team != country.team && units[id].isLand
@@ -34,30 +35,15 @@ extension TACState {
 		).units
 	}
 
-	func canBuy(slot idx: Int, at pos: XY, aux: Bool = false) -> Bool {
-		purchasableUnit(slot: idx, at: pos, aux: aux) != nil
-	}
+	mutating func buy(_ model: UnitModel, at pos: XY, aux: Bool, into events: inout [Event]) {
+		guard unitsMap[pos] == .none,
+		      var unit = shopUnits(at: pos, aux: aux).first(where: { $0.model == model }),
+		      player.prestige >= unit.stats.cost else { return }
 
-	func canBuy(at xy: XY) -> Bool {
-		unitsMap[xy] == .none
-		&& shopUnits(at: xy, aux: true).contains { u in player.prestige >= u.stats.cost }
-	}
-
-	private func purchasableUnit(slot idx: Int, at pos: XY, aux: Bool) -> Unit? {
-		guard unitsMap[pos] == .none else { return nil }
-		let shop = shopUnits(at: pos, aux: aux)
-		guard shop.indices.contains(idx), player.prestige >= shop[idx].stats.cost else { return nil }
-		return shop[idx]
-	}
-
-	mutating func buy(_ idx: Int, at pos: XY, aux: Bool, into events: inout [Event]) {
-		guard let template = purchasableUnit(slot: idx, at: pos, aux: aux) else { return }
-		let unit = modifying(template) { u in
-			u.reset()
-			u.mp = 0
-			u.ap = 0
-			u.lvl += player.baseLevel
-		}
+		unit.reset()
+		unit.mp = 0
+		unit.ap = 0
+		unit.lvl += player.baseLevel
 		let id = spawn(unit, at: pos)
 		spendPrestige(unit.stats.cost)
 		statistics[playerIndex].unitsBuilt += 1

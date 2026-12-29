@@ -76,13 +76,13 @@ struct MenuControllerTests {
 		_ = menus.perform(.filter(.armor))
 		#expect(menus.current?.cursor == 0)
 		let units = game.hq.shop
-		let index = try #require(units.firstIndex { $0.type.moveType == .track })
+		let armor = units.filter { $0.type.moveType == .track }
 		let shop = try #require(menus.current)
 		let offers = shop.offers(units, for: .roster(15))
-		#expect(offers.indices.first == index)
+		#expect(offers.units == armor)
 		let purchase = menus.perform(offers.purchase)
 		#expect(purchase == .save)
-		#expect(game.hq.units[15].model == units[index].model)
+		#expect(game.hq.units[15].model == armor.first?.model)
 		#expect(menus.current?.cursor == 15)
 		_ = menus.perform(.back)
 		guard case .hq = menus.current?.screen else {
@@ -91,18 +91,34 @@ struct MenuControllerTests {
 		}
 	}
 
+	@Test func shopSecondPage() throws {
+		var menus = MenuController(finished: true)
+		menus.open(.shop(.roster(14)))
+		let units = game.hq.shop
+		_ = menus.navigate(.target(.next), count: units.count)
+		let shop = try #require(menus.current)
+		let offers = shop.offers(units, for: .roster(14))
+		guard case .headquarters(.purchase(let model, let slot)) = offers.purchase else {
+			Issue.record("Expected roster purchase")
+			return
+		}
+		#expect(shop.cursor == 16)
+		#expect(slot == 14)
+		#expect(model == units[16].model)
+	}
+
 	@Test func auxiliaryShopAndPadding() throws {
 		let xy = XY(4, 5)
 		let units = game.hq.shop
-		let index = try #require(units.firstIndex { $0.type.moveType == .air })
+		let aircraft = try #require(units.first { $0.type.moveType == .air })
 		var shop = MenuController.Entry(screen: .shop(.settlement(xy)), filter: .air, auxiliary: true)
 		let offers = shop.offers(units, for: .settlement(xy))
 		guard case .tactical(let action) = offers.purchase else {
 			Issue.record("Expected tactical purchase")
 			return
 		}
-		#expect(action == .purchase(index, xy, aux: true))
-		shop.cursor = offers.indices.count
+		#expect(action == .purchase(aircraft.model, at: xy, aux: true))
+		shop.cursor = offers.units.count
 		if case .none = shop.offers(units, for: .settlement(xy)).purchase { return }
 		Issue.record("Padding should not make a purchase")
 	}

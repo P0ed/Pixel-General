@@ -13,7 +13,7 @@ struct TacticalAITests {
 			Player(country: .nor, type: .ai, prestige: .poor),
 			Player(country: .usa, type: .ai, prestige: .poor),
 		]
-		var units = players.compactMap { Shop(country: $0.country).inf1 }
+		var units = players.compactMap { Shop(country: $0.country).template(.inf1) }
 		units.modifyEach { u in u.reset() }
 		var sim = TACState(
 			map: consume map,

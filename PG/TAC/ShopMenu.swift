@@ -19,9 +19,8 @@ extension MenuController.Entry {
 			toggle = .init(.HQ, auxiliary ? "Auxiliary" : "Core", .auxiliary, highlighted: !auxiliary)
 		}
 		let offers = offers(units, for: target)
-		let items = offers.indices.map { index in
-			let unit = units[index]
-			return MenuItem(icon: unit.image, status: "\(unit.stats.cost) / \(prestige)\n" + unit.status())
+		let items = offers.units.map { unit in
+			MenuItem(icon: unit.image, status: "\(unit.stats.cost) / \(prestige)\n" + unit.status())
 		}
 		let buy = MenuButton(.plus, "Purchase", offers.purchase)
 		if port { return Menu(items: items, rightButtons: [buy, .space, .space, .space]) }
