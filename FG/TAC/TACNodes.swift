@@ -41,7 +41,7 @@ final class TacticalNodes {
 		map.cursor.isHidden = backdrop
 		map.selection.isHidden = true
 		if backdrop {
-			setTerrain(Map<64, Terrain>(seed: 0))
+			setTerrain(BattleMap<Terrain>(seed: 0))
 		} else {
 			setTerrain(state.map)
 		}
@@ -53,9 +53,9 @@ final class TacticalNodes {
 		}
 	}
 
-	static let mapCenter = XY(32, 32)
+	static let mapCenter = XY(16, 16)
 
-	private func setTerrain(_ terrain: borrowing Map<64, Terrain>) {
+	private func setTerrain(_ terrain: borrowing BattleMap<Terrain>) {
 		for xy in terrain.indices {
 			map.setTile(from: terrain, at: xy)
 		}

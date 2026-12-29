@@ -56,7 +56,7 @@ extension TACState {
 
 	mutating func assignControl() {
 		var visited = SetXY.empty
-		var frontier = CArray<4096, XY>(tail: .zero)
+		var frontier = CArray<1024, XY>(tail: .zero)
 		settlements.forEach { xy in
 			guard map[xy] == .city else { return }
 			visited[xy] = true

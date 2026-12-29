@@ -63,10 +63,10 @@ public struct Scenario {
 		return selected.map { $0 ?? pool.removeFirst() }
 	}
 
-	static var quarterCity: XY { XY(8, 8) }
+	static var quarterCity: XY { XY(4, 4) }
 
 	static func inCorner(_ corner: XY, tile: XY) -> XY {
-		XY(corner.x == 0 ? tile.x : 63 - tile.x, corner.y == 0 ? tile.y : 63 - tile.y)
+		XY(corner.x == 0 ? tile.x : 31 - tile.x, corner.y == 0 ? tile.y : 31 - tile.y)
 	}
 }
 

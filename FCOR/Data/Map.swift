@@ -1,3 +1,5 @@
+public typealias BattleMap<Element> = Map<32, Element>
+
 public struct Map<let size: Int, Element>: ~Copyable {
 	private var tiles: InlineArray<size, InlineArray<size, Element>>
 	private var zero: Element

@@ -2,8 +2,8 @@ import Testing
 @testable import FCOR
 
 func battlefield(_ models: [(UnitModel, PlayerID, XY)] = [], players: [Player] = Scenario().players) -> TACState {
-	var map = Map<64, Terrain>(zero: .field)
-	let cities: [(XY, PlayerID)] = [(XY(1,1), .one), (XY(50,50), .two)]
+	var map = BattleMap<Terrain>(zero: .field)
+	let cities: [(XY, PlayerID)] = [(XY(1,1), .one), (XY(30,30), .two)]
 	for (xy, _) in cities { map[xy] = .city }
 	var sim = TACState(map: map, players: players, cities: cities)
 	for (model, owner, xy) in models { sim.deploy(.init(model: model, owner: owner), at: xy) }
@@ -22,6 +22,7 @@ struct SkirmishTests {
 			], cityLevel: level, seed: 137 + level)
 			let a = scenario.makeSim()
 			let b = scenario.makeSim()
+			#expect(a.map.size == 32 && a.map.count == 1024)
 			#expect(a.units.count == 64)
 			#expect(a.vision[0] == a.vision[1])
 			#expect(a.vision[0] != a.vision[3])
@@ -50,7 +51,7 @@ struct SkirmishTests {
 		var scenario = Scenario(seed: 174, symmetry: true)
 		let sim = scenario.makeSim()
 		for xy in sim.map.indices {
-			let mirror = sim.map[XY(63 - xy.x, xy.y)]
+			let mirror = sim.map[XY(31 - xy.x, xy.y)]
 			if !mirror.isRoad { #expect(mirror == sim.map[xy]) }
 		}
 		scenario.players.append(.init(id: .three, race: .elf))
@@ -61,8 +62,8 @@ struct SkirmishTests {
 	}
 
 	@Test func purchaseCaptureAndElimination() {
-		let home = XY(1,1), enemy = XY(50,50)
-		var sim = battlefield([(.spearman, .one, XY(49,50)), (.warden, .two, XY(1,2))])
+		let home = XY(1,1), enemy = XY(30,30)
+		var sim = battlefield([(.spearman, .one, XY(29,30)), (.warden, .two, XY(1,2))])
 		#expect(sim.shopUnits(at: home).isEmpty)
 		sim.place(1.uid, at: XY(18,18))
 		#expect(sim.reduce(.purchase(.warden, at: home)).isEmpty)
@@ -140,7 +141,7 @@ extension SkirmishTests {
 		]
 		let a = XY(4,4), b = XY(5,4), c = XY(8,8), d = XY(8,9)
 		let cities: [(XY,PlayerID)] = [(a,.one),(b,.two),(c,.four),(d,.four)]
-		var map = Map<64,Terrain>(zero: .field)
+		var map = BattleMap<Terrain>(zero: .field)
 		for (xy,_) in cities { map[xy] = .city }
 		var sim = TACState(map: map, players: players, cities: cities)
 		sim.deploy(.init(model: .archer, owner: .one), at: b)
@@ -157,7 +158,7 @@ extension SkirmishTests {
 	@Test func recruitmentCapAndReuse() {
 		var sim = battlefield()
 		for i in 0..<48 {
-			sim.deploy(.init(model: .spearman, owner: .one), at: XY(i,20))
+			sim.deploy(.init(model: .spearman, owner: .one), at: XY(i % 24,20 + i / 24))
 		}
 		#expect(sim.shopUnits(at: XY(1,1)).isEmpty)
 		sim.units[12].hp = 0

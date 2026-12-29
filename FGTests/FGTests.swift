@@ -124,7 +124,7 @@ struct FGTests {
 			}
 		}
 		#expect(!nodes.map.terrain.isHidden && nodes.map.cursor.isHidden)
-		#expect(camera.position == XY(32, 32).point)
+		#expect(camera.position == XY(16, 16).point)
 		scene.apply(.action(.a))
 		scene.apply(.tile(XY(2,0)))
 		scene.apply(.action(.a))
@@ -145,7 +145,7 @@ struct FGTests {
 		scene.apply(.menu)
 		scene.apply(.action(.c, modifiers: .right))
 		#expect(!nodes.map.terrain.isHidden && nodes.map.cursor.isHidden)
-		#expect(camera.position == XY(32, 32).point)
+		#expect(camera.position == XY(16, 16).point)
 		scene.apply(.action(.b))
 		scene.apply(.action(.a))
 		let restored = encode(game.tac) == snapshot
@@ -172,7 +172,7 @@ struct FGTests {
 extension FGTests {
 	@Test func attackMoveRotate() {
 		let from = XY(9,9), target = XY(10,9), to = XY(8,9)
-		var map = Map<64, Terrain>(zero: .field)
+		var map = BattleMap<Terrain>(zero: .field)
 		map[from] = .city
 		map[target] = .city
 		var sim = Game(tac: TACState(map: map, players: Scenario().players,

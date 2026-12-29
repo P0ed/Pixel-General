@@ -124,8 +124,8 @@ public extension TACState {
 
 public struct Moves: ~Copyable {
 	public var start: XY
-	public var moves: Map<64, UInt8>
-	fileprivate var previous = Map<64, XY>(zero: .zero)
+	public var moves: BattleMap<UInt8>
+	fileprivate var previous = BattleMap<XY>(zero: .zero)
 
 	public subscript(_ xy: XY) -> Bool { moves[xy] != 0 }
 

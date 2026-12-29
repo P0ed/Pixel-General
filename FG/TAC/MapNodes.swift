@@ -30,7 +30,7 @@ extension MapNodes {
 		return .tile(XY(x, y))
 	}
 
-	func setTile(from map: borrowing Map<64, Terrain>, at xy: XY) {
+	func setTile(from map: borrowing BattleMap<Terrain>, at xy: XY) {
 		let tile = map[xy]
 		let variant = xy.tileVariant
 		terrain.setTileGroup(.terrain(surface: tile.tileSurface, variant: variant), at: xy)

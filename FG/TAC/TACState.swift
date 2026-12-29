@@ -226,7 +226,7 @@ extension TACState {
 
 	func focus(ui: inout UIState) {
 		let xy = units.firstMapAlive { i, u in u.owner == player.id ? position[i] : nil }
-			?? settlements.firstMap { control[$0] == player.id ? $0 : nil } ?? XY(32,32)
+			?? settlements.firstMap { control[$0] == player.id ? $0 : nil } ?? XY(16,16)
 		ui.cursor = xy
 		ui.camera = xy
 	}

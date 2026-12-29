@@ -4,7 +4,7 @@ public extension TACState {
 		precondition(scenario.valid)
 		let players = scenario.players.filter { $0.alive }
 		let seats = players.map(\.id)
-		var map = Map<64, Terrain>(zero: .field)
+		var map = BattleMap<Terrain>(zero: .field)
 		let homes = map.generate(scenario: scenario)
 		let cities = Self.cities(
 			seats: seats, centers: homes, map: map
@@ -24,7 +24,7 @@ public extension TACState {
 	private static func cities(
 		seats: [PlayerID],
 		centers: [XY],
-		map: borrowing Map<64, Terrain>
+		map: borrowing BattleMap<Terrain>
 	) -> [(XY, PlayerID)] {
 		guard !seats.isEmpty else { return [] }
 		let footprints = map.cityFootprints

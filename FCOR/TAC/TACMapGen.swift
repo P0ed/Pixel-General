@@ -1,6 +1,6 @@
 import GameplayKit
 
-public extension Map<64, Terrain> {
+public extension Map<32, Terrain> {
 
 	init(seed: Int, players _: Int = 4, density: Int = 1, spawns: [XY] = []) {
 		self = Map(zero: .field)
@@ -25,7 +25,7 @@ public extension Map<64, Terrain> {
 		let targets = SettlementTargets(scenario.cityLevel)
 		if scenario.symmetric {
 			let edges: [Edge] = [.right, .top]
-			var quarter = Map<32, Terrain>(zero: .field)
+			var quarter = Map<16, Terrain>(zero: .field)
 			let home = quarter.generate(seed: scenario.seed, targets: targets.quarter,
 				starts: [Scenario.quarterCity], reserving: edges)[0]
 			for edge in edges { quarter.extendRoads(to: edge) }
@@ -251,7 +251,7 @@ extension Map where Element == Terrain {
 	}
 
 	private func wiggle(_ xy: XY, _ salt: UInt64) -> UInt32 {
-		var mix = D20(seed: salt &+ UInt64(bitPattern: Int64(xy.y &* 64 &+ xy.x)))
+		var mix = D20(seed: salt &+ UInt64(bitPattern: Int64(xy.y &* size &+ xy.x)))
 		return UInt32(mix.next() & 3)
 	}
 

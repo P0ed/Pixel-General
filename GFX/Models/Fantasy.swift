@@ -28,7 +28,7 @@ public enum Fantasy: String, CaseIterable, Sendable {
 		case .grunt, .mauler, .bowhunter, .wolfRider, .shaman: figure.orc(self)
 		case .spearguard, .stalker, .headhunter, .raptorRider, .hexer: figure.troll(self)
 		}
-		return figure.model
+		return figure.model.mirrored().rotated(.right)
 	}
 }
 

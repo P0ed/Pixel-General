@@ -1,7 +1,7 @@
 public struct TACState: ~Copyable {
-	public internal(set) var map: Map<64, Terrain>
-	public internal(set) var control = Map<64, PlayerID>(zero: .none)
-	public internal(set) var unitsMap = Map<64, UID>(zero: .none)
+	public internal(set) var map: BattleMap<Terrain>
+	public internal(set) var control = BattleMap<PlayerID>(zero: .none)
+	public internal(set) var unitsMap = BattleMap<UID>(zero: .none)
 	public internal(set) var settlements = SetXY.empty
 	public internal(set) var players: CArray<4, Player>
 	public internal(set) var statistics: [4 of Statistics] = .init(repeating: .init())
@@ -13,7 +13,7 @@ public struct TACState: ~Copyable {
 	public internal(set) var isFinished = false
 
 	public init(
-		map: consuming Map<64, Terrain>, players: [Player], cities: [(XY, PlayerID)],
+		map: consuming BattleMap<Terrain>, players: [Player], cities: [(XY, PlayerID)],
 		units: [Unit] = [], homes: [PlayerID: XY] = [:]
 	) {
 		self.map = map
@@ -55,7 +55,7 @@ public struct TACState: ~Copyable {
 	@discardableResult
 	mutating func deploy(_ unit: Unit, at xy: XY) -> UID {
 		let id = units.insert(unit).uid
-		units[id].facing = Facing.east.toward(XY(32, 32) - xy)
+		units[id].facing = Facing.east.toward(XY(16, 16) - xy)
 		place(id, at: xy)
 		return id
 	}

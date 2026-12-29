@@ -128,8 +128,8 @@ extension TACState {
 		if unit.canMove && !ai.objectives[here] {
 			let destinations = moves(for: id)
 			let radius = Int(unit.mov)
-			for y in max(0, here.y-radius)...min(63, here.y+radius) {
-				for x in max(0, here.x-radius)...min(63, here.x+radius) {
+			for y in max(0, here.y-radius)...min(map.size - 1, here.y+radius) {
+				for x in max(0, here.x-radius)...min(map.size - 1, here.x+radius) {
 					let xy = XY(x,y)
 					if destinations[xy] { consider(xy) }
 				}
