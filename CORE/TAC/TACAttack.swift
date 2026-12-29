@@ -150,7 +150,6 @@ extension TACState {
 	mutating func attack(src: UID, dst: UID, surprise: Bool = false, into events: inout [Event]) {
 		let sp = position[src], dp = position[dst]
 		units[src].facing = units[src].facing.toward(dp - sp)
-		units[src].facingLocked = true
 		units[src].ap = 0
 		events.append(.face(src, units[src].facing))
 		let duel = exchange(src, dst, from: sp, visibleOnly: false)

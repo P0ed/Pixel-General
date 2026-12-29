@@ -51,6 +51,15 @@ public enum Facing: UInt8, CaseIterable, BitwiseCopyable, Sendable {
 		if dot < 0 && (offset.manhattan == 1 || backstab) { return .rear }
 		return .side
 	}
+
+	public var short: String {
+		switch self {
+		case .east: "E"
+		case .north: "N"
+		case .west: "W"
+		case .south: "S"
+		}
+	}
 }
 
 public enum AttackDirection: Sendable {
@@ -135,7 +144,6 @@ public struct Unit: Equatable, Sendable, BitwiseCopyable, Alive {
 	public var ap: UInt8 = 1
 	public var exp: UInt8 = 0
 	public var facing: Facing = .east
-	public var facingLocked = false
 
 	public init(model: UnitModel, owner: PlayerID, level: UInt8 = 0) {
 		self.model = model
@@ -154,6 +162,7 @@ public struct Unit: Equatable, Sendable, BitwiseCopyable, Alive {
 	public var canAttack: Bool { alive && ap > 0 }
 	public var untouched: Bool { canMove && canAttack }
 	public var hasActions: Bool { canMove || canAttack }
+	public var facingLocked: Bool { !hasActions }
 	public subscript(_ traits: Traits) -> Bool { stats.traits.contains(traits) }
 
 	public var lvl: UInt8 {

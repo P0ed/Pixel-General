@@ -3,6 +3,7 @@ import CORE
 import GFX
 
 extension MenuNodes {
+
 	static func makeTitle() -> SKNode {
 		let root = SKNode()
 		root.zPosition = 1
@@ -15,7 +16,7 @@ extension MenuNodes {
 			label.position.y = y
 			root.addChild(label)
 		}
-		caption("PIXEL EMBLEM", y: 115, scale: 3)
+		caption("PIXEL EMBLEM", y: 96, scale: 3)
 		let board = SKNode()
 		board.setScale(itemSize.width / CGSize.tile.width)
 		board.position.y = -6
@@ -47,8 +48,8 @@ extension MenuNodes {
 				}
 			}
 		}
-		caption("A  New skirmish     S  Load game", y: -94)
-		caption("D  Settings         F  Help     ", y: -116)
+		caption("A  New skirmish     S  Load game", y: -86)
+		caption("D  Settings         F  Help     ", y: -100)
 		return root
 	}
 }

@@ -64,7 +64,6 @@ public extension TACState {
 			units[id].exp.decrement(by: loss)
 			units[id].mp = 0
 			units[id].ap = 0
-			units[id].facingLocked = true
 			spendPrestige(heal.cost)
 			events.append(.update(id))
 		case .purchase(let model, let xy):
@@ -72,7 +71,6 @@ public extension TACState {
 				player.prestige >= unit.stats.cost else { return [] }
 			unit.mp = 0
 			unit.ap = 0
-			unit.facingLocked = true
 			spendPrestige(unit.stats.cost)
 			statistics[playerIndex].unitsBuilt += 1
 			events.append(.spawn(deploy(unit, at: xy)))

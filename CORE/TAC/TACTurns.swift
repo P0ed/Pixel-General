@@ -50,7 +50,6 @@ extension TACState {
 		for i in units.indices where units[i].alive && units[i].owner == player.id {
 			units[i].mp = 1
 			units[i].ap = 1
-			units[i].facingLocked = false
 		}
 	}
 

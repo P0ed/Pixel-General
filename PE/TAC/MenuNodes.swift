@@ -13,7 +13,7 @@ struct MenuNodes {
 
 extension MenuNodes {
 
-	static let itemSize = CGSize(width: 96.0, height: 72.0)
+	static let itemSize = CGSize(width: 64.0, height: 64.0)
 
 	static func make() -> MenuNodes {
 		let image = UIImage.menu

@@ -95,7 +95,6 @@ public extension TACState {
 			}
 			let step = pos - path[path.count - 2]
 			units[uid].facing = units[uid].facing.toward(step)
-			units[uid].facingLocked = false
 			place(uid, at: pos)
 			events.append(.move(uid, path))
 			events.append(.face(uid, units[uid].facing))

@@ -92,7 +92,7 @@ private extension MenuNodes {
 	static let showMenuActionKey = "menu.show"
 	static let hideMenuActionKey = "menu.hide"
 
-	static let itemSize = CGSize(width: 64.0, height: 64.0)
+	static let itemSize = CGSize(width: 96.0, height: 72.0)
 	static let gridSize = CGSize(width: itemSize.width * 4, height: itemSize.height * 4)
 	static let buttonSize = CGSize(width: 28.0, height: 30.0)
 	static let buttonIconSize = CGSize(width: 24.0, height: 24.0)

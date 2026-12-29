@@ -5,7 +5,7 @@ import Foundation
 extension Unit {
 	var summary: String {
 		let s = stats
-		return "\(owner.label) \(model.figure.rawValue)  HP \(hp)  Lv \(lvl)  \(facing)\(facingLocked ? " locked" : "")\n"
+		return "\(owner.label) \(model.figure.rawValue)  HP \(hp)  LVL \(lvl)  \(facing.short)\n"
 			+ "\(s.weapon) / \(s.armor)   ATK \(Int(s.atk)+Int(lvl))  DEF \(Int(s.def)+Int(lvl))  INI \(s.ini)  MOV \(s.mov)  RNG \(s.rng)"
 	}
 }
