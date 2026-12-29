@@ -28,7 +28,7 @@ public enum Fantasy: String, CaseIterable, Sendable {
 		case .grunt, .mauler, .bowhunter, .wolfRider, .shaman: figure.orc(self)
 		case .spearguard, .stalker, .headhunter, .raptorRider, .hexer: figure.troll(self)
 		}
-		return figure.model.mirrored().rotated(.right)
+		return figure.model
 	}
 }
 
@@ -47,8 +47,8 @@ private extension Sculpture {
 		}
 		for s: Float in [-1, 1] {
 			let stride: Float = unit == .bladedancer ? 5 : 2.8
-			let foot = mounted ? V3(2,s * 7,3) : V3(-s * stride,s * 3.8,0)
-			let knee = mounted ? V3(4,s * 6.8,9) : V3(1.4 - s * 1.8,s * 3.8,8.2)
+			let foot = mounted ? V3(2,s * 7,3) : V3(s * stride,s * 3.8,0)
+			let knee = mounted ? V3(4,s * 6.8,9) : V3(1.4 + s * 1.8,s * 3.8,8.2)
 			leg(V3(0,s * 2.8,14), knee, foot, thigh: .ink, shin: mail ? plate : .boot, radius: 2.27)
 		}
 		if caster {
@@ -77,34 +77,34 @@ private extension Sculpture {
 			}
 		}
 		face(unit, elf: elf, mail: mail)
-		let left = V3(0,6.5,21), right = V3(0,-6.5,21)
+		let left = V3(0,-6.5,21), right = V3(0,6.5,21)
 		let cuff: Material = mail ? plate : .leather
 		switch unit {
 		case .archer, .longbowman:
-			let grip = V3(15,-3,19.5), draw = V3(6,-3,19.5)
-			arm(right, V3(7,-7,19), grip, sleeve: fabric, cuff: cuff)
-			arm(left, V3(7,4,18), draw, sleeve: fabric, cuff: cuff)
+			let grip = V3(15,3,19.5), draw = V3(6,3,19.5)
+			arm(right, V3(7,7,19), grip, sleeve: fabric, cuff: cuff)
+			arm(left, V3(7,-4,18), draw, sleeve: fabric, cuff: cuff)
 			bow(grip, draw, span: elf ? 15.3 : 12, limb: elf ? .jade : .wood, tips: elf ? .gold : .ivory)
 		case .pyromancer, .windcaller:
-			let grip = V3(13,-5,17)
-			arm(right, V3(6,-8,16), grip, sleeve: .team, cuff: fabric)
-			arm(left, V3(4,9,17), V3(10,9,21), sleeve: .team, cuff: fabric, glove: .linen)
+			let grip = V3(13,5,17)
+			arm(right, V3(6,8,16), grip, sleeve: .team, cuff: fabric)
+			arm(left, V3(4,-9,17), V3(10,-9,21), sleeve: .team, cuff: fabric, glove: .linen)
 			staff(grip, element: elf ? .wind : .fire)
 		case .bladedancer:
-			let low = V3(5,9,14), high = V3(6,-8,20)
-			arm(left, V3(1,10,17), low, sleeve: .pine, cuff: .jade)
-			arm(right, V3(3,-9,17), high, sleeve: .pine, cuff: .jade)
-			sword(low, V3(20,9,9), edge: .sky, width: 1.82)
-			sword(high, V3(17,-8,31), edge: .sky, width: 1.82)
+			let low = V3(5,-9,14), high = V3(6,8,20)
+			arm(left, V3(1,-10,17), low, sleeve: .pine, cuff: .jade)
+			arm(right, V3(3,9,17), high, sleeve: .pine, cuff: .jade)
+			sword(low, V3(20,-9,9), edge: .sky, width: 1.82)
+			sword(high, V3(17,8,31), edge: .sky, width: 1.82)
 		case .knight, .stagRider:
-			arm(left, V3(3,8,16), V3(8,4,17), sleeve: fabric, cuff: cuff)
-			let grip = V3(6,-8,18)
-			arm(right, V3(2,-9,16), grip, sleeve: fabric, cuff: cuff)
+			arm(left, V3(3,-8,16), V3(8,-4,17), sleeve: fabric, cuff: cuff)
+			let grip = V3(6,8,18)
+			arm(right, V3(2,9,16), grip, sleeve: fabric, cuff: cuff)
 			if elf {
 				spear(grip, V3(1,0,0.2), reach: 17, blade: .jade, fins: true)
 			} else {
-				let head = V3(11,-8,26)
-				rod(.bark, V3(3.5,-8,14), head, 1.14)
+				let head = V3(11,8,26)
+				rod(.bark, V3(3.5,8,14), head, 1.14)
 				oval(.iron, head, V3(4,4,4.2))
 				for dir in [V3(1,0,0), V3(-1,0,0), V3(0,1,0), V3(0,-1,0), V3(0,0,1)] {
 					rod(.silver, head + dir * 2, head + dir * 6.1, 1.8, 0)
@@ -112,14 +112,14 @@ private extension Sculpture {
 				rod(.gold, head - V3(0,0,0.8), head + V3(0,0,0.8), 4.35)
 			}
 		default:
-			let hand = V3(8,-6,17)
-			arm(right, V3(2,-8,15.7), hand, sleeve: fabric, cuff: cuff)
-			arm(left, V3(2,8,16), V3(6,7,17), sleeve: fabric, cuff: cuff)
+			let hand = V3(8,6,17)
+			arm(right, V3(2,8,15.7), hand, sleeve: fabric, cuff: cuff)
+			arm(left, V3(2,-8,16), V3(6,-7,17), sleeve: fabric, cuff: cuff)
 			if !elf {
-				shield(V3(8,7.3,17), radius: unit == .swordsman ? 8.6 : 6.5, rim: .silver, boss: .gold)
+				shield(V3(8,-7.3,17), radius: unit == .swordsman ? 8.6 : 6.5, rim: .silver, boss: .gold)
 			}
 			if unit == .swordsman {
-				sword(hand, V3(19,-6,32), edge: .silver, width: 2.5)
+				sword(hand, V3(19,6,32), edge: .silver, width: 2.5)
 			} else {
 				spear(hand, elf ? V3(0.58,0,1) : V3(1,0,0.55), reach: 17.4, blade: elf ? .jade : .silver, fins: elf)
 			}
@@ -175,7 +175,7 @@ private extension Sculpture {
 			oval(elf ? .pine : .leather, V3(-1.9,0,27.5), V3(4.5,5.6,5.55))
 			layer(elf ? .pine : .team, V3(0,0,28.6), V3(-3,0,33.3), 5.8, 3.55)
 			rod(.team, V3(-3,0,31), V3(-10,0,29.5), 3, 0)
-			rod(elf ? .ivory : .moss, V3(0,4,30), V3(-6,5,36), 1.5, 0, flat: 0.45)
+			rod(elf ? .ivory : .moss, V3(0,-4,30), V3(-6,-5,36), 1.5, 0, flat: 0.45)
 			layer(elf ? .team : .pine, V3(2,0,23), V3(2.2,0,26.1), 4.25, 4.15)
 		} else {
 			layer(.team, V3(0,0,28.65), V3(0,0,30.3), 5.2, 5.1)

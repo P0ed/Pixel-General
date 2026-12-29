@@ -25,7 +25,7 @@ extension Sculpture {
 		rod(mane, V3(-17.4,0,stag ? 17 : 12), V3(-22,0,stag ? 15 : 4), 2.58, 0)
 		for s: Float in [-1,1] {
 			for x: Float in [-9,9] {
-				let hoof = V3(x + s * 3,4 * s,0)
+				let hoof = V3(x - s * 3,4 * s,0)
 				let knee = V3(x - (x < 0 ? 2 : 0),4 * s,7.3)
 				rod(coat, V3(x,3.55 * s,15), knee, 2.8, 1.67)
 				rod(coat, knee, hoof + V3(0,0,1.45), 1.65, 1.24)
@@ -75,7 +75,7 @@ extension Sculpture {
 			}
 			for x: Float in [-8,8] {
 				let knee = V3(x - 1,s * 4,7)
-				let paw = V3(x + s * 3,s * 4,1.58)
+				let paw = V3(x - s * 3,s * 4,1.58)
 				rod(fur, V3(x,s * 3,13), knee, 3.3, 1.68)
 				rod(fur, knee, paw, 1.75, 1.49)
 				oval(.linen, paw, V3(2.78,2.1,1.58))
@@ -118,8 +118,8 @@ extension Sculpture {
 			rod(scales, V3(5,s * 3,16), V3(7,s * 5,12), 1.6, 1.2)
 			rod(scales, V3(7,s * 5,12), claw, 1.2, 0.89)
 			rod(.ivory, claw, claw + V3(1,0,-1.84), 0.86, 0)
-			let knee = V3(2 + s * 3,s * 4.4,9.3), ankle = V3(-2 + s * 4,s * 4.5,4)
-			let foot = V3(1 + s * 4,s * 4.5,1.3)
+			let knee = V3(2 - s * 3,s * 4.4,9.3), ankle = V3(-2 - s * 4,s * 4.5,4)
+			let foot = V3(1 - s * 4,s * 4.5,1.3)
 			rod(scales, V3(-3,s * 3,14), knee, 3.34, 2.66)
 			rod(crest, knee, ankle, 2.48, 1.7)
 			rod(scales, ankle, foot, 1.77, 1.45)

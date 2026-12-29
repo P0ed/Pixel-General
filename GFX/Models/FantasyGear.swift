@@ -27,7 +27,7 @@ extension Sculpture {
 		layer(.boot, center - V3(0,0,1.3), center + V3(0,0,1.3), r, r, width: width)
 		block(.gold, p, V3(1.2,3.8,2.4))
 		block(.ink, p + V3(0.6,0,0), V3(0.55,2,1.2))
-		oval(.leather, center + V3(0,r * width,0), V3(2,1.2,2))
+		oval(.leather, center + V3(0,-r * width,0), V3(2,1.2,2))
 	}
 
 	mutating func mantle(_ center: V3, radius r: Float, trim: Material, cap: Material) {
@@ -39,7 +39,7 @@ extension Sculpture {
 
 	mutating func cape(_ lining: Material, hem: Material, bottom: Float, spread: Float = 8) {
 		let top = V3(-3.4,0,22.5)
-		for s: Float in [-1, 0, 1] {
+		for s: Float in [1, 0, -1] {
 			let end = V3(-10 + 2.4 * abs(s),s * spread * 0.69,bottom + 2.6 * abs(s))
 			let neck = top + V3(0,s * 3.4,0)
 			let edge = end + (neck - end) * 0.09
@@ -55,7 +55,7 @@ extension Sculpture {
 	}
 
 	mutating func shield(_ center: V3, radius r: Float, rim: Material, boss: Material) {
-		let axis = V3(1,0.22,0.05)
+		let axis = V3(1,-0.22,0.05)
 		rod(.boot, center - axis * 2, center, r)
 		rod(rim, center, center + axis * 1.2, r, r - 0.4)
 		rod(.team, center + axis, center + axis * 1.8, r - 1.3, r - 1.6)
@@ -63,7 +63,7 @@ extension Sculpture {
 		for i: Float in [-1, 1] {
 			rod(rim, hub, hub + V3(0,0,i * (r - 1)), 1.35, 0)
 			for j: Float in [-1, 1] {
-				oval(.ivory, hub + V3(-i * 0.7,i * r * 0.51,j * r * 0.49), V3(0.55,0.65,0.65))
+				oval(.ivory, hub + V3(i * 0.7,i * r * 0.51,j * r * 0.49), V3(0.55,0.65,0.65))
 			}
 		}
 		oval(.iron, hub, V3(1.3,2.65,2.65))
@@ -112,13 +112,13 @@ extension Sculpture {
 		let arrow = grip + V3(7,0,0)
 		rod(.linen, draw, arrow, 0.55)
 		rod(.silver, arrow - V3(1,0,0), arrow + V3(2,0,0), 1.6, 0)
-		let base = V3(-4,1,13), mouth = V3(-7,6,25)
+		let base = V3(-4,-1,13), mouth = V3(-7,-6,25)
 		rod(.leather, base, mouth, 2.45, 3.1)
 		rod(.gold, mouth - V3(0,0,1.4), mouth, 3.3)
 		for i: Float in [-1, 0, 1] {
-			let feather = mouth + V3(-2 + 1.8 * i,2 + i * 0.85,4 - i)
+			let feather = mouth + V3(-2 + 1.8 * i,-2 - i * 0.85,4 - i)
 			rod(.wood, mouth + V3(i,0,-1), feather, 0.56)
-			rod(.ivory, feather - V3(-0.5,0.6,1), feather + V3(-0.65,0.6,2), 1, 0.6)
+			rod(.ivory, feather - V3(-0.5,-0.6,1), feather + V3(-0.65,-0.6,2), 1, 0.6)
 		}
 	}
 }
@@ -127,8 +127,8 @@ extension Sculpture {
 	enum Element { case fire, wind, lightning, water }
 
 	mutating func staff(_ grip: V3, element: Element) {
-		let base = V3(grip.x - 3.3,grip.y - 2.7,0.5)
-		let crown = grip + V3(1.65,1.35,8.5)
+		let base = V3(grip.x - 3.3,grip.y + 2.7,0.5)
+		let crown = grip + V3(1.65,-1.35,8.5)
 		let orb = crown + V3(0,0,4.6)
 		rod(.bark, base, crown, 0.9, 1.18)
 		let shaft = crown - base
@@ -144,7 +144,7 @@ extension Sculpture {
 				let flame = orb + V3(1.95 * i,0,-0.75)
 				rod(.glow(0xFD4B15), flame - V3(0,0,1.5), flame + V3(1.7 * i - 1,0,5 - 2 * abs(i)), 2, 0)
 			}
-			rod(.glow(0xFFF793), orb + V3(1,1,-2), orb + V3(1,1,3), 1.5, 0)
+			rod(.glow(0xFFF793), orb + V3(1,-1,-2), orb + V3(1,-1,3), 1.5, 0)
 		case .wind:
 			magic = .sky
 			for s: Float in [-1,1] {
@@ -169,8 +169,8 @@ extension Sculpture {
 			}
 		}
 		oval(magic, orb, V3(2.5,2.5,2.65))
-		oval(.glow(0xFFFFED), orb + V3(0,1.9,1.5), V3(0.82,0.84,0.86))
-		let palm = V3(10,9,25.5)
+		oval(.glow(0xFFFFED), orb + V3(0,-1.9,1.5), V3(0.82,0.84,0.86))
+		let palm = V3(10,-9,25.5)
 		oval(magic, palm, V3(2,2,2))
 		for s: Float in [-1,1] {
 			oval(magic, palm + V3(s * 2.5,0,2.8 + s), V3(0.66,0.72,0.87))

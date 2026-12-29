@@ -15,8 +15,8 @@ extension Sculpture {
 			offset = V3(-3,0,4)
 		}
 		for s: Float in [-1,1] {
-			let foot = mounted ? V3(2,s * 7,3) : V3(-s * 2.8,s * 5,0)
-			let knee = mounted ? V3(4,s * 7,9) : V3(1 - s * 1.8,s * 5.2,7)
+			let foot = mounted ? V3(2,s * 7,3) : V3(s * 2.8,s * 5,0)
+			let knee = mounted ? V3(4,s * 7,9) : V3(1 + s * 1.8,s * 5.2,7)
 			leg(V3(-1,s * 3,13), knee, foot, thigh: .orc, shin: armored ? .iron : .boot, radius: 2.78)
 		}
 		if !mounted {
@@ -54,23 +54,23 @@ extension Sculpture {
 		oval(.team, V3(-6.3,0,20), V3(2,3.8,3.6))
 		oval(.gold, V3(-8.1,0,20), V3(0.74,1.52,1.52))
 		orcHead(unit)
-		let right = V3(0,-8,21), left = V3(0,8,21)
+		let right = V3(0,8,21), left = V3(0,-8,21)
 		switch unit {
 		case .bowhunter:
-			let grip = V3(16,-4,18.5), draw = V3(6,-4,18.5)
-			arm(right, V3(8,-9,18), grip, sleeve: .orc, cuff: .leather, glove: .jaw, radius: 2.62)
-			arm(left, V3(9,5,16), draw, sleeve: .orc, cuff: .leather, glove: .jaw, radius: 2.62)
+			let grip = V3(16,4,18.5), draw = V3(6,4,18.5)
+			arm(right, V3(8,9,18), grip, sleeve: .orc, cuff: .leather, glove: .jaw, radius: 2.62)
+			arm(left, V3(9,-5,16), draw, sleeve: .orc, cuff: .leather, glove: .jaw, radius: 2.62)
 			bow(grip, draw, span: 12.5, limb: .bark, tips: .ivory)
 		case .shaman:
-			let grip = V3(13.5,-6,17)
-			arm(right, V3(6,-11,15), grip, sleeve: .orc, cuff: .team, glove: .jaw, radius: 2.65)
-			arm(left, V3(5,11,16), V3(10,9,21), sleeve: .orc, cuff: .linen, glove: .jaw, radius: 2.65)
+			let grip = V3(13.5,6,17)
+			arm(right, V3(6,11,15), grip, sleeve: .orc, cuff: .team, glove: .jaw, radius: 2.65)
+			arm(left, V3(5,-11,16), V3(10,-9,21), sleeve: .orc, cuff: .linen, glove: .jaw, radius: 2.65)
 			staff(grip, element: .lightning)
 		case .mauler:
-			let grip = V3(10,-4,16), head = V3(14,-5,25)
+			let grip = V3(10,4,16), head = V3(14,5,25)
 			let shaft = head - grip
-			arm(right, V3(5,-10,15), grip, sleeve: .orc, cuff: .iron, glove: .jaw, radius: 3)
-			arm(left, V3(8,7,14), grip - shaft * 0.48, sleeve: .orc, cuff: .team, glove: .jaw, radius: 3)
+			arm(right, V3(5,10,15), grip, sleeve: .orc, cuff: .iron, glove: .jaw, radius: 3)
+			arm(left, V3(8,-7,14), grip - shaft * 0.48, sleeve: .orc, cuff: .team, glove: .jaw, radius: 3)
 			rod(.wood, grip - shaft, head, 1.43)
 			rod(.iron, head - V3(0,5,0), head + V3(0,5,0), 4.8)
 			for s: Float in [-1,1] {
@@ -80,10 +80,10 @@ extension Sculpture {
 			}
 			oval(.ember, head + V3(0,0,4.7), V3(1.48,1.48,0.73))
 		default:
-			let grip = V3(8,-8,14)
-			arm(right, V3(3,-11,16), grip, sleeve: .orc, cuff: .team, glove: .jaw, radius: 2.85)
-			arm(left, V3(3,10,16), mounted ? V3(9,6,16) : V3(7,10,11), sleeve: .orc, cuff: .team, glove: .jaw, radius: 2.85)
-			let head = V3(13,-7,mounted ? 22 : 24)
+			let grip = V3(8,8,14)
+			arm(right, V3(3,11,16), grip, sleeve: .orc, cuff: .team, glove: .jaw, radius: 2.85)
+			arm(left, V3(3,-10,16), mounted ? V3(9,-6,16) : V3(7,-10,11), sleeve: .orc, cuff: .team, glove: .jaw, radius: 2.85)
+			let head = V3(13,7,mounted ? 22 : 24)
 			rod(.wood, grip - (head - grip) * 0.75, head + V3(0.6,0,1), 1.14)
 			rod(.bronze, head - V3(1.5,0,2), head + V3(1,0,1.6), 1.94)
 			rod(.iron, head - V3(4,0,-2), head + V3(4.5,0,-2), 1.6, 5.8, flat: 0.26)
@@ -151,8 +151,8 @@ extension Sculpture {
 				knee = V3(4.5,s * 6,10.45)
 			} else {
 				let stride: Float = crouching || unit == .headhunter ? 6.4 : 3.4
-				foot = V3(s * stride,s * 4.2,0)
-				knee = V3(s * stride * 0.8 + 1.8,s * 4.7,crouching ? 6 : 8.5)
+				foot = V3(-s * stride,s * 4.2,0)
+				knee = V3(1.8 - s * stride * 0.8,s * 4.7,crouching ? 6 : 8.5)
 			}
 			leg(V3(-1,3 * s,crouching ? 10 : 15), knee, foot, thigh: .troll, shin: .troll, radius: 2.03)
 		}
@@ -181,23 +181,23 @@ extension Sculpture {
 		}
 		if mystic || unit == .headhunter { skull(V3(5.7,0,20)) }
 		layer(.team, V3(1,0,23.6), V3(2,0,26), 5.65, 5.55)
-		let right = V3(1,-6,23), left = V3(1,6,23)
+		let right = V3(1,6,23), left = V3(1,-6,23)
 		switch unit {
 		case .stalker:
 			for s: Float in [-1,1] {
-				let hand = V3(10,s * 8,16 + s * 2)
+				let hand = V3(10,s * 8,16 - s * 2)
 				arm(V3(1,s * 6,23), V3(5,s * 9,17), hand, sleeve: .troll, cuff: .boot, glove: .troll)
 				let hook = hand + V3(8,0,0.5)
 				rod(.boot, hand - V3(2,0,0), hook, 0.83)
 				rod(.gold, hand + V3(2,0,-2.36), hand + V3(2,0,2.36), 0.78)
 				rod(.silver, hand + V3(2.5,0,0), hook, 1.23, 1.84, flat: 0.61)
 				rod(.jade, hook, hook + V3(1,0,6.5), 1.9, 0, flat: 0.57)
-				rod(.team, V3(0,s * 2,24.5), V3(-12,s * 5,22 + 3 * s), 2.6, 0, flat: 0.58)
+				rod(.team, V3(0,s * 2,24.5), V3(-12,s * 5,22 - 3 * s), 2.6, 0, flat: 0.58)
 			}
 		case .headhunter:
-			let grip = V3(-6,-8,27)
-			arm(right, V3(-4,-9,21), grip, sleeve: .troll, cuff: .leather, glove: .troll)
-			arm(left, V3(7,7,21), V3(14,8,21), sleeve: .troll, cuff: .linen, glove: .troll)
+			let grip = V3(-6,8,27)
+			arm(right, V3(-4,9,21), grip, sleeve: .troll, cuff: .leather, glove: .troll)
+			arm(left, V3(7,-7,21), V3(14,-8,21), sleeve: .troll, cuff: .linen, glove: .troll)
 			spear(grip, V3(1,0,0.14), reach: 23, blade: .silver)
 			for s: Float in [-1,1] {
 				let end = V3(-10,s * 5,30)
@@ -205,15 +205,15 @@ extension Sculpture {
 				rod(.ivory, end, end + V3(-2,s,5), 1.75, 0)
 			}
 		case .hexer:
-			let grip = V3(13,-6,17)
-			arm(right, V3(6,-9,17), grip, sleeve: .troll, cuff: .gold, glove: .troll)
-			arm(left, V3(6,10,18), V3(10,9,21), sleeve: .troll, cuff: .gold, glove: .troll)
+			let grip = V3(13,6,17)
+			arm(right, V3(6,9,17), grip, sleeve: .troll, cuff: .gold, glove: .troll)
+			arm(left, V3(6,-10,18), V3(10,-9,21), sleeve: .troll, cuff: .gold, glove: .troll)
 			staff(grip, element: .water)
 		default:
-			let grip = V3(9,-6,18)
-			arm(right, V3(4,-9,17), grip, sleeve: .troll, cuff: .leather, glove: .troll)
-			arm(left, V3(4,8,18), V3(8,6,17), sleeve: .troll, cuff: .leather, glove: .troll)
-			if !mounted { shield(V3(10,7,17), radius: 6.94, rim: .wood, boss: .ivory) }
+			let grip = V3(9,6,18)
+			arm(right, V3(4,9,17), grip, sleeve: .troll, cuff: .leather, glove: .troll)
+			arm(left, V3(4,-8,18), V3(8,-6,17), sleeve: .troll, cuff: .leather, glove: .troll)
+			if !mounted { shield(V3(10,-7,17), radius: 6.94, rim: .wood, boss: .ivory) }
 			spear(grip, mounted ? V3(0.82,0,0.58) : V3(0.53,0,0.85), reach: 17, blade: .ivory, fins: true)
 		}
 		trollHead(unit)
