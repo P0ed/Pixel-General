@@ -8,24 +8,12 @@ final class TacticalNodes {
 	let map: MapNodes
 	let sprites = SKNode()
 	var units: [192 of SKNode?] = .init(repeating: nil)
-	var lit = SetXY.empty
-	var overlayKey: OverlayKey?
-
-	enum OverlayKey: Equatable {
-		case terrain
-		case team(UInt32)
-		case owner(UInt32)
-		case facing(XY, Facing, Bool)
-	}
+	private var lit = SetXY.empty
+	private var viewport = CGRect.null
 
 	init(scene: TACScene, tac: borrowing TACState) {
 		self.scene = scene
-		map = MapNodes.make(
-			root: scene,
-			size: tac.map.size,
-			decorations: .decorations,
-			overlay: .overlay
-		)
+		map = MapNodes(root: scene, size: tac.map.size)
 		scene.addChild(sprites)
 		scene.addChild(camera)
 		scene.camera = camera
@@ -37,7 +25,7 @@ final class TacticalNodes {
 		let backdrop = state.players.count < 2
 		camera.position = backdrop ? Self.mapCenter.point : .zero
 		camera.setScale(1)
-		overlayKey = nil
+		lit = state.visibleToHuman
 		map.cursor.isHidden = backdrop
 		map.selection.isHidden = true
 		if backdrop {
@@ -57,13 +45,29 @@ final class TacticalNodes {
 
 	private func setTerrain(_ terrain: borrowing BattleMap<Terrain>) {
 		for xy in terrain.indices {
-			map.setTile(from: terrain, at: xy)
+			map.setTile(terrain[xy], at: xy, lit: lit[xy])
 		}
 	}
 
 	func update(_ state: borrowing TACState, _ ui: borrowing UIState) {
 		updateView(state, ui)
-		updateOverlayIfNeeded(state: state, ui: ui)
+		state.units.forEachAlive { i, _ in units[i]?.isHidden = !state.showsUnit(i.uid) }
+		let lit = ui.selectable ?? state.visibleToHuman
+		guard lit != self.lit else { return }
+		for xy in state.map.indices where lit[xy] != self.lit[xy] {
+			map.setTile(state.map[xy], at: xy, lit: lit[xy])
+		}
+		self.lit = lit
+	}
+
+	func updateViewport(size: CGSize) {
+		let width = (size.width - 1) * camera.xScale
+		let height = (size.height - 1) * camera.yScale
+		let rect = CGRect(x: camera.position.x - width / 2, y: camera.position.y - height / 2, width: width, height: height)
+		guard rect != viewport else { return }
+		viewport = rect
+		// SpriteKit can cache an empty row if it first renders exactly on the viewport boundary.
+		for row in map.rows { row.isHidden = rect.intersection(row.frame).isEmpty }
 	}
 
 	private func updateView(_ state: borrowing TACState, _ ui: borrowing UIState) {
@@ -81,45 +85,9 @@ final class TacticalNodes {
 		guard state.players.count >= 2 else { return }
 		map.update(
 			cursor: ui.cursor,
-			selected: ui.selectedUnit == .none ? nil : state.position[ui.selectedUnit]
+			selected: ui.selectedUnit == .none ? nil : state.position[ui.selectedUnit],
+			in: state.map
 		)
-	}
-
-	private func updateOverlayIfNeeded(state: borrowing TACState, ui: borrowing UIState) {
-		let key: OverlayKey
-		switch ui.mapMode {
-		case .terrain: key = .terrain
-		case .team: key = .team(state.turn)
-		case .owner: key = .owner(state.turn)
-		case .facing:
-			let target = state.uidAt(ui.cursor)
-			let id = state.showsUnit(target) ? target : ui.selectedUnit
-			if state.showsUnit(id) {
-				let stab = ui.selectedUnit != .none && id != ui.selectedUnit && state.units[ui.selectedUnit][.backstab]
-				key = .facing(state.position[id], state.units[id].facing, stab)
-			} else { key = .terrain }
-		}
-		state.units.forEachAlive { i, _ in units[i]?.isHidden = !state.showsUnit(i.uid) }
-		let lit = ui.selectable ?? state.visibleToHuman
-		let changed = overlayKey != key
-		guard changed || self.lit != lit else { return }
-		for xy in state.map.indices where changed || self.lit[xy] != lit[xy] {
-			let overlay: TileOverlay = switch key {
-			case .team: state.team(state.control[xy]).map(TileOverlay.team) ?? .none
-			case .owner: .owner(state.control[xy])
-			case .facing(let center, let facing, let stab) where xy != center && xy.stepDistance(to: center) <= 3:
-				switch facing.direction(from: xy - center, backstab: stab) {
-				case .front: .front
-				case .side: .side
-				case .rear: .rear
-				case .ranged: .none
-				}
-			default: lit[xy] ? .none : .fog
-			}
-			map.setOverlay(overlay, at: xy)
-		}
-		self.lit = lit
-		overlayKey = key
 	}
 
 	func addUnit(_ uid: UID, _ state: borrowing TACState) {

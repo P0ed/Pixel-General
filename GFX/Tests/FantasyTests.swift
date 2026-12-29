@@ -55,17 +55,91 @@ struct FantasyTests {
 		}
 	}
 
-	@Test func terrain() {
-		let renderer = Renderer.fantasy
+	@Test(arguments: 0...2)
+	func elevation(_ level: Int) {
+		let canvas = Canvas.fantasy
+		let slab = Tiles.base(elevation: level)
+		let top = Volume.center + V3(0,0,slab.bounds.to.z)
+		#expect(canvas.project(top) == (64, Float(96 - 8 * level)))
+		let renderer = Renderer.tile.on(canvas)
+		let fill = renderer.fill(slab)
+		let grid = renderer.edges(slab)
+		#expect(fill.occupied?.y == (64 - 8 * level)...127)
+		#expect(grid.occupied?.y == fill.occupied?.y)
+		#expect(zip(grid.alpha, fill.alpha).allSatisfy { $0 <= $1 })
+	}
+
+	@Test func roadsStayInsideFootprint() {
 		let footprint = Tiles.surface(on: .fantasy)
-		let towns = Tiles.Variant.allCases.map { FantasyTerrain.city(variant: $0) }
-		let bridges = Axis.allCases.map { FantasyTerrain.bridge(along: $0) }
-		let road = FantasyTerrain.road(Direction.allCases)
-		var images = Set<[UInt8]>()
-		for (index, model) in (towns + bridges + [road]).enumerated() {
-			let raster = renderer.rendered(model)
-			#expect(zip(raster.bitmap.alpha, footprint.alpha).allSatisfy { $0 == 0 || $1 > 0 }, "terrain \(index)")
-			#expect(images.insert(raster.rgba(model, team: 0)).inserted)
+		for mask in 1...15 {
+			let directions = Direction.allCases.filter { mask & (1 << $0.rawValue) != 0 }
+			let road = Renderer.fantasy.render(FantasyTerrain.road(directions))
+			#expect(zip(road.alpha, footprint.alpha).allSatisfy { $0 <= $1 })
 		}
+	}
+
+	@Test func cities() throws {
+		let road = FantasyTerrain.road(Direction.allCases)
+		let pavement = Renderer.fantasy.render(road)
+		var images = Set<[UInt8]>()
+		for variant in Tiles.Variant.allCases {
+			let model = FantasyTerrain.city(variant: variant)
+			let raster = Renderer.fantasy.rendered(model)
+			try checkArtwork(raster.bitmap)
+			#expect(images.insert(raster.rgba(model, team: 0)).inserted)
+			let bounds = try #require(raster.bitmap.occupied)
+			#expect(bounds.y.lowerBound < Canvas.fantasy.baseTop)
+			#expect(zip(pavement.alpha, raster.bitmap.alpha).allSatisfy { $0 <= $1 })
+			for y in 94...97 {
+				for x in 61...66 {
+					let id = raster.ids[raster.bitmap.index(x: x, y: y)]
+					#expect(road.solids.indices.contains(Int(id)), "Visible crossroads in \(variant)")
+				}
+			}
+		}
+	}
+
+	@Test(arguments: Axis.allCases)
+	func bridges(_ axis: Axis) throws {
+		let model = FantasyTerrain.bridge(along: axis)
+		let raster = Renderer.fantasy.rendered(model)
+		try checkArtwork(raster.bitmap)
+		let deck = Tiles.step
+		let center = Volume.center
+		func point(_ along: Float, _ across: Float, _ z: Float) -> V3 {
+			center + (axis == .x ? V3(along, across, z) : V3(across, along, z))
+		}
+		let piles = model.solids.indices.filter { model.solids[$0].from.z == 0 && model.solids[$0].to.z > deck }
+		#expect(piles.count >= 4 && piles.contains { raster.ids.contains(Int32($0)) })
+		for offset: Float in [-8,0,8] {
+			for side: Float in [-5,0,5] {
+				let floor = point(offset, side, deck)
+				#expect(model.solids.contains { $0.contains(floor) })
+				#expect(!model.solids.contains { $0.contains(floor + V3(0,0,0.1)) })
+			}
+		}
+		let road = FantasyTerrain.road(Direction.allCases)
+		let end = Volume.footprint / 2 - 0.5
+		for sign: Float in [-1,1] {
+			for side: Float in [-2,0,2] {
+				let edge = point(sign * end, side, 0)
+				#expect(road.solids.contains { $0.contains(edge) })
+				for i in 0...47 {
+					let distance = Float(i) / 2
+					let z = deck * min(1, (end - distance) / (end - 12))
+					let surface = point(sign * distance, side, z)
+					#expect(model.solids.contains { $0.contains(surface) })
+					#expect(!model.solids.contains { $0.contains(surface + V3(0,0,0.1)) })
+				}
+			}
+		}
+	}
+
+	private func checkArtwork(_ pixels: Bitmap) throws {
+		let bounds = try #require(pixels.occupied)
+		#expect(bounds.x.lowerBound > 0 && bounds.x.upperBound < pixels.width - 1)
+		#expect(bounds.y.lowerBound > 0 && bounds.y.upperBound < pixels.height - 1)
+		let footprint = Tiles.surface(on: .fantasy)
+		#expect(zip(pixels.alpha, footprint.alpha).contains { $0 > $1 })
 	}
 }

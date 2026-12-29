@@ -3,37 +3,6 @@ import CORE
 import SpriteKit
 
 @MainActor
-extension CGImage {
-
-	static let surface = Tiles.surface(on: .fantasy).cgImage!
-
-	static let frame = Tiles.grid(on: .fantasy).cgImage!
-
-	private static var decorations: [Decoration: CGImage] = [:]
-
-	enum Decoration: Hashable {
-		case city(Tiles.Variant)
-		case road([GFX.Direction])
-		case bridge(GFX.Axis)
-
-		@MainActor var image: CGImage? {
-			switch self {
-			case .city(let variant): Renderer.fantasy.image(FantasyTerrain.city(variant: variant))
-			case .road(let directions): Renderer.fantasy.image(FantasyTerrain.road(directions))
-			case .bridge(let axis): Renderer.fantasy.image(FantasyTerrain.bridge(along: axis))
-			}
-		}
-	}
-
-	static func decoration(_ decoration: Decoration) -> CGImage {
-		if let image = decorations[decoration] { return image }
-		let image = decoration.image!
-		decorations[decoration] = image
-		return image
-	}
-}
-
-@MainActor
 extension CGPoint {
 
 	static var footprint: CGPoint {

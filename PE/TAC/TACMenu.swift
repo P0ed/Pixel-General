@@ -157,12 +157,11 @@ extension MenuController {
 				Tab / Shift-Tab cycle units   V menu
 				A select, move or attack   S cancel
 				D rotate   F rest before moving or attacking
-				Q terrain   W owner   E team   R facing
 
 				Move and strike in either order. Attacking locks
-				facing until you move. Hit the red rear to avoid
-				retaliation. Orange flanks weaken it. Green fronts
-				can strike first. Keep bows and Headhunters behind
+				facing until you move. Attack from behind to avoid
+				retaliation. Flanking weakens it. Defenders facing
+				you can strike first. Keep bows and Headhunters behind
 				your line to support allies. Engaged bows must
 				withdraw to shoot at distant enemies.
 

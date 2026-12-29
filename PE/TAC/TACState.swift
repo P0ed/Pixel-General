@@ -1,9 +1,5 @@
 import CORE
 
-enum MapMode: UInt8, Hashable {
-	case terrain, owner, team, facing
-}
-
 @MainActor
 struct UIState: ~Copyable {
 	var cursor: XY = .zero
@@ -11,7 +7,6 @@ struct UIState: ~Copyable {
 	var selectedUnit: UID = .none
 	var selectable: SetXY?
 	var scale: Int = 1
-	var mapMode: MapMode = .terrain
 	var autoBattle: Bool = false
 }
 
@@ -135,8 +130,7 @@ extension TACState {
 		ui: inout UIState
 	) -> InputReaction {
 		if modifiers == [.left, .right] { return toggleSettings(action, ui: &ui) }
-		if modifiers == .right { return setMapMode(action, ui: &ui) }
-		if modifiers == .left { return .none }
+		guard modifiers.isEmpty else { return .none }
 
 		return switch action {
 		case .a: primaryAction(ui: &ui)
@@ -144,16 +138,6 @@ extension TACState {
 		case .c: rotate(ui.selectedUnit)
 		case .d: rest(ui.selectedUnit)
 		}
-	}
-
-	private func setMapMode(_ action: InputAction, ui: inout UIState) -> InputReaction {
-		switch action {
-		case .a: ui.mapMode = .terrain
-		case .b: ui.mapMode = .owner
-		case .c: ui.mapMode = .team
-		case .d: ui.mapMode = .facing
-		}
-		return .none
 	}
 
 	private func toggleSettings(_ action: InputAction, ui: inout UIState) -> InputReaction {

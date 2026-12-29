@@ -39,11 +39,8 @@ extension Team {
 		case .gold: 0xF9B322
 		}
 	}
-
-	var color: SKColor { .hex(rgb) }
 }
 
 extension PlayerID {
-	var color: SKColor { Team(rawValue: rawValue)?.color ?? .gray }
 	var label: String { self == .none ? "Free" : "P\(rawValue + 1)" }
 }

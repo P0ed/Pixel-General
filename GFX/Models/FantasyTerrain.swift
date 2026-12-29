@@ -28,45 +28,70 @@ public enum FantasyTerrain {
 	}
 
 	public static func bridge(along axis: Axis) -> Model {
-		var bridge = Sculpture(model: road([.xMinus,.xPlus]), scale: 1)
-		for i in -6...6 {
-			let x = Float(i) * 3
-			let beam: Material = i.isMultiple(of: 2) ? .wood : .matte(0xA1633B)
-			bridge.block(beam, V3(x,0,0.5), V3(2.8,10,1.3))
+		let deck = Tiles.step
+		let oak = Material.matte(0xA1633B)
+		let half = Volume.footprint / 2
+		let halfSpan: Float = 12
+		let run = half - halfSpan - 0.5
+		var approach = Model([])
+		for i in 0..<5 {
+			let t = Float(i) / 5, end = Float(i + 1) / 5
+			let width = Roads.width / 2 + 5 * t
+			let from = V3(0.5 + run * t, half - width, deck * t)
+			let to = V3(0.5 + run * end, half + width, deck * end)
+			let plank = Solid.wedge(from: from, to: to, rising: .xPlus)
+			approach.add(plank.painted(i.isMultiple(of: 2) ? .wood : oak))
+			if i > 0 {
+				approach.add(Solid.box(from: V3(from.x,from.y,0), to: V3(to.x,to.y,from.z)).painted(.bark))
+			}
+		}
+
+		var bridge = Sculpture(model: approach + approach.rotated(.half), scale: 1)
+		let pitch = halfSpan * 2 / 9
+		for i in -4...4 {
+			let beam: Material = i.isMultiple(of: 2) ? .wood : oak
+			bridge.block(beam, V3(Float(i) * pitch,0,deck - 0.7), V3(pitch,17,1.4))
 		}
 		for s: Float in [-1,1] {
-			let y = s * 4.65
-			bridge.block(.bark, V3(0,y,-0.5), V3(39.2,1.42,3.2))
-			bridge.block(.wood, V3(0,y,3.27), V3(37,1.23,1.05))
-			for x: Float in [-17,-6,6,17] {
-				bridge.block(.leather, V3(x,y,0.36), V3(2.44,2.44,8))
-				bridge.block(.iron, V3(x,y,3.8), V3(2.76,2.76,1.48))
-				bridge.block(.linen, V3(x,y,4.87), V3(2.36,2.36,0.69))
+			let y = s * 8
+			bridge.block(.bark, V3(0,y,deck - 2), V3(25,1.8,2))
+			bridge.block(.wood, V3(0,y,deck + 3.2), V3(25,1.35,1.3))
+			for x in [-halfSpan,-4,4,halfSpan] {
+				let height = deck + (abs(x) == halfSpan ? 5.4 : 3.7)
+				bridge.block(.leather, V3(x,y,height / 2), V3(2.6,2.6,height))
+				bridge.block(.iron, V3(x,y,1), V3(3,3,1.3))
+				bridge.block(.iron, V3(x,y,height), V3(3,3,1.35))
+				bridge.block(.linen, V3(x,y,height + 0.9), V3(2.7,2.7,0.6))
 			}
 		}
 		return axis == .x ? bridge.model : bridge.model.rotated(.right)
 	}
 
 	public static func city(variant: Tiles.Variant) -> Model {
-		var town = Sculpture(model: road(Direction.allCases), scale: 1)
+		var town = Sculpture(model: road(Direction.allCases), scale: 1.36)
 		let slate = Material.matte(0x626383)
 		let clay = Material.matte(0xC9613C)
-		town.offset = V3(-8,-10,0)
-		town.cottage(roof: variant == .third ? slate : clay)
-		for s: Float in [-1,1] {
-			town.offset = V3(3.5 + s * 10,3.5 - s * 10,0)
-			if (variant == .second && s == 1) || (variant == .fourth && s == -1) {
-				town.cottage(roof: slate)
-			} else {
-				town.watchtower(spire: s == 1 || variant == .first)
-			}
+		town.offset = V3(-10,-10,0)
+		switch variant {
+		case .first, .third: town.watchtower(spire: variant == .first)
+		case .second: town.cottage(roof: clay)
+		case .fourth: town.cottage(roof: slate)
 		}
-		town.offset = V3(12,12,0)
-		if variant == .third {
-			town.watchtower(spire: false)
-		} else {
-			town.cottage(roof: variant == .fourth ? slate : clay)
+		town.offset = V3(-10.5,10.5,0)
+		switch variant {
+		case .first: town.cottage(roof: clay)
+		case .second, .third: town.watchtower(spire: variant == .third)
+		case .fourth: town.cottage(roof: slate)
 		}
+		town.offset = V3(10.5,-10.5,0)
+		switch variant {
+		case .first, .third: town.cottage(roof: clay)
+		case .second: town.cottage(roof: slate)
+		case .fourth: town.watchtower(spire: true)
+		}
+		town.scale = 1.15
+		town.offset = V3(13,13,0)
+		town.cottage(roof: variant == .fourth ? slate : clay)
 		return town.model
 	}
 }
@@ -103,8 +128,12 @@ private extension Sculpture {
 		for s: Float in [-1,1] {
 			block(.bark, V3(s * 4.64,3.9,2.58), V3(1,1,5.16))
 		}
-		let ridge = Volume.center + offset
-		model.add(Solid.gable(from: ridge + V3(-6,-5,4.8), to: ridge + V3(6,5,9), ridge: .x).painted(roof))
+		let ridge = Volume.center + offset * scale
+		model.add(Solid.gable(
+			from: ridge + V3(-6,-5,4.8) * scale,
+			to: ridge + V3(6,5,9) * scale,
+			ridge: .x
+		).painted(roof))
 		block(.bark, V3(0,0,9), V3(12.5,1.28,1))
 		block(.iron, V3(-2,1.66,8), V3(2,2,4.5))
 	}

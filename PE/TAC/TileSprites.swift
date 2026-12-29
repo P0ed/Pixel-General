@@ -1,9 +1,8 @@
 import SpriteKit
-import UIKit
 import CORE
 import GFX
 
-enum TileSurface: CaseIterable, Hashable {
+private enum TileSurface: CaseIterable {
 	case field, forest, rough, mountain, water
 
 	var color: SKColor {
@@ -16,39 +15,11 @@ enum TileSurface: CaseIterable, Hashable {
 		}
 	}
 
-	@MainActor
-	func image(variant: Tiles.Variant = .first) -> CGImage? {
-		let image = CGImage.surface.tinted(color.cgColor)
+	var elevation: Int {
 		switch self {
-		case .mountain:
-			return image?.noised(with: CGImage.harshNoise[variant.rawValue])
-		case .forest, .rough:
-			return image?.noised(with: CGImage.strongNoise[variant.rawValue])
-		case .field, .water:
-			return image?.noised(with: CGImage.noise[variant.rawValue])
-		}
-	}
-}
-
-enum TileOverlay: Hashable {
-	case none, fog
-	case team(Team)
-	case owner(PlayerID)
-	case front, side, rear
-
-	static let palette = Team.allCases.map(Self.team)
-		+ PlayerID.allCases.map(Self.owner)
-		+ [.fog, .front, .side, .rear]
-
-	var color: SKColor? {
-		switch self {
-		case .none: nil
-		case .team(let team): team.color
-		case .owner(let owner): owner.color
-		case .front: .green
-		case .side: .orange
-		case .rear: .red
-		case .fog: .black
+		case .rough: 1
+		case .mountain: 2
+		default: 0
 		}
 	}
 }
@@ -64,7 +35,7 @@ extension XY {
 
 extension Terrain {
 
-	var tileSurface: TileSurface {
+	fileprivate var tileSurface: TileSurface {
 		switch self {
 		case .forest: .forest
 		case .hill: .rough
@@ -74,186 +45,141 @@ extension Terrain {
 		}
 	}
 
-	func decoration(variant: Tiles.Variant = .first) -> CGImage.Decoration? {
+	var groundElevation: Int { tileSurface.elevation }
+
+	func point(at xy: XY) -> CGPoint {
+		let level = isBridge ? 1 : groundElevation
+		return xy.point + CGPoint(x: 0, y: CGFloat(Float(level) * Tiles.step * Canvas.fantasy.scale))
+	}
+
+	fileprivate var decoration: Model? {
 		switch self {
-		case .river, .field, .forest, .hill, .mountain: nil
-		case .city: .city(variant)
-		case .bridgeWE: .bridge(.x)
-		case .bridgeSN: .bridge(.y)
-		case .roadNW: .road([.yMinus, .xMinus])
-		case .roadNE: .road([.yMinus, .xPlus])
-		case .roadWE: .road([.xMinus, .xPlus])
-		case .roadSN: .road([.yPlus, .yMinus])
-		case .roadSW: .road([.yPlus, .xMinus])
-		case .roadSE: .road([.yPlus, .xPlus])
-		case .roadTE: .road([.xMinus, .yPlus, .yMinus])
-		case .roadTN: .road([.xPlus, .xMinus, .yPlus])
-		case .roadTW: .road([.xPlus, .yPlus, .yMinus])
-		case .roadTS: .road([.xPlus, .xMinus, .yMinus])
-		case .roadX: .road(GFX.Direction.allCases)
+		case .river, .field, .forest, .hill, .mountain, .city: nil
+		case .bridgeWE: FantasyTerrain.bridge(along: .x)
+		case .bridgeSN: FantasyTerrain.bridge(along: .y)
+		case .roadNW: FantasyTerrain.road([.yMinus, .xMinus])
+		case .roadNE: FantasyTerrain.road([.yMinus, .xPlus])
+		case .roadWE: FantasyTerrain.road([.xMinus, .xPlus])
+		case .roadSN: FantasyTerrain.road([.yPlus, .yMinus])
+		case .roadSW: FantasyTerrain.road([.yPlus, .xMinus])
+		case .roadSE: FantasyTerrain.road([.yPlus, .xPlus])
+		case .roadTE: FantasyTerrain.road([.xMinus, .yPlus, .yMinus])
+		case .roadTN: FantasyTerrain.road([.xPlus, .xMinus, .yPlus])
+		case .roadTW: FantasyTerrain.road([.xPlus, .yPlus, .yMinus])
+		case .roadTS: FantasyTerrain.road([.xPlus, .xMinus, .yMinus])
+		case .roadX: FantasyTerrain.road(GFX.Direction.allCases)
 		}
 	}
 }
 
 @MainActor
-extension SKTileGroup {
+struct TerrainTiles {
+	static let shared = TerrainTiles()
 
-	private struct TerrainKey: Hashable {
-		let surface: TileSurface
-		let variant: Tiles.Variant
-	}
-	private static var terrainCache: [TerrainKey: SKTileGroup] = [:]
-	private static var decorationCache: [CGImage.Decoration: SKTileGroup] = [:]
-	private static var overlayCache: [TileOverlay: SKTileGroup] = [:]
-	private static let overlayMask = Tiles.shadingMask(on: .fantasy).cgImage!
-	private static let overlayOpacity: CGFloat = 0.5
+	@MainActor struct Pair {
+		let normalTexture: SKTexture
+		let normal: SKTileGroup
+		let shaded: SKTileGroup
 
-	static func terrain(surface: TileSurface, variant: Tiles.Variant) -> SKTileGroup {
-		let key = TerrainKey(surface: surface, variant: variant)
-		if let group = terrainCache[key] { return group }
-		let group = makeTerrain(image: surface.image(variant: variant)!)
-		terrainCache[key] = group
-		return group
-	}
-
-	static func decoration(_ decoration: CGImage.Decoration) -> SKTileGroup {
-		if let group = decorationCache[decoration] { return group }
-		let group = make(image: .decoration(decoration))
-		decorationCache[decoration] = group
-		return group
+		init(sheet: SKTexture, terrain: Terrain, variant: Tiles.Variant) {
+			func group(_ texture: SKTexture) -> SKTileGroup {
+				texture.filteringMode = .nearest
+				return SKTileGroup(tileDefinition: SKTileDefinition(texture: texture, size: .tile3D))
+			}
+			let cell = CGSize(width: 1 / CGFloat(Terrain.allCases.count), height: 0.5 / CGFloat(Tiles.Variant.allCases.count))
+			let rect = TerrainTiles.rect(terrain, variant, cell: cell)
+			normalTexture = SKTexture(rect: rect, in: sheet)
+			normal = group(normalTexture)
+			shaded = group(SKTexture(rect: rect.offsetBy(dx: 0, dy: cell.height), in: sheet))
+		}
 	}
 
-	static func overlay(_ overlay: TileOverlay) -> SKTileGroup? {
-		guard let color = overlay.color else { return nil }
-		if let group = overlayCache[overlay] { return group }
-		let group = make(image: ImageBuffer.tile.draw { ctx in
-			ctx.drawTile(overlayMask)
-			ctx.setBlendMode(.sourceIn)
-			ctx.setFillColor(color.withAlphaComponent(overlayOpacity).cgColor)
-			ctx.fill(CGRect(origin: .zero, size: .tile3D))
-			ctx.setBlendMode(.normal)
-		})
-		overlayCache[overlay] = group
-		return group
+	let tileSet: SKTileSet
+	private let tiles: [[Pair]]
+	private let masks: [[UInt8]]
+
+	subscript(_ terrain: Terrain, _ variant: Tiles.Variant) -> Pair {
+		tiles[Int(terrain.rawValue)][variant.rawValue]
 	}
 
-	private static func makeTerrain(image: CGImage) -> SKTileGroup {
-		make(image: ImageBuffer.tile.draw { ctx in
-			ctx.drawTile(image)
-			ctx.drawTile(.frame)
-		})
+	func contains(_ terrain: Terrain, x: Int, y: Int) -> Bool {
+		masks[terrain.groundElevation][y * Canvas.fantasy.width + x] != 0
 	}
 
-	private static func make(image: CGImage) -> SKTileGroup {
-		let texture = SKTexture(cgImage: image)
-		texture.filteringMode = .nearest
-		return SKTileGroup(
-			tileDefinition: SKTileDefinition(
-				texture: texture,
-				size: texture.size()
-			)
+	private init() {
+		let renderer = Renderer.tile.on(.fantasy)
+		let slabs = (0...2).map { level in
+			let model = Tiles.base(elevation: level)
+			return (fill: renderer.fill(model), grid: renderer.edges(model).cgImage!)
+		}
+		masks = slabs.map { $0.fill.alpha }
+
+		let size = CGSize(
+			width: CGSize.tile3D.width * CGFloat(Terrain.allCases.count),
+			height: CGSize.tile3D.height * CGFloat(Tiles.Variant.allCases.count * 2)
 		)
-	}
-}
-
-@MainActor
-private extension CGImage {
-
-	static let noise = Tiles.Variant.allCases.map { variant in
-		CGImage.draw(size: .tile3D) { ctx in
-			drawNoise(in: ctx, grainSize: 1, maxOpacity: 0.033, seed: variant.rawValue * 2)
+		let sheet = SKTexture(cgImage: .draw(size: size) { ctx in
+			Self.draw(in: ctx, slabs: slabs)
+		})
+		sheet.filteringMode = .nearest
+		tiles = Terrain.allCases.map { terrain in
+			Tiles.Variant.allCases.map { Pair(sheet: sheet, terrain: terrain, variant: $0) }
 		}
+		let groups = tiles.joined().flatMap { [$0.normal, $0.shaded] }
+		tileSet = SKTileSet(tileGroups: groups, tileSetType: .grid)
 	}
 
-	static let strongNoise = Tiles.Variant.allCases.map { variant in
-		CGImage.draw(size: .tile3D) { ctx in
-			drawNoise(in: ctx, grainSize: 2, maxOpacity: 0.1, seed: variant.rawValue * 2 + 1)
-			ctx.draw(noise[variant.rawValue], in: CGRect(origin: .zero, size: .tile3D))
-		}
+	private static func rect(_ terrain: Terrain, _ variant: Tiles.Variant, cell: CGSize) -> CGRect {
+		let origin = CGPoint(x: CGFloat(terrain.rawValue) * cell.width, y: CGFloat(2 * variant.rawValue) * cell.height)
+		return CGRect(origin: origin, size: cell)
 	}
 
-	static let harshNoise = Tiles.Variant.allCases.map { variant in
-		CGImage.draw(size: .tile3D) { ctx in
-			drawNoise(in: ctx, grainSize: 4, maxOpacity: 0.15, seed: variant.rawValue + 8)
-			ctx.draw(strongNoise[variant.rawValue], in: CGRect(origin: .zero, size: .tile3D))
-		}
-	}
-
-	private static func drawNoise(in ctx: CGContext, grainSize: Int, maxOpacity: CGFloat, seed: Int) {
-		var d20 = D20(seed: seed)
-		for y in stride(from: 0, to: ctx.height, by: grainSize) {
-			for x in stride(from: 0, to: ctx.width, by: grainSize) {
-				ctx.setFillColor(UIColor.black.withAlphaComponent(CGFloat(d20.uniform()) * maxOpacity).cgColor)
-				ctx.fill(CGRect(x: x, y: y, width: grainSize, height: grainSize))
-			}
-		}
-	}
-
-	func noised(with noise: CGImage) -> CGImage {
-		.draw(size: CGSize(width: width, height: height)) { ctx in
-			ctx.draw(self, in: CGRect(x: 0, y: 0, width: width, height: height))
-			ctx.setBlendMode(.sourceAtop)
-			ctx.draw(noise, in: CGRect(origin: .zero, size: .tile3D))
-			ctx.setBlendMode(.normal)
-		}
-	}
-}
-
-extension CGContext {
-
-	func drawTile(_ image: CGImage?) {
-		guard let image else { return }
-		draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-	}
-}
-
-@MainActor
-extension SKTileSet {
-
-	private static let decorated: [Terrain] = [
-		.city, .bridgeWE, .bridgeSN,
-		.roadNW, .roadNE, .roadWE, .roadSN, .roadSW, .roadSE,
-		.roadTE, .roadTN, .roadTW, .roadTS, .roadX,
-	]
-
-	static let terrain = SKTileSet(
-		tileGroups: TileSurface.allCases.flatMap { surface in
-			Tiles.Variant.allCases.map { variant in
-				.terrain(surface: surface, variant: variant)
-			}
-		},
-		tileSetType: .isometric
-	)
-
-	static let decorations = SKTileSet(
-		tileGroups: decorated.flatMap { terrain in
-			(terrain == .city ? Tiles.Variant.allCases : [.first])
-				.compactMap { variant in
-					terrain.decoration(variant: variant)
-						.map { decoration in .decoration(decoration) }
+	private static func draw(in sheet: CGContext, slabs: [(fill: Bitmap, grid: CGImage)]) {
+		let variants = Tiles.Variant.allCases
+		let noise = variants.map(lightNoise)
+		let rect = CGRect(origin: .zero, size: .tile3D)
+		for surface in TileSurface.allCases {
+			let slab = slabs[surface.elevation]
+			let fill = slab.fill.cgImage!.tinted(surface.color.cgColor)!
+			let ground = noise.map { grain in
+				ImageBuffer.tile.draw { ctx in
+					ctx.draw(fill, in: rect)
+					ctx.setBlendMode(.sourceAtop)
+					ctx.draw(grain, in: rect)
+					ctx.setBlendMode(.normal)
+					ctx.draw(slab.grid, in: rect)
 				}
-		},
-		tileSetType: .isometric
-	)
-
-	static let overlay = SKTileSet(
-		tileGroups: TileOverlay.palette.compactMap { .overlay($0) },
-		tileSetType: .isometric
-	)
-}
-
-extension SKTileMapNode {
-
-	convenience init(tiles: SKTileSet, size: Int) {
-		self.init(
-			tileSet: tiles,
-			columns: size,
-			rows: size,
-			tileSize: .tile
-		)
+			}
+			for terrain in Terrain.allCases where terrain.tileSurface == surface {
+				let decoration = terrain.decoration.flatMap { Renderer.fantasy.image($0) }
+				for variant in variants {
+					let base = ground[variant.rawValue]
+					let art = terrain == .city ? Renderer.fantasy.image(FantasyTerrain.city(variant: variant)) : decoration
+					let image = ImageBuffer.tile.draw { ctx in
+						ctx.draw(base, in: rect)
+						if let art { ctx.draw(art, in: rect) }
+					}
+					let normal = Self.rect(terrain, variant, cell: rect.size)
+					let fog = normal.offsetBy(dx: 0, dy: rect.height)
+					sheet.draw(image, in: normal)
+					sheet.draw(image, in: fog)
+					sheet.setBlendMode(.sourceAtop)
+					sheet.setFillColor(SKColor.black.withAlphaComponent(0.5).cgColor)
+					sheet.fill(fog)
+					sheet.setBlendMode(.normal)
+				}
+			}
+		}
 	}
 
-	func setTileGroup(_ tileGroup: SKTileGroup?, at xy: XY) {
-		setTileGroup(tileGroup, forColumn: xy.x, row: xy.y)
+	private static func lightNoise(_ variant: Tiles.Variant) -> CGImage {
+		var d20 = D20(seed: variant.rawValue * 2)
+		var noise = Bitmap(canvas: .fantasy)
+		for y in (0..<noise.height).reversed() {
+			for x in 0..<noise.width {
+				noise[x,y] = (0, UInt8((d20.uniform() * 0.033 * 255).rounded()))
+			}
+		}
+		return noise.cgImage!
 	}
 }

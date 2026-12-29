@@ -55,7 +55,7 @@ extension TACScene {
 	func processTouch(at scenePoint: CGPoint) {
 		guard let nodes, let baseNodes else { return }
 		if menuState == nil {
-			if let input = nodes.map.tile(at: scenePoint) {
+			if let input = nodes.map.tile(at: scenePoint, in: game.tac.map) {
 				apply(input)
 			}
 		} else {

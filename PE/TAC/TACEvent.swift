@@ -11,7 +11,7 @@ extension TacticalNodes {
 		case .spawn(let id): addUnit(id, state)
 		case .move(let id, let path), .retreat(let id, let path):
 			let end = path[path.count - 1]
-			units[id]?.position = end.point
+			units[id]?.position = state.map.point(at: end)
 			units[id]?.zPosition = map.zPosition(at: end)
 		case .face(let id, let facing):
 			let unit = state.units[id]
@@ -33,26 +33,29 @@ extension TacticalNodes {
 		case .firstStrike(let xy):
 			if state.isVisibleToHuman(xy) {
 				sounds.play(.ruggedDefence)
-				await announce("First Strike", at: xy.point)
+				await announce("First Strike", at: state.map.point(at: xy))
 			}
 		case .support(let id):
-			if state.showsUnit(id) { await announce("Support", at: state.position[id].point) }
+			if state.showsUnit(id) { await announce("Support", at: state.map.point(at: state.position[id])) }
 		case .move(let id, let path), .retreat(let id, let path):
 			guard let node = units[id], path.contains({ state.isVisibleToHuman($0) }) else { return }
-			if case .retreat = event, state.isVisibleToHuman(path[0]) { await announce("Retreat", at: path[0].point) }
+			if case .retreat = event, state.isVisibleToHuman(path[0]) {
+				await announce("Retreat", at: state.map.point(at: path[0]))
+			}
 			sounds.play(.footsteps)
-			node.zPosition = path.reduce(into: node.zPosition) { z, xy in z = max(z, map.zPosition(at: xy)) }
 			let scale = settings.animationScale
 			for i in 1..<path.count {
 				let xy = path[i], prev = path[i-1]
+				node.zPosition = max(map.zPosition(at: prev), map.zPosition(at: xy))
 				node.isHidden = !state.isVisibleToHuman(prev)
 				if case .move = event {
 					let unit = state.units[id]
 					let facing = unit.facing.toward(xy - prev)
 					node.orient(unit.model, facing, team: state.team(unit.owner))
 				}
-				let duration = (xy.point - prev.point).length / (400 * tileScale) * scale
-				await node.run(.move(to: xy.point, duration: duration))
+				let destination = state.map.point(at: xy)
+				let duration = (destination - node.position).length / (400 * tileScale) * scale
+				await node.run(.move(to: destination, duration: duration))
 				node.isHidden = !state.isVisibleToHuman(xy)
 			}
 		case .fire(let src, let dst, let damage, _):

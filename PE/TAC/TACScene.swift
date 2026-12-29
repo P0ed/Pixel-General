@@ -108,6 +108,10 @@ final class TACScene: SKScene {
 		didSetState()
 	}
 
+	override func didFinishUpdate() {
+		nodes?.updateViewport(size: size)
+	}
+
 	override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
 		guard let touch = touches.first else { return }
 		releaseTouch(at: touch.location(in: self))
