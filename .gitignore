@@ -5,7 +5,7 @@
 *.xcodeproj/xcshareddata/*
 !PG.xcodeproj/xcshareddata/xcschemes/
 PG.xcodeproj/xcshareddata/xcschemes/*
-!PG.xcodeproj/xcshareddata/xcschemes/FG.xcscheme
+!PG.xcodeproj/xcshareddata/xcschemes/PE.xcscheme
 *.xcodeproj/xcuserdata/
 *.xcuserdatad/
 

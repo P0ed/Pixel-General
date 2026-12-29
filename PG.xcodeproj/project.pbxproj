@@ -18,9 +18,9 @@
 		C0C000000000000000000002 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C000000000000000000011 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		FA0000000000000000000001 /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA000000000000000000001F /* GFX */; };
 		FA0000000000000000000002 /* GFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA000000000000000000001F /* GFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		FA0000000000000000000003 /* FCOR in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000020 /* FCOR */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		FA0000000000000000000004 /* FCOR in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000020 /* FCOR */; };
-		FA0000000000000000000005 /* FCOR in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000021 /* FCOR */; };
+		FA0000000000000000000003 /* CORE in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000020 /* CORE */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		FA0000000000000000000004 /* CORE in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000020 /* CORE */; };
+		FA0000000000000000000005 /* CORE in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000021 /* CORE */; };
 		FA0000000000000000000006 /* GFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000022 /* GFX */; };
 		FA0000000000000000000007 /* SFX in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000023 /* SFX */; };
 		FA0000000000000000000008 /* SFX in Embed Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000023 /* SFX */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -33,7 +33,7 @@
 			containerPortal = 5FCB86282E77041300C2C69E /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = FA0000000000000000000012;
-			remoteInfo = FG;
+			remoteInfo = PE;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -58,7 +58,7 @@
 			dstSubfolderSpec = 10;
 			files = (
 				FA0000000000000000000002 /* GFX in Embed Frameworks */,
-				FA0000000000000000000003 /* FCOR in Embed Frameworks */,
+				FA0000000000000000000003 /* CORE in Embed Frameworks */,
 				FA0000000000000000000008 /* SFX in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
@@ -71,8 +71,8 @@
 		5F919D2C2EA9564A0037A208 /* PG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PG.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5FB297482E79A39000FA039B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		C0B000000000000000000002 /* CORTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CORTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		FA000000000000000000000A /* FG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FG.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		FA000000000000000000000B /* FGTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FGTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA000000000000000000000A /* PE.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PE.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA000000000000000000000B /* PETests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PETests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA1000000000000000000001 /* PG/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = PG/Assets.xcassets; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -97,12 +97,12 @@
 			);
 			target = C0B000000000000000000007 /* CORTests */;
 		};
-		FA000000000000000000000C /* Exceptions for "FG" folder in "FG" target */ = {
+		FA000000000000000000000C /* Exceptions for "PE" folder in "PE" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = FA0000000000000000000012 /* FG */;
+			target = FA0000000000000000000012 /* PE */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -127,17 +127,17 @@
 			path = PGTests;
 			sourceTree = "<group>";
 		};
-		FA000000000000000000000E /* FG */ = {
+		FA000000000000000000000E /* PE */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				FA000000000000000000000C /* Exceptions for "FG" folder in "FG" target */,
+				FA000000000000000000000C /* Exceptions for "PE" folder in "PE" target */,
 			);
-			path = FG;
+			path = PE;
 			sourceTree = "<group>";
 		};
-		FA000000000000000000000F /* FGTests */ = {
+		FA000000000000000000000F /* PETests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = FGTests;
+			path = PETests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -168,7 +168,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FA0000000000000000000001 /* GFX in Frameworks */,
-				FA0000000000000000000004 /* FCOR in Frameworks */,
+				FA0000000000000000000004 /* CORE in Frameworks */,
 				FA0000000000000000000007 /* SFX in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -177,7 +177,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FA0000000000000000000005 /* FCOR in Frameworks */,
+				FA0000000000000000000005 /* CORE in Frameworks */,
 				FA0000000000000000000006 /* GFX in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -196,10 +196,10 @@
 			isa = PBXGroup;
 			children = (
 				5FD7B3DE2FE7356600CA6557 /* PG */,
-				FA000000000000000000000E /* FG */,
+				FA000000000000000000000E /* PE */,
 				C0B000000000000000000003 /* Tests */,
 				C0E000000000000000000003 /* PGTests */,
-				FA000000000000000000000F /* FGTests */,
+				FA000000000000000000000F /* PETests */,
 				5F10D2282FCEDF0500E6B598 /* Frameworks */,
 				FA1000000000000000000001 /* PG/Assets.xcassets */,
 				5FB297482E79A39000FA039B /* README.md */,
@@ -212,9 +212,9 @@
 			isa = PBXGroup;
 			children = (
 				5F919D2C2EA9564A0037A208 /* PG.app */,
-				FA000000000000000000000A /* FG.app */,
+				FA000000000000000000000A /* PE.app */,
 				C0B000000000000000000002 /* CORTests.xctest */,
-				FA000000000000000000000B /* FGTests.xctest */,
+				FA000000000000000000000B /* PETests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -276,9 +276,9 @@
 			productReference = C0B000000000000000000002 /* CORTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		FA0000000000000000000012 /* FG */ = {
+		FA0000000000000000000012 /* PE */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = FA000000000000000000001C /* Build configuration list for PBXNativeTarget "FG" */;
+			buildConfigurationList = FA000000000000000000001C /* Build configuration list for PBXNativeTarget "PE" */;
 			buildPhases = (
 				FA0000000000000000000016 /* Sources */,
 				FA0000000000000000000010 /* Frameworks */,
@@ -290,21 +290,21 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				FA000000000000000000000E /* FG */,
+				FA000000000000000000000E /* PE */,
 			);
-			name = FG;
+			name = PE;
 			packageProductDependencies = (
-				FA0000000000000000000020 /* FCOR */,
+				FA0000000000000000000020 /* CORE */,
 				FA000000000000000000001F /* GFX */,
 				FA0000000000000000000023 /* SFX */,
 			);
-			productName = FG;
-			productReference = FA000000000000000000000A /* FG.app */;
+			productName = PE;
+			productReference = FA000000000000000000000A /* PE.app */;
 			productType = "com.apple.product-type.application";
 		};
-		FA0000000000000000000013 /* FGTests */ = {
+		FA0000000000000000000013 /* PETests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = FA000000000000000000001D /* Build configuration list for PBXNativeTarget "FGTests" */;
+			buildConfigurationList = FA000000000000000000001D /* Build configuration list for PBXNativeTarget "PETests" */;
 			buildPhases = (
 				FA0000000000000000000017 /* Sources */,
 				FA0000000000000000000011 /* Frameworks */,
@@ -316,15 +316,15 @@
 				FA1000000000000000000003 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				FA000000000000000000000F /* FGTests */,
+				FA000000000000000000000F /* PETests */,
 			);
-			name = FGTests;
+			name = PETests;
 			packageProductDependencies = (
-				FA0000000000000000000021 /* FCOR */,
+				FA0000000000000000000021 /* CORE */,
 				FA0000000000000000000022 /* GFX */,
 			);
-			productName = FGTests;
-			productReference = FA000000000000000000000B /* FGTests.xctest */;
+			productName = PETests;
+			productReference = FA000000000000000000000B /* PETests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -356,7 +356,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C0A000000000000000000010 /* XCLocalSwiftPackageReference "COR" */,
-				FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */,
+				FA000000000000000000001E /* XCLocalSwiftPackageReference "CORE" */,
 				4C2F9F1F302CB5A900C2CF62 /* XCLocalSwiftPackageReference "GFX" */,
 				C0C000000000000000000010 /* XCLocalSwiftPackageReference "SFX" */,
 			);
@@ -366,9 +366,9 @@
 			projectRoot = "";
 			targets = (
 				5F919D2B2EA9564A0037A208 /* PG */,
-				FA0000000000000000000012 /* FG */,
+				FA0000000000000000000012 /* PE */,
 				C0B000000000000000000007 /* CORTests */,
-				FA0000000000000000000013 /* FGTests */,
+				FA0000000000000000000013 /* PETests */,
 			);
 		};
 /* End PBXProject section */
@@ -447,7 +447,7 @@
 		};
 		FA1000000000000000000003 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = FA0000000000000000000012 /* FG */;
+			target = FA0000000000000000000012 /* PE */;
 			targetProxy = 4C6B53DD30E2CC6C00E660C3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -700,15 +700,15 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				COMBINE_HIDPI_IMAGES = YES;
-				INFOPLIST_FILE = FG/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Fantasy";
+				INFOPLIST_FILE = PE/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Emblem";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = p0.fg;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.pe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -730,15 +730,15 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				COMBINE_HIDPI_IMAGES = YES;
-				INFOPLIST_FILE = FG/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Fantasy";
+				INFOPLIST_FILE = PE/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Emblem";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = p0.fg;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.pe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -766,14 +766,14 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = p0.FGTests;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.PETests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				TARGETED_DEVICE_FAMILY = "1,2,6";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FG.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FG";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PE.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PE";
 			};
 			name = Debug;
 		};
@@ -790,14 +790,14 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = p0.FGTests;
+				PRODUCT_BUNDLE_IDENTIFIER = p0.PETests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				TARGETED_DEVICE_FAMILY = "1,2,6";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FG.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FG";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PE.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PE";
 			};
 			name = Release;
 		};
@@ -831,7 +831,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		FA000000000000000000001C /* Build configuration list for PBXNativeTarget "FG" */ = {
+		FA000000000000000000001C /* Build configuration list for PBXNativeTarget "PE" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FA0000000000000000000018 /* Debug */,
@@ -840,7 +840,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		FA000000000000000000001D /* Build configuration list for PBXNativeTarget "FGTests" */ = {
+		FA000000000000000000001D /* Build configuration list for PBXNativeTarget "PETests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FA000000000000000000001A /* Debug */,
@@ -864,9 +864,9 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = SFX;
 		};
-		FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */ = {
+		FA000000000000000000001E /* XCLocalSwiftPackageReference "CORE" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = FCOR;
+			relativePath = CORE;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -913,15 +913,15 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = GFX;
 		};
-		FA0000000000000000000020 /* FCOR */ = {
+		FA0000000000000000000020 /* CORE */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */;
-			productName = FCOR;
+			package = FA000000000000000000001E /* XCLocalSwiftPackageReference "CORE" */;
+			productName = CORE;
 		};
-		FA0000000000000000000021 /* FCOR */ = {
+		FA0000000000000000000021 /* CORE */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = FA000000000000000000001E /* XCLocalSwiftPackageReference "FCOR" */;
-			productName = FCOR;
+			package = FA000000000000000000001E /* XCLocalSwiftPackageReference "CORE" */;
+			productName = CORE;
 		};
 		FA0000000000000000000022 /* GFX */ = {
 			isa = XCSwiftPackageProductDependency;

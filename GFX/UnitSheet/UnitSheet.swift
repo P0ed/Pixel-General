@@ -12,7 +12,7 @@ enum UnitSheet {
 
 	static func fantasy(scale: Int, columns: Int) throws -> Data {
 		try render(scale: scale, columns: columns, shapes: Fantasy.allCases.map { ($0.rawValue, $0.model) },
-			title: "Pixel Fantasy", fantasy: true)
+			title: "Pixel Emblem", fantasy: true)
 	}
 
 	private static func render(scale: Int, columns: Int, shapes: [(name: String, model: Model)], title: String, fantasy: Bool) throws -> Data {
