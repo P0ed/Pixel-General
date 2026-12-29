@@ -4,16 +4,29 @@ import Foundation
 enum ShopTarget {
 	case roster(Int)
 	case settlement(XY)
+
+	@MainActor var filters: [ShopFilter] {
+		switch self {
+		case .roster: [.trucks, .armor, .air]
+		case .settlement(let xy):
+			switch game.tac.map[xy] {
+			case .port: [.naval]
+			case .airfield: [.air]
+			default: [.trucks, .armor]
+			}
+		}
+	}
 }
 
 enum ShopFilter {
-	case trucks, armor, air
+	case trucks, armor, air, naval
 
 	func matches(_ type: MoveType) -> Bool {
 		switch self {
 		case .trucks: type == .leg || type == .wheel
 		case .armor: type == .track
 		case .air: type == .air
+		case .naval: type == .naval
 		}
 	}
 }
@@ -38,8 +51,13 @@ enum MenuEffect: Equatable {
 	case none, tactical(Action), save, reload, load(Int), exit
 }
 
-enum ScenarioField: CaseIterable {
+enum ScenarioField {
 	case country, type, prestige, income, experience, spawn
+
+	static let pages: [[Self]] = [
+		[.country, .type, .prestige, .income],
+		[.country, .experience, .spawn],
+	]
 }
 
 @MainActor
@@ -49,11 +67,11 @@ struct MenuController {
 		let screen: MenuScreen
 		var cursor = 0
 		var page = 0
-		var filter: ShopFilter?
+		var filter: ShopFilter = .trucks
 		var auxiliary = false
 
 		func offers(_ units: [COR.Unit], for target: ShopTarget) -> (units: [COR.Unit], purchase: MenuCommand) {
-			let offers = filter.map { category in units.filter { category.matches($0.type.moveType) } } ?? units
+			let offers = units.filter { filter.matches($0.type.moveType) }
 			guard offers.indices.contains(cursor) else { return (offers, .none) }
 
 			let model = offers[cursor].model
@@ -91,10 +109,6 @@ struct MenuController {
 			case .left: (cursor / 4 * 4 + (cursor + 3) % 4) % count
 			case .right: (cursor / 4 * 4 + (cursor + 1) % 4) % count
 			}
-		case .target(let target?) where count > 16:
-			let pages = (count + 15) / 16
-			let page = (cursor / 16 + (target == .next ? 1 : -1) + pages) % pages
-			next = min(page * 16 + cursor % 16, count - 1)
 		case .tile(let xy) where (0..<count).contains(xy.x):
 			if xy.x == cursor { return .right(0) }
 			next = xy.x
@@ -119,12 +133,16 @@ struct MenuController {
 			}, units: [])
 		case .swap(let slot): entry.cursor = slot
 		case .load: entry.cursor = UserDefaults.standard.slot
-		case .shop(.roster):
-			guard !game.hq.shop.isEmpty else { return }
-		case .shop(.settlement(let xy)):
-			guard game.tac.unitAt(xy) == nil else { return }
-			entry.auxiliary = game.tac.shopUnits(at: xy).isEmpty
-			if entry.auxiliary && game.tac.shopUnits(at: xy, aux: true).isEmpty { return }
+		case .shop(let target):
+			switch target {
+			case .roster:
+				guard !game.hq.shop.isEmpty else { return }
+			case .settlement(let xy):
+				guard game.tac.unitAt(xy) == nil else { return }
+				entry.auxiliary = game.tac.shopUnits(at: xy).isEmpty
+				if entry.auxiliary && game.tac.shopUnits(at: xy, aux: true).isEmpty { return }
+			}
+			entry.filter = target.filters[0]
 		default: break
 		}
 		stack.append(entry)
@@ -145,13 +163,15 @@ struct MenuController {
 			if case .confirmation = entry.screen { stack.removeLast() }
 			open(screen)
 		case .page(let page):
+			if case .scenario = entry.screen { stack[index].cursor %= 4 }
 			stack[index].page = page
 		case .sound:
 			settings.toggleSound()
 		case .speed:
 			settings.animationSpeed = (settings.animationSpeed + 1) % 4
 		case .filter(let category):
-			stack[index].filter = entry.filter == category ? nil : category
+			guard entry.filter != category else { break }
+			stack[index].filter = category
 			stack[index].cursor = 0
 		case .auxiliary:
 			stack[index].auxiliary.toggle()
@@ -191,7 +211,7 @@ struct MenuController {
 			game.tac = setup.makeSim()
 			return .reload
 		case .edit:
-			edit(entry.cursor)
+			edit(entry)
 		case .country(let seat, let country):
 			if country != .none { draft?.players[seat].country = country }
 			draft?.players[seat].alive = country != .none
@@ -209,11 +229,11 @@ struct MenuController {
 		return .none
 	}
 
-	private mutating func edit(_ cursor: Int) {
+	private mutating func edit(_ entry: Entry) {
 		guard var setup = draft else { return }
-		let seat = cursor % setup.players.count
+		let seat = entry.cursor % setup.players.count
 
-		switch ScenarioField.allCases[cursor / setup.players.count] {
+		switch ScenarioField.pages[entry.page][entry.cursor / setup.players.count] {
 		case .country:
 			if seat > 0 { open(.country(seat)) }
 		case .spawn:

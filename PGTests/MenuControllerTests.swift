@@ -1,4 +1,4 @@
-import COR
+@testable import COR
 import Testing
 
 @MainActor var game = Game(hq: .new(country: .ned), tac: .empty)
@@ -7,24 +7,30 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct MenuControllerTests {
-	@Test func inputAndPaging() {
+	@Test func scenarioNavigation() {
 		var menus = MenuController(finished: true)
 		menus.open(.scenario)
 		for index in 0..<4 {
 			#expect(Input(slot: .left(index)).menuSlot == .left(index))
 			#expect(Input(slot: .right(index)).menuSlot == .right(index))
 		}
-		let select = menus.navigate(.tile(XY(1, 0)), count: 24)
-		let activate = menus.navigate(.tile(XY(1, 0)), count: 24)
+		let select = menus.navigate(.tile(XY(1, 0)), count: 16)
+		let activate = menus.navigate(.tile(XY(1, 0)), count: 16)
 		#expect(select == nil)
 		#expect(activate == .right(0))
-		_ = menus.navigate(.target(.next), count: 24)
-		#expect(menus.current?.cursor == 17)
-		_ = menus.navigate(.direction(.down), count: 24)
-		#expect(menus.current?.cursor == 21)
-		_ = menus.navigate(.target(.prev), count: 24)
-		#expect(menus.current?.cursor == 5)
-		let back = menus.navigate(.menu, count: 24)
+		_ = menus.navigate(.direction(.up), count: 16)
+		#expect(menus.current?.cursor == 13)
+		_ = menus.perform(.page(1))
+		#expect(menus.current?.cursor == 1)
+		_ = menus.navigate(.direction(.up), count: 12)
+		_ = menus.navigate(.tile(XY(13, 0)), count: 12)
+		_ = menus.navigate(.target(.prev), count: 12)
+		#expect(menus.current?.page == 1)
+		#expect(menus.current?.cursor == 9)
+		_ = menus.perform(.page(0))
+		#expect(menus.current?.page == 0)
+		#expect(menus.current?.cursor == 1)
+		let back = menus.navigate(.menu, count: 16)
 		#expect(back == .left(0))
 	}
 
@@ -33,7 +39,7 @@ struct MenuControllerTests {
 		menus.open(.scenario)
 		_ = menus.perform(.mapType)
 		_ = menus.perform(.density)
-		_ = menus.navigate(.direction(.right), count: 24)
+		_ = menus.navigate(.direction(.right), count: 16)
 		_ = menus.perform(.edit)
 		guard case .country(1) = menus.current?.screen else {
 			Issue.record("Expected country picker")
@@ -41,16 +47,26 @@ struct MenuControllerTests {
 		}
 		_ = menus.perform(.country(1, .rus))
 		#expect(menus.current?.cursor == 1)
-		_ = menus.navigate(.target(.next), count: 24)
+		_ = menus.perform(.page(1))
 		_ = menus.perform(.edit)
-		_ = menus.navigate(.direction(.down), count: 24)
+		guard case .country(1) = menus.current?.screen else {
+			Issue.record("Expected country picker on the second page")
+			return
+		}
+		_ = menus.perform(.back)
+		#expect(menus.current?.page == 1)
+		#expect(menus.current?.cursor == 1)
+		_ = menus.navigate(.direction(.down), count: 12)
+		_ = menus.perform(.edit)
+		_ = menus.navigate(.direction(.down), count: 12)
 		_ = menus.perform(.edit)
 		guard case .spawn(1) = menus.current?.screen else {
 			Issue.record("Expected spawn picker")
 			return
 		}
 		_ = menus.perform(.spawn(1, Scenario.spawnOptions[0]))
-		#expect(menus.current?.cursor == 21)
+		#expect(menus.current?.page == 1)
+		#expect(menus.current?.cursor == 9)
 		#expect(menus.draft?.players[1].country == .rus)
 		#expect(menus.draft?.players[1].baseLevel == 1)
 		#expect(menus.draft?.spawns[1] == Scenario.spawnOptions[0])
@@ -72,7 +88,12 @@ struct MenuControllerTests {
 		#expect(game.hq.units[15].alive)
 		_ = menus.perform(.headquarters(.sell(15)))
 		menus.open(.shop(.roster(15)))
+		#expect(ShopTarget.roster(15).filters == [.trucks, .armor, .air])
+		#expect(menus.current?.filter == .trucks)
 		_ = menus.navigate(.direction(.right), count: 16)
+		_ = menus.perform(.filter(.trucks))
+		#expect(menus.current?.filter == .trucks)
+		#expect(menus.current?.cursor == 1)
 		_ = menus.perform(.filter(.armor))
 		#expect(menus.current?.cursor == 0)
 		let units = game.hq.shop
@@ -91,20 +112,45 @@ struct MenuControllerTests {
 		}
 	}
 
-	@Test func shopSecondPage() throws {
-		var menus = MenuController(finished: true)
-		menus.open(.shop(.roster(14)))
-		let units = game.hq.shop
-		_ = menus.navigate(.target(.next), count: units.count)
-		let shop = try #require(menus.current)
-		let offers = shop.offers(units, for: .roster(14))
-		guard case .headquarters(.purchase(let model, let slot)) = offers.purchase else {
-			Issue.record("Expected roster purchase")
-			return
+	@Test(arguments: Country.playable)
+	func shopFiltersFitGrid(_ country: Country) {
+		let shop = Shop(country: country)
+		let units = shop.units + shop.navalUnits
+		var total = 0
+		for filter in [ShopFilter.trucks, .armor, .air, .naval] {
+			let count = units.count { filter.matches($0.type.moveType) }
+			#expect((1...16).contains(count))
+			total += count
 		}
-		#expect(shop.cursor == 16)
-		#expect(slot == 14)
-		#expect(model == units[16].model)
+		#expect(total == units.count)
+	}
+
+	@Test func settlementFilters() throws {
+		game.tac = .xs
+		defer { game.tac = .empty }
+		let target = ShopTarget.settlement(.zero)
+		var menus = MenuController(finished: false)
+		menus.open(.shop(target))
+		#expect(target.filters == [.trucks, .armor])
+		#expect(menus.current?.filter == .trucks)
+		_ = menus.perform(.back)
+
+		game.tac.map[.zero] = .airfield
+		menus.open(.shop(target))
+		#expect(target.filters == [.air])
+		#expect(menus.current?.filter == .air)
+		_ = menus.perform(.back)
+
+		game.tac.map[.zero] = .port
+		menus.open(.shop(target))
+		#expect(target.filters == [.naval])
+		let entry = try #require(menus.current)
+		#expect(entry.filter == .naval)
+		#expect(entry.auxiliary)
+		let offers = entry.offers(game.tac.shopUnits(at: .zero, aux: entry.auxiliary), for: target)
+		#expect(offers.units.map(\.model) == [.karelDoorman, .type45, .deZevenProvincien])
+		let effect = menus.perform(offers.purchase)
+		#expect(effect == .tactical(.purchase(.karelDoorman, at: .zero, aux: true)))
 	}
 
 	@Test func auxiliaryShopAndPadding() throws {

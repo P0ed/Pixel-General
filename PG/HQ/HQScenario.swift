@@ -12,8 +12,10 @@ extension Menu {
 			command = seat.map { .country($0, country) } ?? .newGame(country)
 		}
 		return Menu(
-			items: choices.map { country in
-				country == .none ? .init(icon: .neutral, status: "Open") : .init(icon: country.flag, status: "\(country)")
+			count: choices.count,
+			item: { index in
+				let country = choices[index]
+				return country == .none ? .init(icon: .neutral, status: "Open") : .init(icon: country.flag, status: "\(country)")
 			},
 			rightButtons: [.init(.confirm, "Select", command), .space, .space, .space]
 		)
@@ -32,16 +34,22 @@ extension Scenario {
 	func spawnMenu(_ seat: Int, _ cursor: Int) -> Menu {
 		let available = availableSpawns(for: seat)
 		let choices = corners.indices.filter { available.contains(corners[$0]) }
-		let items = choices.map { MenuItem(icon: .number(UInt8($0)) ?? .clear, status: cornerNames[$0]) }
 		let command: MenuCommand = cursor > choices.count ? .none
 			: .spawn(seat, cursor == choices.count ? nil : corners[choices[cursor]])
 		return Menu(
-			items: items + [.init(icon: .rnd, status: "Random")],
+			count: choices.count + 1,
+			item: { index in
+				guard index < choices.count else { return .init(icon: .rnd, status: "Random") }
+				let corner = choices[index]
+				return .init(icon: .number(UInt8(corner)) ?? .clear, status: cornerNames[corner])
+			},
 			rightButtons: [.init(.confirm, "Select", command), .space, .space, .space]
 		)
 	}
 
-	var scenarioMenu: Menu {
+	func scenarioMenu(_ page: Int) -> Menu {
+		let fields = ScenarioField.pages[page]
+
 		func spawnStatus(_ seat: Int) -> String {
 			guard players[seat].alive else { return "Spawn: Open seat" }
 			let corner = spawns[seat].flatMap { corners.firstIndex(of: $0) }
@@ -67,7 +75,8 @@ extension Scenario {
 		}
 
 		return Menu(
-			items: ScenarioField.allCases.flatMap { field in players.indices.map { item(field, seat: $0) } },
+			count: fields.count * players.count,
+			item: { item(fields[$0 / players.count], seat: $0 % players.count) },
 			leftButtons: [
 				.back,
 				.init(.arrowRight, "Start", .startScenario),
@@ -76,8 +85,8 @@ extension Scenario {
 			],
 			rightButtons: [
 				.init(.edit, "Change", .edit),
-				.space,
-				.space,
+				page == 1 ? .init(.arrowUp, "Previous page", .page(0)) : .space,
+				page == 0 ? .init(.arrowDown, "Next page", .page(1)) : .space,
 				.init(.toggle4(UInt8(cityLevel)), "Density: \(cityLevel)", .density),
 			]
 		)
