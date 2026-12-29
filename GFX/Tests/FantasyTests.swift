@@ -4,16 +4,16 @@ import Testing
 struct FantasyTests {
 	@Test func footprint() {
 		let canvas = Canvas.fantasy
-		#expect(canvas.width == 128 && canvas.height == 128)
-		#expect(canvas.baseHeight == 64 && canvas.baseTop == 64)
+		#expect(canvas.width == 64 && canvas.height == 64)
+		#expect(canvas.baseHeight == 32 && canvas.baseTop == 32)
 		#expect(canvas.anchor == (0.5, 0.25))
-		#expect(canvas.project(Volume.center) == (64, 96))
+		#expect(canvas.project(Volume.center) == (32, 48))
 		let surface = Tiles.surface(on: canvas)
-		#expect(surface.occupied?.x == 0...127)
-		#expect(surface.occupied?.y == 64...127)
+		#expect(surface.occupied?.x == 0...63)
+		#expect(surface.occupied?.y == 32...63)
 		let grid = Tiles.grid(on: canvas)
 		let cursor = Tiles.gridHighlight(on: canvas)
-		#expect(cursor.occupied?.y == 65...126)
+		#expect(cursor.occupied?.y == 33...62)
 		for i in cursor.alpha.indices where cursor.alpha[i] != 0 {
 			#expect(surface.alpha[i] != 0 && grid.alpha[i] == 0)
 		}
@@ -47,7 +47,7 @@ struct FantasyTests {
 				}
 				let total = pixels.alpha.count { $0 != 0 }
 				#expect(recolored > total / 12 && fixedColor > total / 2, "\(shape) \(turn)")
-				#expect(bounds.y.count >= 64, "\(shape) \(turn)")
+				#expect(bounds.y.count >= 32, "\(shape) \(turn)")
 				#expect(bounds.x.lowerBound > 0 && bounds.x.upperBound < pixels.width - 1, "\(shape) \(turn)")
 				#expect(bounds.y.lowerBound > 0 && bounds.y.upperBound < pixels.height - 1, "\(shape) \(turn)")
 				#expect(images.insert(pixels.alpha).inserted, "\(shape) \(turn)")
@@ -60,11 +60,11 @@ struct FantasyTests {
 		let canvas = Canvas.fantasy
 		let slab = Tiles.base(elevation: level)
 		let top = Volume.center + V3(0,0,slab.bounds.to.z)
-		#expect(canvas.project(top) == (64, Float(96 - 8 * level)))
+		#expect(canvas.project(top) == (32, Float(48 - 4 * level)))
 		let renderer = Renderer.tile.on(canvas)
 		let fill = renderer.fill(slab)
 		let grid = renderer.edges(slab)
-		#expect(fill.occupied?.y == (64 - 8 * level)...127)
+		#expect(fill.occupied?.y == (32 - 4 * level)...63)
 		#expect(grid.occupied?.y == fill.occupied?.y)
 		#expect(zip(grid.alpha, fill.alpha).allSatisfy { $0 <= $1 })
 	}
@@ -90,8 +90,8 @@ struct FantasyTests {
 			let bounds = try #require(raster.bitmap.occupied)
 			#expect(bounds.y.lowerBound < Canvas.fantasy.baseTop)
 			#expect(zip(pavement.alpha, raster.bitmap.alpha).allSatisfy { $0 <= $1 })
-			for y in 94...97 {
-				for x in 61...66 {
+			for y in 47...48 {
+				for x in 31...32 {
 					let id = raster.ids[raster.bitmap.index(x: x, y: y)]
 					#expect(road.solids.indices.contains(Int(id)), "Visible crossroads in \(variant)")
 				}

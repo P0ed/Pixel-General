@@ -18,7 +18,7 @@ public struct Canvas: Hashable, Sendable {
 	/// Map tile: 96 x 60, 12 px of headroom — matches `CGSize.tile3D` in PG.
 	public static var tile: Canvas { Canvas(width: 96, height: 60) }
 
-	public static let fantasy = Canvas(width: 128, height: 128, baseHeight: 64)
+	public static let fantasy = Canvas(width: 64, height: 64, baseHeight: 32)
 
 	public var count: Int { width * height }
 

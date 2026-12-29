@@ -6,7 +6,7 @@ import GFX
 
 extension PETests {
 	@Test func battlefieldRows() throws {
-		let scene = TACScene(size: CGSize(width: 1024, height: 640))
+		let scene = TACScene(size: CGSize(width: 512, height: 320))
 		let nodes = try #require(scene.nodes)
 		let rows = nodes.map.rows
 		let set = TerrainTiles.shared.tileSet
@@ -24,7 +24,7 @@ extension PETests {
 			let row = rows[xy.x - xy.y + 31]
 			let column = min(xy.x, xy.y)
 			let center = row.centerOfTile(atColumn: column, row: 0) + row.position
-			#expect(center == xy.point + CGPoint(x: 0, y: 32))
+			#expect(center == xy.point + CGPoint(x: 0, y: 16))
 			let tile = TerrainTiles.shared[map[xy], xy.tileVariant]
 			#expect(row.tileDefinition(atColumn: column, row: 0)?.textures.first === tile.normalTexture)
 			let hit = nodes.map.tile(at: map.point(at: xy), in: map)
@@ -49,13 +49,13 @@ extension PETests {
 		let sprites = board.children.compactMap { $0 as? SKSpriteNode }
 		let hill = TerrainTiles.shared[.hill, .first].normalTexture
 		let ground = try #require(sprites.first { $0.texture === hill })
-		#expect(sprites.contains { $0.position == ground.position + CGPoint(x: 0, y: 8) })
+		#expect(sprites.contains { $0.position == ground.position + CGPoint(x: 0, y: 4) })
 		#expect(sprites.contains { $0.texture === TerrainTiles.shared[.bridgeWE, .first].normalTexture })
 	}
 
 	private func pixels(_ texture: SKTexture) throws -> Data {
 		let image = texture.cgImage()
-		try #require(image.width == 128 && image.height == 128)
+		try #require(image.width == 64 && image.height == 64)
 		let rgba = CGImage.draw(size: .tile3D) { ctx in
 			ctx.draw(image, in: CGRect(origin: .zero, size: .tile3D))
 		}
@@ -67,8 +67,8 @@ extension PETests {
 			var samples = Set<[UInt8]>()
 			for variant in Tiles.Variant.allCases {
 				let rgba = try pixels(TerrainTiles.shared[terrain, variant].normalTexture)
-				let patch = (82..<94).flatMap { y in
-					(54..<74).map { x in rgba[(y * 128 + x) * 4] }
+				let patch = (41..<47).flatMap { y in
+					(27..<37).map { x in rgba[(y * 64 + x) * 4] }
 				}
 				let range = Int(try #require(patch.max())) - Int(try #require(patch.min()))
 				#expect(1...9 ~= range)
@@ -97,21 +97,23 @@ extension PETests {
 		let xy = XY(15,15)
 		for terrain in Terrain.allCases {
 			let offset: CGFloat = switch terrain {
-			case .mountain: 16
-			case .hill: 8
+			case .mountain: 8
+			case .hill: 4
 			default: 0
 			}
 			#expect(terrain.point(at: xy) == xy.point + CGPoint(x: 0, y: offset))
 		}
 		map[xy] = .mountain
-		for point in [CGPoint(x: 0, y: 44), CGPoint(x: 58, y: 13), CGPoint(x: 12, y: -21)] {
+		for point in [CGPoint(x: 0, y: 22), CGPoint(x: 29, y: 6.5), CGPoint(x: 6, y: -10.5)] {
 			let hit = nodes.tile(at: xy.point + point, in: map)
 			#expect(hit == .tile(xy))
 		}
-		let outside = nodes.tile(at: CGPoint(x: -65, y: 0), in: map)
+		let outside = nodes.tile(at: CGPoint(x: -33, y: 0), in: map)
 		#expect(outside == nil)
 
-		let base = Tiles.surface(on: .fantasy)
+		let canvas = Canvas.fantasy
+		let base = Tiles.surface(on: canvas)
+		let center = canvas.project(Volume.center)
 		let decorations: [(Terrain, Model)] = [
 			(.city, FantasyTerrain.city(variant: xy.tileVariant)),
 			(.bridgeWE, FantasyTerrain.bridge(along: .x)),
@@ -124,7 +126,10 @@ extension PETests {
 				#expect(zip(art.alpha, base.alpha).allSatisfy { $0 <= $1 }, "\(terrain) stays inside the tile footprint")
 				continue
 			}
-			let point = xy.point + CGPoint(x: CGFloat(i % 128) - 63.5, y: 95.5 - CGFloat(i / 128))
+			let point = xy.point + CGPoint(
+				x: CGFloat(i % canvas.width) + 0.5 - CGFloat(center.x),
+				y: CGFloat(center.y) - CGFloat(i / canvas.width) - 0.5
+			)
 			let below = nodes.tile(at: point, in: map)
 			#expect(below != nil && below != .tile(xy))
 			map[xy] = terrain
@@ -185,9 +190,9 @@ extension PETests {
 		let ui = UIState(cursor: peak, camera: peak, selectedUnit: 0.uid)
 		nodes.update(state, ui)
 		let unit = try #require(nodes.units[0])
-		#expect(unit.position == start.point + CGPoint(x: 0, y: 8))
+		#expect(unit.position == start.point + CGPoint(x: 0, y: 4))
 		#expect(nodes.map.selection.position == unit.position && !nodes.map.selection.isHidden)
-		#expect(nodes.map.cursor.position == peak.point + CGPoint(x: 0, y: 16))
+		#expect(nodes.map.cursor.position == peak.point + CGPoint(x: 0, y: 8))
 		let shadow = try #require(unit.body?.children.first)
 		#expect(shadow.convert(.zero, to: scene) == unit.position)
 		var path = Path(count: 3, path: .init(repeating: start))

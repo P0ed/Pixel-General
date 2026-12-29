@@ -74,11 +74,11 @@ struct PETests {
 	}
 
 	@Test func presentation() {
-		#expect(CGSize.tile == CGSize(width: 128, height: 64))
-		#expect(CGSize.tile3D == CGSize(width: 128, height: 128))
+		#expect(CGSize.tile == CGSize(width: 64, height: 32))
+		#expect(CGSize.tile3D == CGSize(width: 64, height: 64))
 		#expect(SKTexture.cursor.size() == CGSize.tile3D)
-		#expect(XY(1,0).point == CGPoint(x: 64, y: -32))
-		#expect(XY(0,1).point == CGPoint(x: 64, y: 32))
+		#expect(XY(1,0).point == CGPoint(x: 32, y: -16))
+		#expect(XY(0,1).point == CGPoint(x: 32, y: 16))
 		for model in UnitModel.allCases {
 			#expect(String(describing: model.figure) == String(describing: model))
 			let unit = CORE.Unit(model: model, owner: .three)

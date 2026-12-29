@@ -12,7 +12,7 @@ extension Unit {
 		body.zPosition = 0.2
 		root.addChild(body)
 		let plate = SKSpriteNode(texture: .hp(hp))
-		plate.position.y = -21
+		plate.position.y = -10.5
 		plate.zPosition = 2.3
 		plate.name = "hp"
 		root.addChild(plate)
@@ -22,11 +22,11 @@ extension Unit {
 
 extension SKSpriteNode {
 	private static let shadow: SKTexture = {
-		var bitmap = Bitmap(width: 64, height: 28)
+		var bitmap = Bitmap(width: 32, height: 14)
 		for y in 0..<bitmap.height {
 			for x in 0..<bitmap.width {
-				let dx = (Float(x) - 31.5) / 32
-				let dy = (Float(y) - 13.5) / 14
+				let dx = (Float(x) - 15.5) / 16
+				let dy = (Float(y) - 6.5) / 7
 				let falloff = max(0, 1 - dx * dx - dy * dy)
 				bitmap[x,y] = (0, UInt8(falloff * 95))
 			}

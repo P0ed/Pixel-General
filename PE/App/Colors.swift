@@ -12,7 +12,7 @@ extension SKColor {
 		)
 	}
 
-	static var sceneBackground: SKColor { .hex(0x171C24) }
+	static var sceneBackground: SKColor { .hex(0x030301) }
 	static var menuIcon: SKColor { .hex(0xEADDB5) }
 	static var menuSelection: SKColor { .hex(0x485D75) }
 
